@@ -20255,7 +20255,7 @@ function _kazananRender(){
     // Bağlam ±N: filtreye uyan HER çekilişin (işaret gerekmeden) ve işaretlilerin N önceki/sonraki çekilişi de gösterilir (kullanıcı kuralı 2026-11-28)
     draws.forEach((d,i)=>{
       if(markedSet.has(d.date)||anaIdx.has(i)){
-        for(let j=Math.max(0,i-ctx);j<=Math.min(draws.length-1,i+ctx);j++){if(!showIdx.has(j))sabitSay++;showIdx.add(j);}
+        for(let j=Math.max(0,i-ctx);j<=i;j++){if(!showIdx.has(j))sabitSay++;showIdx.add(j);}   // filtre varken yalnızca SONRAKİ çekilişler (kullanıcı 2026-11-28)
       }
     });
     _sfDurumYaz('kzn',eslesen,_kazananShowAll?draws.length:confirmedSet.size,sabitSay);
@@ -20289,8 +20289,8 @@ function _kazananRender(){
   const numSpan=(n,gold,hane)=>{
     const vur=vurgu&&(vurgu.sirasiz?vurgu.set.has(n):vurgu.poz[hane]===n);
     const bg=vur?'rgba(108,99,255,.30)':gold?'rgba(0,150,58,.14)':'rgba(0,0,0,.06)';
-    return `<span style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 3px;border-radius:5px;background:${bg};${vur?'outline:2px solid var(--accent);':''}color:var(--text);font-size:.72rem;font-weight:${gold||vur?800:500};font-family:monospace">${n}</span>`;};
-  const bonusSpan=n=>`<span style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 3px;border-radius:5px;background:rgba(129,140,248,.12);color:var(--accent);font-size:.72rem;font-weight:500;font-family:monospace">${n}</span>`;
+    return `<span data-cp="1" style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 3px;border-radius:5px;background:${bg};${vur?'outline:2px solid var(--accent);':''}color:var(--text);font-size:.72rem;font-weight:${gold||vur?800:500};font-family:monospace">${n}</span>`;};
+  const bonusSpan=n=>`<span data-cp="1" style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 3px;border-radius:5px;background:rgba(129,140,248,.12);color:var(--accent);font-size:.72rem;font-weight:500;font-family:monospace">${n}</span>`;
   let html='';
   let prevIdx=-2;
   draws.forEach((d,i)=>{
@@ -20315,12 +20315,13 @@ function _kazananRender(){
       ?`<span style="font-size:.62rem;color:var(--muted);font-family:monospace;flex-shrink:0;min-width:30px;text-align:right">H${_kznWeek(d.date)}</span>`
       :`<span style="min-width:30px;flex-shrink:0"></span>`;
     const amountHtml=isConfirmed&&confirmed[d.date]?`<span style="font-size:.65rem;color:var(--accent);font-family:monospace;font-weight:700;flex-shrink:0;margin-left:auto;padding-left:8px;white-space:nowrap">${_kznFmtTL(confirmed[d.date])}</span>`:'';
-    html+=`<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;background:${bg};border:${bd};margin-bottom:2px">`;
+    html+=`<div data-cprow="1" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;background:${bg};border:${bd};margin-bottom:2px">`;
     html+=leftIcon;
     html+=weekCell;
     html+=`<span style="font-size:.7rem;font-weight:${isWin||isAna?700:400};color:${isWin||isAna?'var(--text)':'var(--muted)'};font-family:monospace;flex-shrink:0;min-width:82px">${d.date}</span>`;
     html+=badgeCell;
     html+=`<div style="display:flex;gap:3px;flex-wrap:wrap;align-items:center;flex:1">${numsHtml}${bonusHtml}</div>`;
+    html+=`<button onclick="_sonucKopya(this,'${(d.nums||[]).join(' ')}${(d.bonus||[]).length?' | '+(d.bonus||[]).join(' '):''}')" title="Sayıları kopyala" style="flex-shrink:0;font-size:.7rem;padding:2px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);cursor:pointer">📋</button>`;
     html+=amountHtml;
     html+=`</div>`;
     prevIdx=i;
@@ -21363,6 +21364,36 @@ function _kronPredictionRows(){
   rows.sort((a,b)=>(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99'));
   return rows;
 }
+// 📋 Sonuç kopyalama (Kazanan/Kronoloji): satırdaki düğme sayıları 'a b c | bonus' olarak kopyalar; elle seçip kopyalayınca da
+// sayılar aralarında boşlukla, satırlar alt alta çıkar (eskiden bitişik/kesik çıkıyordu).
+function _sonucKopya(btn,metin){
+  const bitti=()=>{if(!btn)return;const o=btn.textContent;btn.textContent='✓';setTimeout(()=>{btn.textContent=o;},900);};
+  const yedek=()=>{try{const t=document.createElement('textarea');t.value=metin;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();bitti();}catch(e){}};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(metin).then(bitti,yedek);return;}}catch(e){}
+  yedek();
+}
+document.addEventListener('copy',e=>{
+  try{
+    const sel=window.getSelection();if(!sel||sel.isCollapsed||!sel.rangeCount)return;
+    const r=sel.getRangeAt(0),kok=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentElement;
+    if(!kok||!kok.closest('#kznList,#kronResult'))return;
+    const fr=r.cloneContents(),out=[];
+    const gez=n=>{
+      if(n.nodeType===3){out.push(n.data);return;}
+      if(n.nodeType!==1)return;
+      if(n.tagName==='BUTTON')return;
+      const cp=n.hasAttribute&&n.hasAttribute('data-cp');
+      n.childNodes.forEach(gez);
+      if(cp)out.push(' ');
+      else if(n.parentElement&&n.parentElement.hasAttribute('data-cprow'))out.push('\t');
+      else if(n.hasAttribute&&n.hasAttribute('data-cprow')||n.tagName==='TR')out.push('\n');
+      else if(n.tagName==='TD'||n.tagName==='TH')out.push('\t');
+    };
+    fr.childNodes.forEach(gez);
+    const t=out.join('').replace(/[ ]+/g,' ').replace(/\t+/g,'\t').replace(/[ \t]*\n[ \t]*/g,'\n').replace(/^·\t?|\n·\t?/g,m=>m[0]==='\n'?'\n':'').replace(/[ \t]+$/gm,'').replace(/\n{2,}/g,'\n').trim();
+    if(t){e.clipboardData.setData('text/plain',t);e.preventDefault();}
+  }catch(err){}
+});
 let _kronSadeceIsaret=false,_kronCtx=0;
 // 🔜 Seçilen ana çekilişlerin (☑ Sadece işaretliler açıkken işaretliler; değilse sayı filtresine uyanlar) SONRASINDA gelen
 // çekilişlerin sayıları (Bağlam ± kadar, en az 1): tekrar edenler (×N) + benzersiz sayı grubu. Oyun başına ayrı (oyunlar karışmaz).
@@ -21429,7 +21460,7 @@ function _kronRenderInner(){
   if(_kronSadeceIsaret||(KF&&KF.aktif&&_kronCtx>0)){
     const keep=new Set();
     GAMES.forEach(g=>{const mk=_kazananMarks[g.id]||{};const arr=_kbGetDraws(g.id)||[];
-      arr.forEach((d,i)=>{if(_kronSadeceIsaret?mk[d.date]:_sfEslesir({...d,gameId:g.id},KF)){anaSet.add(g.id+'|'+d.date);for(let j=Math.max(0,i-_kronCtx);j<=Math.min(arr.length-1,i+_kronCtx);j++)keep.add(g.id+'|'+arr[j].date);}});});
+      arr.forEach((d,i)=>{if(_kronSadeceIsaret?mk[d.date]:_sfEslesir({...d,gameId:g.id},KF)){anaSet.add(g.id+'|'+d.date);for(let j=Math.max(0,i-_kronCtx);j<=(_kronSadeceIsaret?Math.min(arr.length-1,i+_kronCtx):i);j++)keep.add(g.id+'|'+arr[j].date);}});});   // filtre kipinde yalnızca SONRAKİ çekilişler (arr yeniden eskiye)
     draws=tumDraws.filter(d=>keep.has(d.gameId+'|'+d.date));
   }
   _sfDurumYaz('kron',draws.length,tumDraws.length);
@@ -21507,7 +21538,7 @@ function _kronRenderInner(){
       html+=`<td style="${kronCell};text-align:center${anaS?';box-shadow:inset 3px 0 0 var(--accent)':''}"><input type="checkbox" ${isr?'checked':''} onchange="_kronToggleMark('${d.gameId}','${d.date}')" style="width:15px;height:15px;accent-color:#69f0ae;cursor:pointer"></td>`;
       html+=`<td style="${kronCell};white-space:nowrap;color:var(--muted)">${d.date}</td>`;
       html+=`<td style="${kronCell};white-space:nowrap;font-weight:700;color:var(--text)">${d.gameEmoji} ${d.gameName}</td>`;
-      html+=`<td style="${kronCell};white-space:nowrap;font-family:monospace;color:var(--text)">${numsStr}${bonusStr}</td>`;
+      html+=`<td style="${kronCell};white-space:normal;min-width:150px;font-family:monospace;color:var(--text)">${numsStr}${bonusStr} <button onclick="_sonucKopya(this,'${d.nums.join(' ')}${d.bonus&&d.bonus.length?' | '+d.bonus.join(' '):''}')" title="Sayıları kopyala" style="font-size:.62rem;padding:1px 5px;border-radius:5px;border:1px solid var(--border);background:var(--surface2);cursor:pointer">📋</button></td>`;
       html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${topStr}</td>`;
       html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${cikStr}</td>`;
       html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${farkStr}</td>`;
