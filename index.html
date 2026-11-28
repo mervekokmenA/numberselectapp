@@ -1821,7 +1821,7 @@ const GAMES = [
 // ═══════════════════════════════════════════════════════════════════════════
 function _oyunEsik(g){
   const id=g&&g.id;
-  if(id==='onnumara')return {odul:6,hedef:8,joker:false,jokerAd:''};
+  if(id==='onnumara')return {odul:6,hedef:7,joker:false,jokerAd:''};
   if(id==='sans')    return {odul:3,hedef:4,joker:true, jokerAd:'joker'};
   if(id==='sayisal') return {odul:3,hedef:5,joker:true, jokerAd:'süperstar'};
   return {odul:3,hedef:Math.max(3,(g&&g.count||6)-2),joker:false,jokerAd:''};
@@ -30218,7 +30218,7 @@ function _tsAlgo2Doldur(){
 // puan[id]={ort:ortalama en iyi bilet neti, ort2:ortalama bilet başına net}; sırasız liste: puan yok
 const _YENI_SIRA_N=40;
 // 'iyi çekiliş' eşiği (10 biletin EN İYİSİ bu kadar net bulduysa sayılır): Şans/Süper/Sayısal ödülü 3 netten başlar → 3; Hızlı On (80'den 20) ve On Numara'da 3 net sıradan olduğundan bilet boyuna göre yükselir
-function _yeniEsik(gid,tk){if(gid==='hizlion')return tk<=4?3:tk<=6?4:tk<=8?5:6;return tk<=7?3:7;}
+function _yeniEsik(gid,tk){if(gid==='hizlion'||gid==='onnumara')return Math.max(3,Math.min(7,tk||7));return 3;}
 function _yeniAlgoDoldur(elId,puan,bas,zorla){
   const t=document.getElementById(elId);if(!t||typeof _HO_TIP_YENI==='undefined')return;
   if(!puan&&!zorla&&t.options.length>1)return;   // sıralı liste varsa sırasız olanla ezme
@@ -30655,7 +30655,7 @@ function _tsKolonHtml(gid,prior,tarih,actual,yeni,k){
   const say=l=>aS?{net:l.filter(n=>aS.has(n)).length,yk:l.filter(n=>!aS.has(n)&&yS.has(n)).length}:null;
   const ozet=l=>{const s=say(l);return `<span style="font-size:.56rem;color:var(--muted)">${l.length} sayı${s?` · <strong style="color:var(--green)">✓ ${s.net} net</strong> · <strong style="color:#c2410c">~ ${s.yk} yakın</strong>${s.net>=3?' · <strong style="color:#7c3aed">3+ ✔</strong>':''}`:''}</span>`;};
   const adet=parseInt((document.getElementById('tfAdet')||{}).value)||10;
-  const tip=_tsAktifTip(),esik=tip.hedef||3;
+  const tip=_tsAktifTip(),esik=tip.hedef||(gid==='onnumara'?7:3);
   // kareleme: yeni sütun güncel kesişim kümesiyle, geçmiş sütun KENDİ tarihinin (o günden önceki çekilişin) kümesiyle çerçevelenir
   let h=`<div style="min-width:0" data-ex-atla="1" ${yeni?`data-sk-yeni="${gid}"`:`data-sk-gecmis="${gid}|${tarih}"`}><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px"><span style="font-size:.7rem;font-weight:800;color:${yeni?'var(--accent)':'var(--text)'}">${yeni?'🔮 Yeni Tahmin':'📊 '+(k?(k+1)+'. ':'')+'Geçmiş Test · '+tarih}</span>`;
   const bil=_tsBiletler(gid,S,F,tip,adet);
@@ -31555,7 +31555,7 @@ function _hoKaynak(prior,tarih,cachesiz){
 function _hoKolonHtml(prior,hedef,actual,yeni,k){
   const g=_HO_GAME,S=_hoKaynak(prior,hedef),F=_tsOzellik('hizlion',S);
   const aS=actual?new Set(actual.nums):null,yS=aS?_fadYakinSet(aS,g.max):null;
-  const tip=_hoAktifTip(),esik=tip.hedef||(_HO_GAME.count<=5?_HO_GAME.count:3),adet=parseInt((document.getElementById('hoAdet')||{}).value)||10;
+  const tip=_hoAktifTip(),esik=tip.hedef||Math.min(7,_HO_GAME.count),adet=parseInt((document.getElementById('hoAdet')||{}).value)||10;
   const bil=_hoBiletUret(S,F,tip,adet);
   _hoSonKol[yeni?'y':'g'+k]={hedef,bil};
   let h=`<div style="min-width:0" data-ex-atla="1" data-kn-sut="${yeni?'yeni':'gecmis'}" data-kn-tarih="${hedef}"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px"><span style="font-size:.7rem;font-weight:800;color:${yeni?'var(--accent)':'var(--text)'}">${yeni?'🔮 Yeni Tahmin':'📊 '+(k?(k+1)+'. ':'')+'Geçmiş Test · '+hedef.slice(5,16)}</span>`;
@@ -31863,7 +31863,7 @@ function _hoOnInit(){
 function _hoVarsayilanSec(){
   const a=document.getElementById('hoAlgo'),b=document.getElementById('hoAlgo2'),c=document.getElementById('hoAlgo3'),ad=document.getElementById('hoAdet'),sc=document.getElementById('hoSecim');
   if(c&&[...c.options].some(o=>o.value==='y_mksd')){c.value='y_mksd';if(b)b.value='';if(a)a.selectedIndex=-1;}
-  if(ad)ad.value='10';if(sc)sc.value='5';const yp=document.getElementById('hoYapi');if(yp)yp.value='cesit';
+  if(ad)ad.value='10';if(sc)sc.value='10';const yp=document.getElementById('hoYapi');if(yp)yp.value='cesit';
 }
 async function _hoInit(){
   {const k=document.getElementById('hoKod');if(k)k.value=_HO_SNIPPET;}
