@@ -20241,7 +20241,7 @@ function _kazananRender(){
   const markedSet=new Set(Object.keys(userMarks));
   const confirmedSet=new Set(Object.keys(confirmed));
   const F=_SF.kzn,filtreAktif=!!(F&&F.aktif);
-  let sabitSay=0;
+  let sabitSay=0,anaIdx=null;
   if(filtreAktif){
     // 🔎 Filtre: taban küme (Sadece Kazananlar ya da Tüm Çekilişler) filtreden geçer. ☑ işaretli çekilişler
     // ve ± bağlam satırları filtreden BAĞIMSIZ her zaman gösterilir (kullanıcı isteği).
@@ -20251,8 +20251,10 @@ function _kazananRender(){
       if(tabanda&&_sfEslesir(d,F))showIdx.add(i);
     });
     const eslesen=showIdx.size;
+    anaIdx=new Set(showIdx);
+    // Bağlam ±N: filtreye uyan HER çekilişin (işaret gerekmeden) ve işaretlilerin N önceki/sonraki çekilişi de gösterilir (kullanıcı kuralı 2026-11-28)
     draws.forEach((d,i)=>{
-      if(markedSet.has(d.date)){
+      if(markedSet.has(d.date)||anaIdx.has(i)){
         for(let j=Math.max(0,i-ctx);j<=Math.min(draws.length-1,i+ctx);j++){if(!showIdx.has(j))sabitSay++;showIdx.add(j);}
       }
     });
@@ -20296,7 +20298,8 @@ function _kazananRender(){
     const isConfirmed=confirmedSet.has(d.date);
     const isUserMarked=markedSet.has(d.date);
     const isWin=isConfirmed||isUserMarked;
-    const isCtxRow=!isWin;
+    const isAna=!!(anaIdx&&anaIdx.has(i));
+    const isCtxRow=!isWin&&!isAna;
     if(showIdx&&i>prevIdx+1&&html!=='')html+=`<div style="text-align:center;padding:4px 0;color:rgba(0,0,0,.12);font-size:.62rem;letter-spacing:.1em">· · ·</div>`;
     const bg=isConfirmed?'rgba(0,150,58,.05)':isUserMarked?'rgba(0,150,58,.08)':isCtxRow?'rgba(108,99,255,.03)':'transparent';
     const bd=isConfirmed?'1px solid rgba(0,150,58,.28)':isUserMarked?'1px solid rgba(0,150,58,.35)':'1px solid transparent';
@@ -20308,14 +20311,14 @@ function _kazananRender(){
       :`<input type="checkbox" ${isUserMarked?'checked':''} onchange="_kazananToggleMark('${gameId}','${d.date}')" style="width:15px;height:15px;flex-shrink:0;accent-color:#69f0ae;cursor:pointer">`;
     // Badge in its own fixed-width cell to keep numbers aligned
     const badgeCell=`<span style="width:18px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem">${isConfirmed?'🏆':''}</span>`;
-    const weekCell=isWin
+    const weekCell=(isWin||isAna)
       ?`<span style="font-size:.62rem;color:var(--muted);font-family:monospace;flex-shrink:0;min-width:30px;text-align:right">H${_kznWeek(d.date)}</span>`
       :`<span style="min-width:30px;flex-shrink:0"></span>`;
     const amountHtml=isConfirmed&&confirmed[d.date]?`<span style="font-size:.65rem;color:var(--accent);font-family:monospace;font-weight:700;flex-shrink:0;margin-left:auto;padding-left:8px;white-space:nowrap">${_kznFmtTL(confirmed[d.date])}</span>`:'';
     html+=`<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;background:${bg};border:${bd};margin-bottom:2px">`;
     html+=leftIcon;
     html+=weekCell;
-    html+=`<span style="font-size:.7rem;font-weight:${isWin?700:400};color:${isWin?'var(--text)':'var(--muted)'};font-family:monospace;flex-shrink:0;min-width:82px">${d.date}</span>`;
+    html+=`<span style="font-size:.7rem;font-weight:${isWin||isAna?700:400};color:${isWin||isAna?'var(--text)':'var(--muted)'};font-family:monospace;flex-shrink:0;min-width:82px">${d.date}</span>`;
     html+=badgeCell;
     html+=`<div style="display:flex;gap:3px;flex-wrap:wrap;align-items:center;flex:1">${numsHtml}${bonusHtml}</div>`;
     html+=amountHtml;
