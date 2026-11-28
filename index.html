@@ -21420,11 +21420,13 @@ function _kronRenderInner(){
   const tumDraws=_kronCollectDraws();
   const KF=_SF.kron;
   let draws=(KF&&KF.aktif)?tumDraws.filter(d=>_sfEslesir(d,KF)):tumDraws;
-  // ☑ Kazanan sayfasıyla AYNI mantık: işaretli çekilişler (+ her oyunun kendi sırasında ± bağlam) — işaretler iki sayfada ortaktır
-  if(_kronSadeceIsaret){
+  // ANA çekilişler: ☑ Sadece İşaretliler açıkken işaretliler, değilse (checkbox GEREKMEDEN) sayı filtresine uyanlar. Bağlam ±N (N≥1) açıksa
+  // her ana çekilişin AYNI oyundaki N önceki + N sonraki çekilişi de tabloya eklenir (kullanıcı kuralı 2026-11-28; işaretler Kazanan sayfasıyla ortak).
+  const anaSet=new Set();
+  if(_kronSadeceIsaret||(KF&&KF.aktif&&_kronCtx>0)){
     const keep=new Set();
     GAMES.forEach(g=>{const mk=_kazananMarks[g.id]||{};const arr=_kbGetDraws(g.id)||[];
-      arr.forEach((d,i)=>{if(mk[d.date])for(let j=Math.max(0,i-_kronCtx);j<=Math.min(arr.length-1,i+_kronCtx);j++)keep.add(g.id+'|'+arr[j].date);});});
+      arr.forEach((d,i)=>{if(_kronSadeceIsaret?mk[d.date]:_sfEslesir({...d,gameId:g.id},KF)){anaSet.add(g.id+'|'+d.date);for(let j=Math.max(0,i-_kronCtx);j<=Math.min(arr.length-1,i+_kronCtx);j++)keep.add(g.id+'|'+arr[j].date);}});});
     draws=tumDraws.filter(d=>keep.has(d.gameId+'|'+d.date));
   }
   _sfDurumYaz('kron',draws.length,tumDraws.length);
@@ -21497,8 +21499,9 @@ function _kronRenderInner(){
       const cikStr=ga&&ga.cikRows.flat().length?[...new Set(ga.cikRows.flat())].sort((a,b)=>a-b).map(n=>_kronNumSpan(n,target)).join(', '):'-';
       const farkStr=ga&&ga.gaps.length?ga.gaps.map(n=>_kronNumSpan(n,target)).join(', '):'-';
       const isr=!!(_kazananMarks[d.gameId]||{})[d.date];
-      html+=`<tr${isr?' style="background:rgba(0,150,58,.09)"':''}>`;
-      html+=`<td style="${kronCell};text-align:center"><input type="checkbox" ${isr?'checked':''} onchange="_kronToggleMark('${d.gameId}','${d.date}')" style="width:15px;height:15px;accent-color:#69f0ae;cursor:pointer"></td>`;
+      const anaS=anaSet.size&&anaSet.has(d.gameId+'|'+d.date)&&_kronCtx>0;
+      html+=`<tr${isr?' style="background:rgba(0,150,58,.09)"':''}${anaS?' data-kron-ana="1"':''}>`;
+      html+=`<td style="${kronCell};text-align:center${anaS?';box-shadow:inset 3px 0 0 var(--accent)':''}"><input type="checkbox" ${isr?'checked':''} onchange="_kronToggleMark('${d.gameId}','${d.date}')" style="width:15px;height:15px;accent-color:#69f0ae;cursor:pointer"></td>`;
       html+=`<td style="${kronCell};white-space:nowrap;color:var(--muted)">${d.date}</td>`;
       html+=`<td style="${kronCell};white-space:nowrap;font-weight:700;color:var(--text)">${d.gameEmoji} ${d.gameName}</td>`;
       html+=`<td style="${kronCell};white-space:nowrap;font-family:monospace;color:var(--text)">${numsStr}${bonusStr}</td>`;
