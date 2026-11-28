@@ -53,6 +53,13 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 [data-kn="yakin"]{box-shadow:0 0 0 2.5px #ff9800,0 0 8px 1px rgba(255,152,0,.65)!important;border-radius:6px}
 [data-kn="karisik"]{box-shadow:0 0 0 2.5px #facc15,0 0 9px 2px rgba(250,204,21,.75)!important;border-radius:6px}
 [data-kn][data-sk-tekrar]{outline-offset:5px}
+/* 📐 Hesaplama sayfası: Excel 'hesaplama' sayfasının görünümü (dolgusuz 10 pt tablo, eşleşme #57BB8A) */
+.hs-wrap{overflow-x:auto;max-width:100%;background:#fff;border:1px solid var(--border);border-radius:6px;padding:4px 6px;margin-bottom:6px}
+.hs-t{border-collapse:collapse;font:13px/17px Arial,Helvetica,sans-serif;color:#000;background:#fff}
+.hs-t td{border:1px solid #d4d4d4;padding:0 3px;height:17px;white-space:nowrap;text-align:right;min-width:27px}
+.hs-t td.l{text-align:left}.hs-t td.c{text-align:center}.hs-t td.d{min-width:64px}
+.hs-t td.a{min-width:104px}.hs-t td.net{background:#57BB8A}.hs-t td.yk{background:#F8CBAD}
+.hs-t td.t{cursor:pointer}.hs-t td.sec{outline:2px solid #217346;outline-offset:-2px}
 .lrow{display:flex;gap:1px;margin-bottom:1px;height:18px;min-height:18px;max-height:18px;align-items:center;overflow:hidden}
 .lrow-num{width:18px;height:18px;min-height:18px;max-height:18px;font-size:.58rem;color:var(--accent);display:flex;align-items:center;justify-content:flex-end;flex-shrink:0;padding-right:2px;line-height:1;font-weight:600;opacity:.75;box-sizing:border-box;overflow:hidden}
 .listeler-col{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:8px;flex-shrink:0;min-width:0}
@@ -459,6 +466,7 @@ select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDa
       <button class="nav-link" id="navBtn-anlik" onclick="showMainPage('anlik')">⏱️ Anlık Tahmin</button>
       <button class="nav-link" id="navBtn-basit" onclick="showMainPage('basit')">🔬 Detaylı Tahmin</button>
       <button class="nav-link" id="navBtn-excel" onclick="showMainPage('excel')">📊 Excel</button>
+      <button class="nav-link" id="navBtn-hesaplama" onclick="showMainPage('hesaplama')">📐 Hesaplama</button>
       <button class="nav-link" id="navBtn-soz" onclick="showMainPage('soz')">🔮 Gülay</button>
       <button class="nav-link" id="navBtn-nihai" onclick="showMainPage('nihai')">🏁 Nihai</button>
       <button class="nav-link" id="navBtn-nsa" onclick="showMainPage('nsa')">🔐 NSA</button>
@@ -1323,10 +1331,6 @@ select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDa
     <select id="dxDateSel3" onchange="_dxExcelRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:1;min-width:0"></select>
    </div>
    <div id="dxTopOut"></div>
-   <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border)">
-    <div style="font-size:.76rem;font-weight:800;color:#7c3aed;margin-bottom:6px">🧮 Özel Hesaplama</div>
-    <div id="dxHesOut" data-ny-yok="1"></div>
-   </div>
   </div>
   <div class="card">
    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
@@ -1338,6 +1342,18 @@ select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDa
   </div>
  </div>
 </div>
+
+<!-- ═══════════ PAGE: HESAPLAMA ═══════════ -->
+<div style="grid-column:1/-1;display:none;min-width:0;max-width:100%" id="page-hesaplama">
+ <div class="card">
+  <div style="display:flex;gap:6px;margin-bottom:10px">
+   <select id="hsDateSel" onchange="_hsRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:1;min-width:0"></select>
+   <select id="hsDateSel2" onchange="_hsRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:1;min-width:0"></select>
+  </div>
+  <div id="hsOut" data-ny-yok="1" data-ex-atla="1"></div>
+ </div>
+</div>
+
 
 <!-- ═══════════ PAGE: TEST ═══════════ -->
 <div style="grid-column:1/-1;display:none;min-width:0;max-width:100%" id="page-test">
@@ -15004,8 +15020,8 @@ function _homeLazy(key,fn){
 function _homeFlush(){
   Object.keys(_homePending).forEach(k=>{const f=_homePending[k];delete _homePending[k];try{f();}catch(e){}});
 }
-const _PAGE_IDS=['home','anlik','nihai','scan','listeler','kazanan','kapsamli','deneme','cht','soz','nsa','basit','excel','test','hizlion','kimafiz','riemann','db','formul','formul2','haber','astro'];
-const _PAGE_LABELS={home:'🏠 Ana Sayfa',anlik:'⏱️ Anlık Tahmin',nihai:'🏁 Nihai',scan:'🔍 Tarama',listeler:'📋 Listeler',kazanan:'🏆 Kazanan/Kronoloji',kapsamli:'🧭 Kapsamlı',deneme:'🧪 Deneme',cht:'🧠 CHT',soz:'📖 Sözlük',nsa:'🔢 NSA',basit:'🔬 Detaylı Tahmin',excel:'📊 Excel',test:'🧫 Markov ve Hazard',hizlion:'⚡ Hızlı On',kimafiz:'🔬 KimaFiz',riemann:'🧿 Riemann',db:'🗄️ Veritabanı',formul:'🧮 Formül Sistemi',formul2:'📅 Formül 2',haber:'📰 Haber Yöntemleri + Lab',astro:'🪐 Astro Tahmin'};
+const _PAGE_IDS=['home','anlik','nihai','scan','listeler','kazanan','kapsamli','deneme','cht','soz','nsa','basit','excel','hesaplama','test','hizlion','kimafiz','riemann','db','formul','formul2','haber','astro'];
+const _PAGE_LABELS={home:'🏠 Ana Sayfa',anlik:'⏱️ Anlık Tahmin',nihai:'🏁 Nihai',scan:'🔍 Tarama',listeler:'📋 Listeler',kazanan:'🏆 Kazanan/Kronoloji',kapsamli:'🧭 Kapsamlı',deneme:'🧪 Deneme',cht:'🧠 CHT',soz:'📖 Sözlük',nsa:'🔢 NSA',basit:'🔬 Detaylı Tahmin',excel:'📊 Excel',hesaplama:'📐 Hesaplama',test:'🧫 Markov ve Hazard',hizlion:'⚡ Hızlı On',kimafiz:'🔬 KimaFiz',riemann:'🧿 Riemann',db:'🗄️ Veritabanı',formul:'🧮 Formül Sistemi',formul2:'📅 Formül 2',haber:'📰 Haber Yöntemleri + Lab',astro:'🪐 Astro Tahmin'};
 // Bir sayfanın kök elemanı. Anasayfa tek kap değil, birden çok bölüm → boot'ta #homeWrap'e sarılır.
 function _pageEl(id){return id==='home'?document.getElementById('homeWrap'):document.getElementById('page-'+id);}
 function _pageInit(id){
@@ -15029,6 +15045,7 @@ function _pageInit(id){
   if(id==='hizlion')_hoInit();
   if(id==='kimafiz')_kfInit();
   if(id==='riemann')_rmInit();
+  if(id==='hesaplama')_hsInit();
   {const gb=document.getElementById('globalOyunBar');if(gb)gb.style.display=(id==='hizlion'&&!_splitOn)?'none':'flex';}   // Hızlı On kendi oyununu taşır; global oyun çubuğu gizlenir
   if(id==='db')_dbInit();
   if(id==='haber')_hyInit();
@@ -15045,11 +15062,11 @@ function showMainPage(id){
     const el=document.getElementById(sid);
     if(el)el.style.display=home?'':'none';
   });
-  ['page-anlik','page-nihai','page-scan','page-listeler','page-kazanan','page-kapsamli','page-deneme','page-cht','page-soz','page-nsa','page-basit','page-excel','page-test','page-hizlion','page-kimafiz','page-riemann','page-db','page-formul','page-formul2','page-haber','page-astro'].forEach(pid=>{
+  ['page-anlik','page-nihai','page-scan','page-listeler','page-kazanan','page-kapsamli','page-deneme','page-cht','page-soz','page-nsa','page-basit','page-excel','page-hesaplama','page-test','page-hizlion','page-kimafiz','page-riemann','page-db','page-formul','page-formul2','page-haber','page-astro'].forEach(pid=>{
     const suffix=pid.replace('page-','');
     document.getElementById(pid)?.style.setProperty('display',id===suffix?'block':'none');
   });
-  ['navBtn-home','navBtn-anlik','navBtn-nihai','navBtn-scan','navBtn-listeler','navBtn-kazanan','navBtn-kapsamli','navBtn-deneme','navBtn-cht','navBtn-soz','navBtn-nsa','navBtn-basit','navBtn-excel','navBtn-test','navBtn-hizlion','navBtn-kimafiz','navBtn-riemann','navBtn-db','navBtn-formul','navBtn-formul2','navBtn-haber','navBtn-astro'].forEach(bid=>{
+  ['navBtn-home','navBtn-anlik','navBtn-nihai','navBtn-scan','navBtn-listeler','navBtn-kazanan','navBtn-kapsamli','navBtn-deneme','navBtn-cht','navBtn-soz','navBtn-nsa','navBtn-basit','navBtn-excel','navBtn-hesaplama','navBtn-test','navBtn-hizlion','navBtn-kimafiz','navBtn-riemann','navBtn-db','navBtn-formul','navBtn-formul2','navBtn-haber','navBtn-astro'].forEach(bid=>{
     document.getElementById(bid)?.classList.toggle('active',bid==='navBtn-'+id);
   });
   _pageInit(id);
@@ -18453,7 +18470,7 @@ function _t3Doldur(){
     // en yeni → en eski (tarih dizgileri sıralanabilir)
     const sirali=[...new Set(kendi)].sort().reverse();
     let dolduruldu=false;
-    g.forEach((e,i)=>{
+    g.slice(0,2).forEach((e,i)=>{   // YALNIZCA son 2 çekiliş (3. alan doldurulmaz; kullanıcı isteği 2026-11-28)
       const v=sirali[i];if(!v)return;
       if(![...e.options].some(o=>o.value===v))return;
       e.value=v;
@@ -27639,6 +27656,7 @@ function _kkRender(){
 }
 function _skTekrarUygula(){
   if(_curPage==='hizlion')return;   // ⚡ Hızlı On izole: başka oyunun kesişim kümesi bu sayfaya sızmaz
+  if(_curPage==='hesaplama')return;   // 📐 Hesaplama: Excel görünümü (dolgusuz tablo); siyah kareleme konmaz
   try{
     const S=_SK_TEKRAR;
     const kok=(_curPage==='home'?document.getElementById('homeWrap'):document.getElementById('page-'+_curPage));
@@ -29748,7 +29766,6 @@ function _exSecenekDoldur(sifirla){
     const e=document.getElementById(id);if(!e)return;
     const prev=e.value;e.innerHTML=h;
     if(!yeni&&!sifirla&&prev)e.value=prev;
-    else if(draws[i]&&draws.length>40)e.value=draws[i].date;
   });
   _exSecOyun=gid;
 }
@@ -30103,7 +30120,6 @@ function _dxSecenekDoldur(sifirla){
     const e=document.getElementById(id);if(!e)return;
     const prev=e.value;e.innerHTML=h;
     if(!yeniOyun&&!sifirla&&prev)e.value=prev;
-    else if(draws[i]&&draws.length>40)e.value=draws[i].date;      // varsayılan: son 3 çekiliş
   });
   _dxSecOyun=gid;
 }
@@ -30117,7 +30133,6 @@ function _dxExcelRender(){
   const bas=document.getElementById('dxTopBaslik');
   if(bas)bas.textContent='🧪 Deneme Excel × Gülay — '+g.emoji+' '+g.name;
   _dxFormulRender(gid);
-  _dxHesRender(gid);
 }
 // Formül çıktıları: yeni tahmin + son çekilişler, her biri kendi kapsayıcısında
 function _dxFormulRender(gid){
@@ -30161,55 +30176,6 @@ function _dxHesGruplar(gid,son){
 const _DX_HES_KEY=g=>'_dxHes_'+g;
 function _dxHesSecim(gid){try{const j=JSON.parse(localStorage.getItem(_DX_HES_KEY(gid))||'[]');return Array.isArray(j)?j:[];}catch(e){return [];}}
 function _dxHesKaydet(gid,l){try{localStorage.setItem(_DX_HES_KEY(gid),JSON.stringify(l));}catch(e){}}
-function _dxHesTikla(k){
-  const gid=(state&&state.selectedGame)||GAMES[0].id;
-  const l=_dxHesSecim(gid),i=l.indexOf(k);
-  if(i>=0)l.splice(i,1);else l.push(k);
-  _dxHesKaydet(gid,l);_dxHesRender(gid);
-}
-function _dxHesTemizle(){const gid=(state&&state.selectedGame)||GAMES[0].id;_dxHesKaydet(gid,[]);_dxHesRender(gid);}
-function _dxHesKopya(){const t=(document.getElementById('dxHesMetin')||{}).textContent||'';if(!t){showToast('⚠️ Seçili hücre yok');return;}_caCopy(t);showToast('📋 Kopyalandı');}
-function _dxHesRender(gid){
-  const el=document.getElementById('dxHesOut');if(!el)return;
-  const g=getGame(gid),draws=_kbGetDraws(gid)||[];
-  if(!draws.length){el.innerHTML='';return;}
-  const sec=_dxHesSecim(gid);
-  // 🔮 Yeni Tahmin + en çok 2 geçmiş test (üstteki tarih seçicileri); geçmiş testte "son çekiliş" = hedefin bir öncesi
-  const sut=[{ad:'🔮 Yeni Tahmin',son:draws[0],hedef:_dxSonraki(gid),actual:null}];
-  ['dxDateSel','dxDateSel2','dxDateSel3'].forEach((id,i)=>{
-    const v=(document.getElementById(id)||{}).value;if(!v)return;
-    const ix=draws.findIndex(d=>d.date===v);if(ix<0||!draws[ix+1])return;
-    sut.push({ad:'📊 '+(i?(i+1)+'. ':'')+'Geçmiş Test · '+v,son:draws[ix+1],hedef:v,actual:draws[ix]});
-  });
-  const kolHtml=c=>{
-    const G=_dxHesGruplar(gid,c.son),aS=c.actual?new Set(c.actual.nums||[]):null,yS=aS?_fadYakinSet(aS,g.max):null;
-    const deger={};G.forEach(gr=>gr.kol.forEach((cc,ci)=>cc.v.forEach((v,ri)=>{deger[gr.id+'.'+ci+'.'+ri]=v;})));
-    const secD=sec.filter(k=>k in deger).map(k=>deger[k]);
-    const net=aS?secD.filter(v=>aS.has(v)).length:0,yk=aS?secD.filter(v=>!aS.has(v)&&yS.has(v)).length:0;
-    let h=`<div style="min-width:0" data-ex-atla="1"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px"><span style="font-size:.62rem;font-weight:800;color:${c.actual?'var(--text)':'var(--accent)'}">${c.ad}</span>`
-      +(!c.actual?`<span><button class="copy-btn" onclick="_dxHesKopya()" style="font-size:.56rem;padding:2px 8px">📋 Kopyala</button> <button onclick="_dxHesTemizle()" style="font-size:.56rem;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer">🧹</button></span>`:'')+`</div>`
-      +`<div style="font-size:.54rem;color:var(--muted);margin-bottom:4px;line-height:1.5">Son çekiliş <strong style="color:var(--text)">${c.son.date}</strong>: <span style="font-family:monospace;font-weight:800">${[...c.son.nums].sort((a,b)=>a-b).join(' ')}${(c.son.bonus||[]).length?' | '+c.son.bonus.join(' '):''}</span> · hedef <strong style="color:var(--text)">${c.hedef}</strong>`
-      +(c.actual?` · sonuç <span style="font-family:monospace;color:var(--green);font-weight:800">${[...c.actual.nums].sort((a,b)=>a-b).join(' ')}</span>`:'')+`</div>`
-      +`<div style="border:1px solid rgba(124,58,237,.4);border-radius:8px;padding:5px 8px;margin-bottom:6px;background:rgba(124,58,237,.05)"><div style="font-size:.54rem;font-weight:800;color:#7c3aed">Seçilenler (${secD.length})${c.actual?` · <span style="color:var(--green)">✓ ${net} net</span> · <span style="color:#c2410c">~ ${yk} yakın</span>`:''}</div>`
-      +`<div ${c.actual?'':'id="dxHesMetin" '}style="font-family:monospace;font-size:.74rem;font-weight:800;min-height:1.1em">${c.actual?secD.map(v=>`<span style="${aS.has(v)?'color:var(--green)':yS.has(v)?'color:#c2410c':''}">${v}${aS.has(v)?'✓':yS.has(v)?'~':''}</span>`).join(', '):secD.join(', ')}</div></div>`;
-    G.forEach(gr=>{
-      h+=`<div style="margin-bottom:8px"><div style="font-size:.58rem;font-weight:800;color:var(--text);margin-bottom:3px">${gr.ad} <span style="font-weight:600;color:var(--muted)">· ${gr.not}</span></div><div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:3px">`;
-      gr.kol.forEach((cc,ci)=>{
-        h+=`<div style="flex:0 0 auto;display:flex;flex-direction:column;gap:2px"><div style="text-align:center;font-size:.5rem;font-weight:800;color:var(--muted)">${cc.ust}</div>`;
-        cc.v.forEach((v,ri)=>{
-          const k=gr.id+'.'+ci+'.'+ri,on=sec.includes(k),gecerli=v>=1&&v<=g.max,d=aS&&gecerli?_fadDurum(v,aS,yS):'';
-          const bg=d==='net'?'background:rgba(0,230,118,.22);color:var(--green);':d==='yakin'?'background:rgba(194,65,12,.1);color:#c2410c;':`background:${ri?'var(--surface2)':'rgba(124,58,237,.1)'};color:${gecerli?'var(--text)':'var(--muted)'};`;
-          h+=`<button ${gecerli?`onclick="_dxHesTikla('${k}')"`:'disabled'} style="min-width:26px;padding:2px 3px;font-size:.58rem;font-family:monospace;font-weight:800;border-radius:5px;cursor:${gecerli?'pointer':'default'};${bg}border:${on?'2px solid #7c3aed':'1px solid var(--border)'};opacity:${gecerli?1:.4}">${v}${d==='net'?'✓':d==='yakin'?'~':''}</button>`;
-        });
-        h+='</div>';
-      });
-      h+='</div></div>';
-    });
-    return h+'</div>';
-  };
-  el.innerHTML=`<div style="font-size:.56rem;color:var(--muted);margin-bottom:8px;line-height:1.55">Kitaptaki özel hesaplama: son çekilişten ① |son sayı − x| ② |x − 10| ③ |x + 10|; her sütunun altına 9 kez "+1 (mod ${g.max})". Hücreleri tıklayıp seç; aynı hücreler geçmiş testlerde de seçili kalır ve o günün sonucuna göre ✓/~ renklenir.</div>`
-    +`<div style="display:grid;grid-template-columns:repeat(${sut.length},minmax(0,1fr));gap:14px;align-items:start">${sut.map(kolHtml).join('')}</div>`;
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 🧫 TEST SAYFASI — Yeni Bilet Sistemi (ana sayfa Nihai) + Net Odaklı Havuz + Excel formülleri + Gülay (toplama/çıkarma)
@@ -30299,7 +30265,7 @@ function _tsSecenek(sifirla){
   ['tfDateSel','tfDateSel2','tfDateSel3'].forEach((id,i)=>{
     const e=document.getElementById(id);if(!e)return;
     const prev=e.value;e.innerHTML=h;
-    if(!sifirla&&prev)e.value=prev;else if(draws[i]&&draws.length>80)e.value=draws[i].date;
+    if(!sifirla&&prev)e.value=prev;
   });
 }
 // Bir hedef için tüm kaynaklar (önbellekli)
@@ -31212,6 +31178,78 @@ function _rmSkor(id,H,M,ctx){
   return new Array(M+2).fill(0);
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// 📐 HESAPLAMA sayfası (kullanıcı isteği 2026-11-28): kullanıcının Excel'indeki 'hesaplama' sayfasının görünümü, tüm oyunlar için.
+// Blok: 'Özel hesaplama' · '<Oyun> Hedef' · Tarih/Star · 'Son çekilen oyun' · 'Yeni çekiliş' · 1–10 'İşlemler' (|son−x|, |x−10|, |x+10|; her sütun +1 mod M).
+// Yeni çekiliş sayıları (bonus dahil) girilince eşleşen hücreler Excel'deki gibi #57BB8A boyanır. 🔮 Yeni Tahmin + geçmiş testler (üst üste bloklar).
+// ═══════════════════════════════════════════════════════════════════════════
+let _hsGame=null;
+function _hsSetGame(){_hsGame=(state&&state.selectedGame)||GAMES[0].id;if(_curPage==='hesaplama'){_hsSecenek(true);_hsRender();}}
+function _hsSecenek(sifirla){
+  const gid=(state&&state.selectedGame)||GAMES[0].id;_hsGame=gid;
+  const draws=_kbGetDraws(gid)||[];
+  const h='<option value="">— geçmiş test seç —</option>'+draws.slice(0,85).map(d=>`<option value="${d.date}">${d.date}</option>`).join('');
+  ['hsDateSel','hsDateSel2'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
+}
+function _hsAd(g){return g.id==='sans'?'Şans Topu':g.id==='super'?'Süper Lt':g.name;}
+function _hsBlok(gid,c){
+  const g=getGame(gid),M=g.max,G=_dxHesGruplar(gid,c.son),sec=_dxHesSecim(gid);
+  const nums=[...(c.son.nums||[])].sort((a,b)=>a-b),bon=c.son.bonus||[];
+  const yeniN=c.actual?[...(c.actual.nums||[])].sort((a,b)=>a-b):[],yeniB=c.actual?(c.actual.bonus||[]):[];
+  const aS=c.actual?new Set(yeniN.concat(yeniB)):null,yS=aS?_fadYakinSet(aS,M):null;   // Excel COUNTIF($C$6:$H$6) bonus dahil
+  const jok=(_oyunEsik(g)||{}).jokerAd,bonAd=bon.length?(g.id==='sans'?'Star':(jok||'Bonus')):'';
+  const ust=nums.length+bon.length,opSay=G.reduce((a,x)=>a+x.kol.length,0)+(G.length-1);
+  const cols=Math.max(2+opSay,2+ust);
+  const hucre=(t,cls)=>`<td class="${cls||''}">${t===null||t===undefined?'':t}</td>`;
+  const bos=n=>hucre('','').repeat(Math.max(0,n));
+  const satir=a=>`<tr>${a}</tr>`;
+  let h='<table class="hs-t">';
+  h+=satir(hucre(_hsAd(g)+' Hedef','l a')+`<td class="l" colspan="${cols-1}" style="color:#555">${c.actual?'📊 Geçmiş Test':'🔮 Yeni Tahmin'}</td>`);
+  h+=satir(hucre('','')+hucre('Tarih','l')+bos(nums.length)+(bon.length?hucre(bonAd,'l'):'')+bos(cols-2-ust));
+  h+=satir(hucre('Son çekilen oyun','l a')+hucre(c.son.date,'l d')+nums.map(x=>hucre(x,'l')).join('')+bon.map(x=>hucre(x,'l')).join('')+bos(cols-2-ust));
+  h+=satir(hucre('Yeni çekiliş','l a')+hucre(c.hedef,'l d')+yeniN.map(x=>hucre(x,'l')).join('')+yeniB.map(x=>hucre(x,'l')).join('')+bos(cols-2-yeniN.length-yeniB.length));
+  let r7=hucre('','')+hucre('','');   // Excel'de üçüncü grubun üstünde 1…n sıra numarası var
+  G.forEach((gr,gi)=>{if(gi===G.length-1)r7+=gr.kol.map((_,i)=>hucre(i+1,'')).join('');else r7+=bos(gr.kol.length)+hucre('','');});
+  h+=satir(r7+bos(cols-2-opSay));
+  for(let ri=0;ri<10;ri++){
+    let r=hucre(ri+1,'c')+hucre(ri===0?'İşlemler':'','l');
+    G.forEach((gr,gi)=>{
+      gr.kol.forEach((cc,ci)=>{
+        const v=cc.v[ri],k=gr.id+'.'+ci+'.'+ri,d=aS&&v>=1&&v<=M?_fadDurum(v,aS,yS):'',on=sec.includes(k);
+        r+=`<td class="t${d==='net'?' net':d==='yakin'?' yk':''}${on?' sec':''}" title="${gr.ad} · ${gr.not}" onclick="_hsTikla('${k}')">${v}</td>`;
+      });
+      if(gi<G.length-1)r+=hucre('','');
+    });
+    h+=satir(r+bos(cols-2-opSay));
+  }
+  h+='</table>';
+  // Excel'deki gibi bloğun altında seçilen hücrelerin değerleri ('8, 22, 0, 26')
+  const deger={};G.forEach(gr=>gr.kol.forEach((cc,ci)=>cc.v.forEach((v,ri)=>{deger[gr.id+'.'+ci+'.'+ri]=v;})));
+  const secD=sec.filter(k=>k in deger).map(k=>deger[k]);
+  const net=aS?secD.filter(v=>aS.has(v)).length:0,yk=aS?secD.filter(v=>!aS.has(v)&&yS.has(v)).length:0;
+  const metin=c.actual?secD.map(v=>`<span style="${aS.has(v)?'background:#57BB8A;':yS.has(v)?'background:#F8CBAD;':''}padding:0 2px">${v}${aS.has(v)?'✓':yS.has(v)?'~':''}</span>`).join(', '):secD.join(', ');
+  const not=`<div style="font:13px Arial,Helvetica,sans-serif;padding:2px 4px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span ${c.actual?'':'id="hsMetin" '}>${metin||'<span style="color:var(--muted)">Hücre tıklayarak seç</span>'}</span>`
+    +(c.actual?(secD.length?`<span style="font-size:.7rem;color:var(--muted)">✓ ${net} net · ~ ${yk} yakın</span>`:''):`<button class="copy-btn" onclick="_hsKopya()" style="font-size:.56rem;padding:2px 8px">📋 Kopyala</button><button onclick="_hsTemizle()" style="font-size:.56rem;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer">🧹</button>`)+'</div>';
+  return `<div style="min-width:0" data-ex-atla="1"><div class="hs-wrap">${h}</div>${not}</div>`;
+}
+function _hsTikla(k){const gid=_hsGame||(state&&state.selectedGame)||GAMES[0].id;const l=_dxHesSecim(gid),i=l.indexOf(k);if(i>=0)l.splice(i,1);else l.push(k);_dxHesKaydet(gid,l);_hsRender();}
+function _hsTemizle(){const gid=_hsGame||(state&&state.selectedGame)||GAMES[0].id;_dxHesKaydet(gid,[]);_hsRender();}
+function _hsKopya(){const t=(document.getElementById('hsMetin')||{}).textContent||'';if(!t||/tıklayarak/.test(t)){showToast('⚠️ Seçili hücre yok');return;}_caCopy(t);showToast('📋 Kopyalandı');}
+function _hsRender(){
+  const el=document.getElementById('hsOut');if(!el)return;
+  const gid=_hsGame||(state&&state.selectedGame)||GAMES[0].id;_hsGame=gid;
+  const draws=_kbGetDraws(gid)||[];
+  if(!draws.length){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok.</div>';return;}
+  const sut=[{son:draws[0],hedef:_dxSonraki(gid),actual:null}];
+  ['hsDateSel','hsDateSel2'].forEach(id=>{
+    const v=(document.getElementById(id)||{}).value;if(!v)return;
+    const ix=draws.findIndex(d=>d.date===v);if(ix<0||!draws[ix+1])return;
+    sut.push({son:draws[ix+1],hedef:v,actual:draws[ix]});
+  });
+  el.innerHTML=`<div style="font:13px Arial,Helvetica,sans-serif;margin-bottom:6px">Özel hesaplama</div>`+sut.map(c=>_hsBlok(gid,c)).join('');
+}
+function _hsInit(){_hsGame=(state&&state.selectedGame)||GAMES[0].id;_hsSecenek(false);_hsRender();}
+
 let _rmGame=null,_rmToken=0;
 function _rmSetGame(){_rmGame=(state&&state.selectedGame)||GAMES[0].id;if(_curPage==='riemann'){_rmSecenek(true);_rmRender();}}
 function _rmSecenek(sifirla){
@@ -31221,7 +31259,7 @@ function _rmSecenek(sifirla){
   ['rmDateSel','rmDateSel2','rmDateSel3'].forEach((id,i)=>{
     const e=document.getElementById(id);if(!e)return;
     const prev=e.value;e.innerHTML=h;
-    if(!sifirla&&prev)e.value=prev;else if(draws[i]&&draws.length>130)e.value=draws[i].date;
+    if(!sifirla&&prev)e.value=prev;
   });
 }
 function _rmAnaliz(){const v=(document.getElementById('rmAlgo')||{}).value;return _RM_AN.find(a=>a.id===v)||_RM_AN[0];}
@@ -31281,7 +31319,7 @@ function _kfSecenek(sifirla){
   ['kfDateSel','kfDateSel2','kfDateSel3'].forEach((id,i)=>{
     const e=document.getElementById(id);if(!e)return;
     const prev=e.value;e.innerHTML=h;
-    if(!sifirla&&prev)e.value=prev;else if(draws[i]&&draws.length>80)e.value=draws[i].date;
+    if(!sifirla&&prev)e.value=prev;
   });
 }
 function _kfKolonHtml(gid,prior,tarih,actual,yeni,k){
@@ -31682,7 +31720,7 @@ function _hoSecenek(sifirla,koruBos){
   const h='<option value="">— geçmiş test seç —</option>'+_hoDraws.slice(0,2000).map(d=>`<option value="${d.date}">${d.date.slice(8,10)}.${d.date.slice(5,7)} ${d.date.slice(11)} · ${d.no}</option>`).join('');
   ['hoDateSel','hoDateSel2','hoDateSel3'].forEach((id,i)=>{
     const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;
-    if(!sifirla&&(prev||koruBos))e.value=prev;else if(_hoDraws[i]&&_hoDraws.length>200)e.value=_hoDraws[i].date;   // varsayılan: EN SON 3 geçmiş test dolu (kullanıcı isteği 2026-11-27)
+    if(!sifirla)e.value=prev;   // açılışta geçmiş test SEÇİLİ gelmez (kullanıcı isteği 2026-11-28); yalnızca önceki seçim korunur
   });
 }
 const _HO_DATE_IDS=['hoDateSel','hoDateSel2','hoDateSel3'];
@@ -32530,7 +32568,7 @@ try{
 const _OYUN_SETTERS=['selectGame','_chtSetGame','_kbSetGame','_hbSetGame','_niSetGame','_caSetGame','_npSetGame',
   '_nnSetGame','_cbSetGame','_mpRSetGame','_kazananSetGame','_soSetGame','_mrSetGame','_snSetGame',
   '_qtSetGame','_htsOyunYay','_agSetGame','_hySetGame','_fmSetGame','_f2SetGame','_htSetGame','_gsSetGame',
-  '_gizliSetGame','_dxSetGame','_tsSetGame','_kfSetGame','_rmSetGame'];
+  '_gizliSetGame','_dxSetGame','_tsSetGame','_kfSetGame','_rmSetGame','_hsSetGame'];
 // ── Menü altı global oyun çubuğu ──
 function _globalOyunRender(){
   const row=document.getElementById('globalOyunRow');if(!row)return;
