@@ -19045,6 +19045,9 @@ function _nnStepDate(dir){
   sel.selectedIndex=i;_nnDateTest();
 }
 // her sayı için: NET mi, YAKIN mı, hiçbiri mi
+// 🟧 Bilet zemin türü (kullanıcı kuralı 2026-11-28): ≥2 net → yeşil; yeşil değilse (0–1 net) ama net+yakın ≥3 ise (ör. 0 net·3 yakın, 1 net·2 yakın) → TURUNCU zemin; aksi hâlde nötr.
+function _biletTur(net,near){return net>=2?'g':(net+near>=3?'t':'');}
+const _BT_STIL={g:{bg:'rgba(0,230,118,.09)',bd:'rgba(0,200,100,.45)'},t:{bg:'rgba(251,146,60,.13)',bd:'rgba(234,88,12,.5)'}};
 function _nnMark(n,aSet){if(!aSet)return '';return aSet.has(n)?'net':(aSet.has(n-1)||aSet.has(n+1))?'near':'';}
 function _nnRenderTickets(game,tickets,aSet,opts){
   let h='';
@@ -19055,10 +19058,11 @@ function _nnRenderTickets(game,tickets,aSet,opts){
     t.main.forEach(n=>{const m=_nnMark(n,aSet);if(m==='net')net++;else if(m==='near')near++;});
     const tot=net+near;
     const ok=net>=2;   // yeşil zemin YALNIZCA ≥2 net (kullanıcı kuralı 2026-11-27: 0 net olan bilet asla yeşil olmaz; yakın sayılar yeşil için sayılmaz)
-    h+=`<div data-lp="${t.main.join(' ')}" style="display:flex;align-items:center;gap:8px;padding:5px 9px;background:${aSet?(ok?'rgba(0,230,118,.09)':'var(--surface2)'):'var(--surface2)'};border:1px solid ${aSet&&ok?'rgba(0,200,100,.45)':'var(--border)'};border-radius:8px;margin-bottom:4px;flex-wrap:wrap">`;
+    const bt=aSet?_biletTur(net,near):'',bs=_BT_STIL[bt];   // yeşil değil ama net+yakın ≥3 → turuncu zemin (2026-11-28)
+    h+=`<div data-lp="${t.main.join(' ')}" style="display:flex;align-items:center;gap:8px;padding:5px 9px;background:${bs?bs.bg:'var(--surface2)'};border:1px solid ${bs?bs.bd:'var(--border)'};border-radius:8px;margin-bottom:4px;flex-wrap:wrap">`;
     h+=`<span style="font-size:.58rem;color:var(--muted);font-weight:700;min-width:26px">#${i+1}</span>`;
     h+=`<span style="display:flex;gap:5px;flex-wrap:wrap;flex:1">${t.main.map(n=>{const m=_nnMark(n,aSet);return `<span style="font-family:monospace;font-size:.82rem;font-weight:${m?800:600};color:${m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--muted)'}">${n}${m==='net'?'✓':m==='near'?'~'+yon(n):''}</span>`;}).join('')}${t.bonus&&t.bonus.length?`<span style="color:var(--muted);font-size:.7rem">| ${t.bonus.join(' ')}</span>`:''}</span>`;
-    if(aSet)h+=`<span style="font-size:.62rem;font-weight:800;color:${ok?'var(--green)':'var(--muted)'};flex-shrink:0">${tot} (${net} net · ${near} yakın)</span>`;
+    if(aSet)h+=`<span style="font-size:.62rem;font-weight:800;color:${ok?'var(--green)':bt==='t'?'#c2410c':'var(--muted)'};flex-shrink:0">${tot} (${net} net · ${near} yakın)</span>`;
     h+=`</div>`;
   });
   return h;
@@ -23487,7 +23491,8 @@ function _agBuild(game,tickets,aSet,title,sub,aiTickets,marks,bSet){
     net+=bc2.net;near+=bc2.near;
     const cov=net+near;if(net>bn)bn=net;if(cov>bc)bc=cov;
     const hit=aSet&&net>=2;   // yeşil zemin yalnızca ≥2 net
-    let h=`<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:${hit?'rgba(0,230,118,.09)':'var(--surface)'};border:1px solid ${hit?'rgba(0,200,100,.45)':'var(--border)'};flex-wrap:wrap;height:100%;box-sizing:border-box">`;
+    const bs=aSet?_BT_STIL[_biletTur(net,near)]:null;   // net+yakın ≥3 → turuncu (2026-11-28)
+    let h=`<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:${bs?bs.bg:'var(--surface)'};border:1px solid ${bs?bs.bd:'var(--border)'};flex-wrap:wrap;height:100%;box-sizing:border-box">`;
     h+=`<span style="font-size:.56rem;color:var(--muted);font-weight:700;min-width:26px">#${i+1}</span>`;
     h+=`<span style="display:flex;gap:6px;flex-wrap:wrap;flex:1 1 150px;min-width:0">${nums.map((n,j)=>{
       const isN=aSet&&aSet.has(n),isNr=aSet&&!isN&&(aSet.has(n-1)||aSet.has(n+1));
@@ -23510,7 +23515,8 @@ function _agBuild(game,tickets,aSet,title,sub,aiTickets,marks,bSet){
       net+=abc.net;near+=abc.near;
       const cov=net+near;if(net>an)an=net;if(cov>ac)ac=cov;
       const hit=aSet&&net>=2;   // yeşil zemin yalnızca ≥2 net
-      let h=`<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:${hit?'rgba(0,230,118,.09)':'rgba(129,140,248,.06)'};border:1px solid ${hit?'rgba(0,200,100,.45)':'rgba(129,140,248,.3)'};flex-wrap:wrap;height:100%;box-sizing:border-box">`;
+      const bs=aSet?_BT_STIL[_biletTur(net,near)]:null;   // net+yakın ≥3 → turuncu (2026-11-28)
+      let h=`<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:${bs?bs.bg:'rgba(129,140,248,.06)'};border:1px solid ${bs?bs.bd:'rgba(129,140,248,.3)'};flex-wrap:wrap;height:100%;box-sizing:border-box">`;
       h+=`<span style="font-size:.56rem;color:var(--accent);font-weight:800;min-width:34px">AI#${i+1}</span>`;
       h+=`<span style="display:flex;gap:6px;flex-wrap:wrap;flex:1 1 150px;min-width:0">${nums.map((n,j)=>{
         const isN=aSet&&aSet.has(n),isNr=aSet&&!isN&&(aSet.has(n-1)||aSet.has(n+1));
@@ -25151,7 +25157,7 @@ function _a3Sutun(pfx,d,ci){
     let net=0,yak=0;
     t.main.forEach(n=>{if(aSet&&aSet.has(n))net++;else if(aSet&&(aSet.has(n-1)||aSet.has(n+1)))yak++;});
     if(net>enIyi||(net===enIyi&&yak>enIyiY)){enIyi=net;enIyiY=yak;}
-    return `<div data-lp="${[...t.main,...(t.bonus||[])].join(' ')}" title="Basılı tutarak bu bileti kopyala" style="padding:8px 10px;border-radius:9px;background:${net>=2?'rgba(0,230,118,.1)':`rgba(${t.renk},.06)`};border:1.5px solid ${net>=2?'rgba(0,200,100,.5)':`rgba(${t.renk},.35)`};margin-bottom:7px">
+    return `<div data-lp="${[...t.main,...(t.bonus||[])].join(' ')}" title="Basılı tutarak bu bileti kopyala" style="padding:8px 10px;border-radius:9px;background:${net>=2?'rgba(0,230,118,.1)':(aSet&&net+yak>=3)?'rgba(251,146,60,.13)':`rgba(${t.renk},.06)`};border:1.5px solid ${net>=2?'rgba(0,200,100,.5)':(aSet&&net+yak>=3)?'rgba(234,88,12,.5)':`rgba(${t.renk},.35)`};margin-bottom:7px">
       <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
        <span style="font-size:.66rem;font-weight:800;color:rgb(${t.renk})">${t.ad}</span>
        <span style="display:flex;gap:5px;align-items:center">
