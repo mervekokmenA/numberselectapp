@@ -1086,6 +1086,7 @@ select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDa
  </div>
  <div class="tab-panel" id="kazTab-kronoloji">
   <div id="kronFiltBar"></div>
+  <div id="kronSonraki" style="min-width:0;margin-bottom:10px"></div>
   <div class="card" id="orCard" style="margin-bottom:10px;padding:7px 12px;border:1px solid rgba(190,24,93,.45);background:linear-gradient(135deg,rgba(190,24,93,.05),transparent)">
    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap;overflow:hidden">
     <div class="card-title" onclick="_orToggle()" style="margin:0;cursor:pointer;white-space:nowrap;user-select:none"><span id="orOk">▸</span> 🔗 Örüntü Tahmini — Ardışık Çekiliş İlişkileri</div>
@@ -1110,9 +1111,8 @@ select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDa
     <button onclick="_kronRender()" style="font-size:.66rem;padding:5px 12px;border-radius:7px;border:1px solid rgba(129,140,248,.4);background:rgba(129,140,248,.1);color:var(--accent);cursor:pointer;font-weight:700">🔄 Yenile</button>
    </div>
    
-   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;margin-bottom:10px">
+   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:10px">
     <div id="kronGameRow" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-    <div id="kronSonraki" style="flex:1 1 320px;min-width:0;max-width:760px"></div>
    </div>
    <div id="kronResult"><div class="empty-state"><span class="empty-icon">📜</span>Yükleniyor…</div></div>
   </div>
@@ -21308,7 +21308,9 @@ function _kronDxStr(gid,prior,tarih,target){
   }catch(e){return '-';}
 }
 const _KRON_GAME_PRIORITY={'super':0,'sayisal':1,'sans':2,'onnumara':3};
-let _kronGameFilter=null;
+let _kronGameFilter=null,_kronSyncGid=null;
+// Üstteki global oyun çubuğunda seçilen oyun Kronoloji'nin kendi oyun düğmelerinde de seçili olur (kullanıcı 2026-11-29); 'Tümü' kullanıcı seçimiyle yine yapılabilir.
+function _kronSetGame(gid){_kronSyncGid=gid;if(!gid)return;_kronGameFilter=gid;try{_kronRenderGameRow();if(typeof _curPage!=='undefined'&&_curPage==='kazanan'){_kronWeeksLoaded=_KRON_PAGE_WEEKS;_kronRenderInner();}}catch(e){}}
 let _kronPrevDrawIdx={};
 function _kronPrevDraw(d){
   if(!_kronPrevDrawIdx[d.gameId]){
@@ -21415,11 +21417,12 @@ function _kronSonrakiYaz(KF){
     const tekrar=Object.keys(say).map(Number).filter(n=>say[n]>=2).sort((a,b)=>say[b]-say[a]||a-b);
     const tum=Object.keys(say).map(Number).sort((a,b)=>a-b);
     const bekleyen=ana.filter(i=>i===0).length;
+    const kpb=(m)=>`<button onclick="_sonucKopya(this,'${m}')" title="Kopyala" style="font-size:.64rem;padding:1px 7px;margin-left:6px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);cursor:pointer">📋 Kopyala</button>`;
     const rz=(n,c)=>`<span style="display:inline-block;padding:1px 6px;margin:1px;border-radius:6px;border:1px solid rgba(124,58,237,.45);background:rgba(124,58,237,.08);font-family:monospace;font-weight:800;color:var(--text)">${n}${c?`<span style="color:#7c3aed;font-size:.85em"> ×${c}</span>`:''}</span>`;
     bloklar.push(`<div style="border:1px solid var(--border);border-radius:10px;padding:6px 9px;margin-bottom:6px;background:var(--surface)">`
       +`<div style="font-size:.66rem;font-weight:800;margin-bottom:3px">${g.emoji} ${g.name} <span style="font-weight:500;color:var(--muted)">· ${ana.length} ana çekiliş → sonrasındaki ${son.length} çekiliş (${k} sonraki)${bekleyen?` · ${bekleyen} ana çekilişin sonrası henüz yok`:''}</span></div>`
-      +(son.length?`<div style="font-size:.64rem;margin-bottom:2px"><strong style="color:#7c3aed">🔁 Tekrar edenler (${tekrar.length}):</strong> ${tekrar.length?tekrar.map(n=>rz(n,say[n])).join(''):'<span style="color:var(--muted)">yok</span>'}</div>`
-      +`<div style="font-size:.64rem"><strong>🔜 Sonrasında çıkan sayılar (${tum.length}):</strong> <span style="font-family:monospace">${tum.join(' ')}</span></div>`:'<div style="font-size:.62rem;color:var(--muted)">Sonrasında henüz çekiliş yok.</div>')
+      +(son.length?`<div style="font-size:.7rem;margin-bottom:4px"><strong>🔜 Sonrasında çıkan sayılar — benzersiz (${tum.length}):</strong>${kpb(tum.join(' '))}<div style="font-family:monospace;font-size:.82rem;font-weight:700;margin-top:2px;word-break:break-word">${tum.join(' ')}</div></div>`
+      +`<div style="font-size:.64rem"><strong style="color:#7c3aed">🔁 Tekrar edenler (${tekrar.length}):</strong> ${tekrar.length?tekrar.map(n=>rz(n,say[n])).join('')+kpb(tekrar.join(' ')):'<span style="color:var(--muted)">yok</span>'}</div>`:'<div style="font-size:.62rem;color:var(--muted)">Sonrasında henüz çekiliş yok.</div>')
       +`</div>`);
   });
   el.innerHTML=bloklar.length?bloklar.join(''):`<div style="font-size:.62rem;color:var(--muted)">${_kronSadeceIsaret?'Bu oyunda işaretli çekiliş yok.':'Filtreye uyan çekiliş yok.'}</div>`;
@@ -21442,6 +21445,7 @@ function _kronSetCtx(v){_kronCtx=Math.max(0,parseInt(v)||0);_kronRenderInner();}
 const _KRON_PAGE_WEEKS=20;
 let _kronWeeksLoaded=_KRON_PAGE_WEEKS;
 function _kronRender(){
+  {const g=(state&&state.selectedGame)||null;if(g&&_kronSyncGid!==g){_kronSyncGid=g;_kronGameFilter=g;}}
   _kronWeeksLoaded=_KRON_PAGE_WEEKS;
   _kronRenderGameRow();
   _kronRenderInner();
@@ -32610,7 +32614,7 @@ try{
 const _OYUN_SETTERS=['selectGame','_chtSetGame','_kbSetGame','_hbSetGame','_niSetGame','_caSetGame','_npSetGame',
   '_nnSetGame','_cbSetGame','_mpRSetGame','_kazananSetGame','_soSetGame','_mrSetGame','_snSetGame',
   '_qtSetGame','_htsOyunYay','_agSetGame','_hySetGame','_fmSetGame','_f2SetGame','_htSetGame','_gsSetGame',
-  '_gizliSetGame','_dxSetGame','_tsSetGame','_kfSetGame','_rmSetGame','_hsSetGame'];
+  '_gizliSetGame','_dxSetGame','_tsSetGame','_kfSetGame','_rmSetGame','_hsSetGame','_kronSetGame'];
 // ── Menü altı global oyun çubuğu ──
 function _globalOyunRender(){
   const row=document.getElementById('globalOyunRow');if(!row)return;
