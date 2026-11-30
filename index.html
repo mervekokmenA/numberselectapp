@@ -31305,7 +31305,18 @@ function _hsAiHtml(gid,c){
   let tk=[];try{tk=_qtCombinedBundle(g,c.prior,K)||[];}catch(e){}
   if(!tk.length)return '<div style="font-size:.64rem;color:var(--muted);padding:6px">AI bilet üretilemedi (yetersiz veri).</div>';
   const aSet=c.actual?new Set([...(c.actual.nums||[]),...(c.actual.bonus||[])]):null;
-  return _qtTicketsBlock('🧠','AI Bilet Tahmini '+(c.actual?'· '+c.hedef:'· Yeni'),tk,g,'#7c3aed',aSet);
+  // Hedef + gerçek sonuç satırı (diğer sayfalardaki gibi: 'hedef <tarih> · sonuç …') ve en iyi bilet özeti — kullanıcı 2026-11-30
+  const yS=aSet?_fadYakinSet(aSet,g.max):null,esik=_yeniEsik(gid,g.count);
+  let sonucHtml=`<div style="font-size:.6rem;color:var(--muted);margin:0 2px 5px">hedef <strong style="color:var(--text)">${c.hedef}</strong>`;
+  if(c.actual){
+    const nn=[...(c.actual.nums||[])].sort((a,b)=>a-b),bb=c.actual.bonus||[];
+    sonucHtml+=` · sonuç <span style="font-family:monospace;color:var(--green);font-weight:800">${nn.join(' ')}${bb.length?' | '+bb.join(' '):''}</span>`;
+    let en=0,enYk=0,uc=0;
+    tk.forEach(t=>{const n=t.main.filter(x=>aSet.has(x)).length,yk=t.main.filter(x=>!aSet.has(x)&&yS.has(x)).length;if(n>en||(n===en&&yk>enYk)){en=n;enYk=yk;}if(n>=esik)uc++;});
+    sonucHtml+=`<div style="font-size:.6rem;margin-top:3px"><strong style="color:var(--green)">✓ en iyi bilet ${en} net</strong> · <strong style="color:#c2410c">~ ${enYk} yakın</strong> · <strong style="color:#7c3aed">${esik}+ net: ${uc}/${tk.length} bilet</strong></div>`;
+  }
+  sonucHtml+='</div>';
+  return sonucHtml+_qtTicketsBlock('🧠','AI Bilet Tahmini '+(c.actual?'· '+c.hedef:'· Yeni'),tk,g,'#7c3aed',aSet);
 }
 function _hsRender(){
   const el=document.getElementById('hsOut');if(!el)return;
