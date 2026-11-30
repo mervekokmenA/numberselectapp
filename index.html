@@ -439,7 +439,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
 /* ⚡ Hızlı On: telefon içe aktarma yönergesi YALNIZCA telefonda görünür (dokunmatik + fare yok + küçük ekran; yatay telefon dahil). Masaüstü (dar pencere dahil) ve tablette gizli. */
 .ho-mobil{display:none}
 @media (hover:none) and (pointer:coarse) and (max-width:767px),(hover:none) and (pointer:coarse) and (max-height:500px){.ho-mobil{display:block}}
-select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3),select[id$="DateSel3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3){display:none!important}
+select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3):not(#hsDateSel3),select[id$="DateSel3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3):not(#hsDateSel3){display:none!important}
 @media(min-width:601px){.qt-pair-row.qt-n1{grid-template-columns:minmax(0,1fr)!important}.qt-pair-row.qt-n2{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(min-width:1101px){.qt-pair-row.qt-n3{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 /* Excel sekmesi hücre ızgarası: sabit sütun sayısı (dar ekranda 3, orta 4, geniş 6) — okunur boyut */
@@ -1349,6 +1349,8 @@ select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDa
   <div style="display:flex;gap:6px;margin-bottom:10px">
    <select id="hsDateSel" onchange="_hsRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:1;min-width:0"></select>
    <select id="hsDateSel2" onchange="_hsRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:1;min-width:0"></select>
+   <select id="hsDateSel3" onchange="_hsRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:1;min-width:0"></select>
+   <select id="hsAdet" onchange="_hsRender()" title="🧠 AI bilet adedi" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:0 0 auto"><option value="3">🧠 3 bilet</option><option value="6" selected>🧠 6 bilet</option><option value="10">🧠 10 bilet</option></select>
   </div>
   <div id="hsOut" data-ny-yok="1" data-ex-atla="1"></div>
  </div>
@@ -31239,7 +31241,7 @@ function _hsSecenek(sifirla){
   const gid=(state&&state.selectedGame)||GAMES[0].id;_hsGame=gid;
   const draws=_kbGetDraws(gid)||[];
   const h='<option value="">— geçmiş test seç —</option>'+draws.slice(0,85).map(d=>`<option value="${d.date}">${d.date}</option>`).join('');
-  ['hsDateSel','hsDateSel2'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
+  ['hsDateSel','hsDateSel2','hsDateSel3'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
 }
 function _hsAd(g){return g.id==='sans'?'Şans Topu':g.id==='super'?'Süper Lt':g.name;}
 function _hsBlok(gid,c){
@@ -31285,18 +31287,34 @@ function _hsBlok(gid,c){
 function _hsTikla(k){const gid=_hsGame||(state&&state.selectedGame)||GAMES[0].id;const l=_dxHesSecim(gid),i=l.indexOf(k);if(i>=0)l.splice(i,1);else l.push(k);_dxHesKaydet(gid,l);_hsRender();}
 function _hsTemizle(){const gid=_hsGame||(state&&state.selectedGame)||GAMES[0].id;_dxHesKaydet(gid,[]);_hsRender();}
 function _hsKopya(){const t=(document.getElementById('hsMetin')||{}).textContent||'';if(!t||/tıklayarak/.test(t)){showToast('⚠️ Seçili hücre yok');return;}_caCopy(t);showToast('📋 Kopyalandı');}
+let _hsTok=0;
+// 🧠 AI Bilet Tahmini alanı (kullanıcı 2026-11-30): her sütunun (Yeni Tahmin + geçmiş testler) altında, uygulamanın en geniş uzlaşı motoru
+// (_qtCombinedBundle: çok kaynaklı ağırlık + _niGenBundle) o sütunun tarihinden ÖNCEKİ çekilişlerle bilet üretir (ileriye bakmaz); geçmiş testte ✓/~ işaretlenir.
+function _hsAiHtml(gid,c){
+  const g=getGame(gid),K=parseInt((document.getElementById('hsAdet')||{}).value)||6;
+  let tk=[];try{tk=_qtCombinedBundle(g,c.prior,K)||[];}catch(e){}
+  if(!tk.length)return '<div style="font-size:.64rem;color:var(--muted);padding:6px">AI bilet üretilemedi (yetersiz veri).</div>';
+  const aSet=c.actual?new Set([...(c.actual.nums||[]),...(c.actual.bonus||[])]):null;
+  return _qtTicketsBlock('🧠','AI Bilet Tahmini '+(c.actual?'· '+c.hedef:'· Yeni'),tk,g,'#7c3aed',aSet);
+}
 function _hsRender(){
   const el=document.getElementById('hsOut');if(!el)return;
   const gid=_hsGame||(state&&state.selectedGame)||GAMES[0].id;_hsGame=gid;
   const draws=_kbGetDraws(gid)||[];
   if(!draws.length){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok.</div>';return;}
-  const sut=[{son:draws[0],hedef:_dxSonraki(gid),actual:null}];
-  ['hsDateSel','hsDateSel2'].forEach(id=>{
+  const sut=[{son:draws[0],hedef:_dxSonraki(gid),actual:null,prior:draws}];
+  ['hsDateSel','hsDateSel2','hsDateSel3'].forEach(id=>{
     const v=(document.getElementById(id)||{}).value;if(!v)return;
     const ix=draws.findIndex(d=>d.date===v);if(ix<0||!draws[ix+1])return;
-    sut.push({son:draws[ix+1],hedef:v,actual:draws[ix]});
+    sut.push({son:draws[ix+1],hedef:v,actual:draws[ix],prior:draws.slice(ix+1)});
   });
-  el.innerHTML=`<div style="font:13px Arial,Helvetica,sans-serif;margin-bottom:6px">Özel hesaplama</div>`+sut.map(c=>_hsBlok(gid,c)).join('');
+  // Yeni Tahmin + geçmiş testler YAN YANA sütunlar (dar ekranda alt alta sarar); tablolar kendi içinde yatay kaydırılır
+  const tok=++_hsTok;
+  el.innerHTML=`<div style="font:13px Arial,Helvetica,sans-serif;margin-bottom:6px">Özel hesaplama</div>`
+    +`<div id="hsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,${sut.length>1?430:700}px),1fr));gap:14px;align-items:start">`
+    +sut.map((c,i)=>`<div style="min-width:0"><div>${_hsBlok(gid,c)}</div><div id="hsAi${i}" data-ex-atla="1"><div style="font-size:.64rem;color:var(--muted);padding:6px">⏳ 🧠 AI bilet tahmini kuruluyor…</div></div></div>`).join('')
+    +`</div>`;
+  sut.forEach((c,i)=>setTimeout(()=>{if(tok!==_hsTok)return;const e=document.getElementById('hsAi'+i);if(e)e.innerHTML=_hsAiHtml(gid,c);},30+i*40));
 }
 function _hsInit(){_hsGame=(state&&state.selectedGame)||GAMES[0].id;_hsSecenek(false);_hsRender();}
 
@@ -32702,7 +32720,7 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
 // 3. slot seçicisi gizlenir ve değeri hep '' döner → hiçbir sayfa 3. geçmiş test sütunu kurmaz,
 // "son çekilişleri doldur" da yalnızca 2 alanı doldurur.
 (function _iki(){
-  const sec='select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3),select[id$="DateSel3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3)';
+  const sec='select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3):not(#hsDateSel3),select[id$="DateSel3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3):not(#hsDateSel3)';
   function nötr(){
     document.querySelectorAll(sec).forEach(e=>{
       if(e.dataset.iki)return;e.dataset.iki='1';
