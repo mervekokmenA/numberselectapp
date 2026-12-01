@@ -450,7 +450,6 @@ input.counter-val{background:rgba(0,0,0,.04)}
 /* ⚡ Hızlı On: telefon içe aktarma yönergesi YALNIZCA telefonda görünür (dokunmatik + fare yok + küçük ekran; yatay telefon dahil). Masaüstü (dar pencere dahil) ve tablette gizli. */
 .ho-mobil{display:none}
 @media (hover:none) and (pointer:coarse) and (max-width:767px),(hover:none) and (pointer:coarse) and (max-height:500px){.ho-mobil{display:block}}
-select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3):not(#hsDateSel3),select[id$="DateSel3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3):not(#hsDateSel3){display:none!important}
 @media(min-width:601px){.qt-pair-row.qt-n1{grid-template-columns:minmax(0,1fr)!important}.qt-pair-row.qt-n2{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(min-width:1101px){.qt-pair-row.qt-n3{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 /* Excel sekmesi hücre ızgarası: sabit sütun sayısı (dar ekranda 3, orta 4, geniş 6) — okunur boyut */
@@ -1440,6 +1439,7 @@ select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDa
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
    <select id="ucDateSel" onchange="_ucRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"></select>
    <select id="ucDateSel2" onchange="_ucRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"></select>
+   <select id="ucDateSel3" onchange="_ucRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"></select>
    <select id="ucN" onchange="_ucRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="10">son 10 çekiliş</option><option value="15" selected>son 15 çekiliş</option><option value="20">son 20 çekiliş</option><option value="30">son 30 çekiliş</option></select>
    <select id="ucK" onchange="_ucRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="5">en iyi 5 analiz</option><option value="8" selected>en iyi 8 analiz</option><option value="12">en iyi 12 analiz</option><option value="20">en iyi 20 analiz</option></select>
    <span id="ucDurum" style="font-size:.6rem;color:var(--muted)"></span>
@@ -31553,12 +31553,13 @@ function _ucDuz(b){return (b||[]).map(t=>(t.main||t).slice().sort((a,b)=>a-b));}
 function _ucAnahtar(gid,draws,idx){return gid+'|'+(idx<0?'yeni|'+draws[0].date:draws[idx].date)+'|'+(draws.length-idx-1);}
 function _ucGorevler(gid,prior,tarih,H){
   const g=getGame(gid),G=[];let S=null,F=null;
-  G.push(()=>{S=_tsKaynak(gid,prior,tarih);F=_tsOzellik(gid,S);H.S=S;H.F=F;});
+  G.push(()=>{S=_tsKaynak(gid,prior,tarih);F=_tsOzellik(gid,S);});
   const ekle=(t,grup)=>G.push(()=>{const b=_ucDuz(_tsBiletler(gid,S,F,t,10));if(b.length)H.map[t.id]={id:t.id,ad:t.ad,ac:t.ac||'',grup,t:b};});
   _TS_TIP.filter(t=>!t.arastirma&&!t.hedef&&!t.uc).forEach(t=>ekle(t,t.yeni?'y':'ts'));
   (typeof _HO_TIP_YENI!=='undefined'?_HO_TIP_YENI:[]).forEach(t=>ekle(t,'y'));
   _UC_TIP.forEach(t=>ekle(t,'uc'));
-  G.push(()=>{const b=_ucDuz(_qtCombinedBundle(g,prior,10));if(b.length)H.map.ai={id:'ai',ad:'🧠 AI uzlaşı (Nihai motoru)',ac:'Anlık/Nihai kaynaklarının çok kaynaklı ağırlığı + bilet demeti',grup:'ai',t:b};});
+  G.push(()=>{const C=S&&S.nn&&S.nn.C;let tk;if(C&&C.wMap&&C.ranked){try{tk=_niGenBundle(g,prior,10,{wMap:C.wMap,lo:C.lo,hi:C.hi,ranked:C.ranked});}catch(e){tk=null;}}   // Nihai ağırlıkları zaten hesaplandı (≈350 ms tasarruf)
+    if(!tk||!tk.length)tk=_qtCombinedBundle(g,prior,10);const b=_ucDuz(tk);if(b.length)H.map.ai={id:'ai',ad:'🧠 AI uzlaşı (Nihai motoru)',ac:'Anlık/Nihai kaynaklarının çok kaynaklı ağırlığı + bilet demeti',grup:'ai',t:b};});
   G.push(()=>{const R=_kfHesapla(gid,prior,tarih);if(!R)return;const S2=Object.assign({},S,{kfPuan:R.say}),F2=_tsOzellik(gid,S2);   // 🔬 KimaFiz: son 4 çekilişin en az birinde ≥1 net veren formül örneklerinin çoklanan sayıları
     const tip={id:'kf',ad:'🔬 KimaFiz (formül örneklerinin çoklanan sayıları)',ac:'Son 4 çekilişin en az birinde ≥1 net veren fizik/kimya/matematik/geometri + ileri formül örneklerinin ürettiği sayılar (çoklanma sayısına göre)',puan:(FF,n,SS)=>(SS.kfPuan[n]||0)};
     const bl=_ucDuz(_tsBiletler(gid,S2,F2,tip,10));if(bl.length)H.map.kf={id:'kf',ad:tip.ad,ac:tip.ac,grup:'kf',t:bl};});
@@ -31569,28 +31570,48 @@ function _ucGorevler(gid,prior,tarih,H){
   return G;
 }
 const _UC_GRUP={ts:['🧫','Markov-Hazard','#0369a1'],y:['🧪','Yeni analiz','#7c3aed'],uc:['🔭','İleri matematik','#be185d'],rm:['🧿','Riemann','#0f766e'],ai:['🧠','AI uzlaşı','#b45309'],kf:['🔬','KimaFiz','#0e7490']};
-// Eksik hedefleri zaman dilimli hesaplar (tarayıcıyı dondurmaz); bitince cb()
+// ── Kalıcı önbellek (IndexedDB): hesaplanan hedefler tarayıcıda saklanır; sayfa tekrar açılınca / yeni çekiliş gelince yalnızca eksik hedefler hesaplanır ──
+const _UC_SURUM='v1';let _ucDbP=null;
+function _ucDb(){
+  if(_ucDbP)return _ucDbP;
+  _ucDbP=new Promise((ok,hata)=>{try{const q=indexedDB.open('ucOnb',1);q.onupgradeneeded=()=>{q.result.createObjectStore('h');};q.onsuccess=()=>ok(q.result);q.onerror=()=>hata(q.error);}catch(e){hata(e);}});
+  return _ucDbP;
+}
+function _ucDbOku(keys){
+  return _ucDb().then(db=>new Promise(ok=>{const out={};if(!keys.length){ok(out);return;}let bek=keys.length;const st=db.transaction('h','readonly').objectStore('h');
+    keys.forEach(k=>{const r=st.get(_UC_SURUM+'|'+k);r.onsuccess=()=>{if(r.result)out[k]=r.result;if(--bek===0)ok(out);};r.onerror=()=>{if(--bek===0)ok(out);};});}));
+}
+function _ucDbYaz(k,v){_ucDb().then(db=>{const tx=db.transaction('h','readwrite');tx.objectStore('h').put(Object.assign({ts:Date.now()},v),_UC_SURUM+'|'+k);}).catch(()=>{});}
+function _ucDbTemizle(){_ucDb().then(db=>{const st=db.transaction('h','readwrite').objectStore('h'),lim=Date.now()-21*864e5;st.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;if(!c.value||!c.value.ts||c.value.ts<lim||c.key.indexOf(_UC_SURUM+'|')!==0)c.delete();c.continue();};}).catch(()=>{});}
+// Eksik hedefleri önce kalıcı önbellekten okur, kalanları zaman dilimli hesaplar (tarayıcıyı dondurmaz); bitince cb()
 function _ucDoldur(gid,draws,idxler,tok,ilerle,cb){
+  const keys=idxler.map(i=>_ucAnahtar(gid,draws,i)).filter(k=>!_UC_ON[k]);
+  const git=()=>{if(tok!==_ucTok)return;_ucDoldur2(gid,draws,idxler,tok,ilerle,cb);};
+  if(!keys.length){git();return;}
+  _ucDbOku(keys).then(m=>{Object.keys(m).forEach(k=>{if(!_UC_ON[k])_UC_ON[k]=m[k];});git();}).catch(git);
+}
+function _ucDoldur2(gid,draws,idxler,tok,ilerle,cb){
+  // yeni tahmin (idx -1) ve en yeni çekilişler önce
   const bekle=idxler.filter(i=>!_UC_ON[_ucAnahtar(gid,draws,i)]);
   let bi=0,gi=0,H=null,G=null,key=null;
   const topla=bekle.length;
   const adim=()=>{
     const t0=performance.now();
-    while(performance.now()-t0<30){
+    while(performance.now()-t0<60){
       if(tok!==_ucTok)return;
       if(!H){
         if(bi>=bekle.length){cb();return;}
         const idx=bekle[bi];key=_ucAnahtar(gid,draws,idx);
         const prior=idx<0?draws:draws.slice(idx+1),tarih=idx<0?(_dxSonraki(gid)||draws[0].date):draws[idx].date;
-        H={idx,tarih,map:{},S:null,F:null};G=_ucGorevler(gid,prior,tarih,H);gi=0;
+        H={idx,tarih,n:prior.length,map:{}};G=_ucGorevler(gid,prior,tarih,H);gi=0;
       }
       try{G[gi]();}catch(e){}
-      if(++gi>=G.length){_UC_ON[key]=H;H=null;bi++;ilerle(bi,topla);}
+      if(++gi>=G.length){_UC_ON[key]=H;_ucDbYaz(key,{tarih:H.tarih,n:H.n,map:H.map});H=null;bi++;ilerle(bi,topla);}
     }
     setTimeout(adim,0);
   };
   if(!topla){cb();return;}
-  setTimeout(adim,20);
+  setTimeout(adim,10);
 }
 function _ucIsabet(biletler,aSet,yS){let best=-1,near=0,bi=0;biletler.forEach((t,i)=>{const n=t.filter(x=>aSet.has(x)).length,y=t.filter(x=>!aSet.has(x)&&yS.has(x)).length;if(n>best||(n===best&&y>near)){best=n;near=y;bi=i;}});return {net:best,yakin:near,bi};}
 // j hedefinden önceki N çekilişte (j+1…j+N; j=-1 → 0…N-1) her analizin en iyi bileti ≥eşik net bulduysa sayılır
@@ -31609,28 +31630,29 @@ function _ucSecenek(sifirla){
   const gid=(state&&state.selectedGame)||GAMES[0].id;_ucGame=gid;
   const draws=_kbGetDraws(gid)||[];
   const h='<option value="">— geçmiş test seç —</option>'+draws.slice(0,85).map(d=>`<option value="${d.date}">${d.date}</option>`).join('');
-  ['ucDateSel','ucDateSel2'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
+  ['ucDateSel','ucDateSel2','ucDateSel3'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
 }
 function _ucSetGame(){_ucGame=(state&&state.selectedGame)||GAMES[0].id;if(_curPage==='ucarti'){_ucSecenek(true);_ucRender();}}
-function _ucInit(){_ucGame=(state&&state.selectedGame)||GAMES[0].id;_ucSecenek(false);_ucRender();}
-function _ucKopya(el){_caCopy(decodeURIComponent(el.dataset.txt||''));showToast('📋 Biletler kopyalandı');}
+function _ucInit(){if(!window._ucTemiz){window._ucTemiz=1;setTimeout(_ucDbTemizle,5000);}_ucGame=(state&&state.selectedGame)||GAMES[0].id;_ucSecenek(false);_ucRender();}
+function _ucKopya(el){_caCopy(decodeURIComponent(el.dataset.txt||''));showToast('📋 Tüm biletler kopyalandı');}
+function _ucMetin(ad,g,tarih,bil){return `${ad} — ${g.name} (${tarih}) — ${bil.length} bilet\n`+bil.map((t,i)=>`#${i+1}  ${t.join(' ')}`).join('\n');}
 function _ucSutunBasi(yeni,tarih,aktual,txt){
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:.66rem;font-weight:800;color:${yeni?'var(--accent)':'var(--muted)'}">${yeni?'🔮 Yeni Tahmin':'📊 Geçmiş Test'} · ${tarih}</span>${yeni?`<button class="copy-btn" data-txt="${encodeURIComponent(txt)}" onclick="_ucKopya(this)" style="font-size:.54rem;padding:2px 8px">📋 Kopyala</button>`:''}</div>`
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:.66rem;font-weight:800;color:${yeni?'var(--accent)':'var(--muted)'}">${yeni?'🔮 Yeni Tahmin':'📊 Geçmiş Test'} · ${tarih}</span>${yeni?`<button class="copy-btn" data-txt="${encodeURIComponent(txt)}" onclick="_ucKopya(this)" style="font-size:.56rem;padding:2px 9px">📋 Biletleri Kopyala</button>`:''}</div>`
    +(aktual?`<div style="font-size:.56rem;color:var(--muted);margin-bottom:3px">sonuç <span style="font-family:monospace;color:var(--green);font-weight:800">${[...aktual.nums].sort((a,b)=>a-b).join(' ')}</span></div>`:'');
 }
 function _ucTeyit(gid,g,H,ranked,KA,aktual,esik){
-  const cnt={},cek=[];
-  ranked.slice(0,KA).forEach(a=>{const e=H.map[a.id];if(!e||!e.t.length)return;cek.push(a);e.t[0].forEach(n=>{cnt[n]=(cnt[n]||0)+1;});});
+  const cnt={},cek=[],c2={};
+  ranked.slice(0,KA).forEach(a=>{const e=H.map[a.id];if(!e||!e.t.length)return;cek.push(a);e.t[0].forEach(n=>{cnt[n]=(cnt[n]||0)+1;});e.t.forEach(t=>t.forEach(n=>{c2[n]=(c2[n]||0)+1;}));});
   const list=Object.keys(cnt).map(Number).filter(n=>cnt[n]>=2).sort((a,b)=>cnt[b]-cnt[a]||a-b);
   const aSet=aktual?new Set(aktual.nums||[]):null,yS=aSet?_fadYakinSet(aSet,g.max):null;
   let bil=[];
-  if(H.S&&cek.length){try{bil=_ucDuz(_tsBiletler(gid,H.S,H.F,{id:'uc_teyit',ad:'teyit',puan:(F,n)=>(cnt[n]||0)+0.001*(F[n].w||0)},6));}catch(e){}}
+  if(cek.length){try{const S0=_tsHafifS(gid,[],H.tarih),F0=_tsOzellik(gid,S0);bil=_ucDuz(_tsBiletler(gid,S0,F0,{id:'uc_teyit',ad:'teyit',puan:(F,n)=>(cnt[n]||0)+0.0001*(c2[n]||0)},6));}catch(e){}}
   let ozet='';
   if(aSet){const nn=list.filter(n=>aSet.has(n)).length,yy=list.filter(n=>!aSet.has(n)&&yS.has(n)).length;ozet=`<div style="font-size:.58rem;margin:2px 0 4px"><strong style="color:var(--green)">✓ ${nn} net</strong> · <strong style="color:#c2410c">~ ${yy} yakın</strong> <span style="color:var(--muted)">/ ${list.length} teyitli sayı</span></div>`;}
   const chips=list.length?list.map(n=>`<span style="display:inline-flex;align-items:center;gap:2px;margin:0 4px 4px 0">${_fadRozet(n,aSet?_fadDurum(n,aSet,yS):'')}<span style="font-size:.58rem;font-weight:800;color:#7c3aed">×${cnt[n]}</span></span>`).join(''):'<span style="font-size:.6rem;color:var(--muted)">2+ analizin birleştiği sayı yok</span>';
   let best='';
   if(aSet&&bil.length){const r=_ucIsabet(bil,aSet,yS);best=`<div style="font-size:.58rem;margin:2px 0"><strong style="color:var(--green)">✓ en iyi teyit bileti ${r.net} net</strong> · <strong style="color:#c2410c">~ ${r.yakin} yakın</strong></div>`;}
-  return {html:ozet+`<div style="margin-bottom:6px">${chips}</div>`+best+(bil.length?_nnRenderTickets(g,bil.map(t=>({main:t})),aSet):''),txt:bil.map((t,i)=>`#${i+1}  ${t.join(' ')}`).join('\n'),n:cek.length};
+  return {html:ozet+`<div style="margin-bottom:6px">${chips}</div>`+best+(bil.length?_nnRenderTickets(g,bil.map(t=>({main:t})),aSet):''),txt:bil.length?_ucMetin('🤝 Teyit biletleri (3+)',g,H.tarih,bil):'',n:cek.length};
 }
 function _ucRender(){
   const el=document.getElementById('ucOut');if(!el)return;
@@ -31640,7 +31662,7 @@ function _ucRender(){
   const bas=document.getElementById('ucBaslik');if(bas)bas.textContent='3️⃣➕ 3+ — '+g.emoji+' '+g.name+' · son '+N+' çekilişte ≥'+esik+' net bulan analizler';
   if(draws.length<200){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok.</div>';return;}
   const secili=[];
-  ['ucDateSel','ucDateSel2'].forEach(id=>{const v=(document.getElementById(id)||{}).value;if(!v)return;const ix=draws.findIndex(d=>d.date===v);if(ix>=0&&draws.length-ix-1>=150&&!secili.some(s=>s.j===ix))secili.push({j:ix,tarih:v,actual:draws[ix]});});
+  ['ucDateSel','ucDateSel2','ucDateSel3'].forEach(id=>{const v=(document.getElementById(id)||{}).value;if(!v)return;const ix=draws.findIndex(d=>d.date===v);if(ix>=0&&draws.length-ix-1>=150&&!secili.some(s=>s.j===ix))secili.push({j:ix,tarih:v,actual:draws[ix]});});
   const idxler=[-1];for(let i=0;i<N;i++)idxler.push(i);
   secili.forEach(s=>{for(let i=s.j;i<=s.j+N;i++)if(draws.length-i-1>=150&&idxler.indexOf(i)<0)idxler.push(i);});
   const tok=++_ucTok;
@@ -31669,7 +31691,7 @@ function _ucRender(){
       sutBas.forEach(c=>{const e=c.H.map[a.id];if(!e){h+='<div></div>';return;}
         const aS=c.actual?new Set(c.actual.nums||[]):null;
         let ozet='';if(aS){const yS=_fadYakinSet(aS,g.max),r=_ucIsabet(e.t,aS,yS),uc=e.t.filter(t=>t.filter(x=>aS.has(x)).length>=esik).length;ozet=`<div style="font-size:.58rem;margin-bottom:4px"><strong style="color:var(--green)">✓ en iyi bilet ${r.net} net</strong> · <strong style="color:#c2410c">~ ${r.yakin} yakın</strong> · <strong style="color:#7c3aed">${esik}+ net: ${uc}/${e.t.length} bilet</strong></div>`;}
-        h+=`<div style="min-width:0">${_ucSutunBasi(c.yeni,c.tarih,c.actual,e.t.map((t,i)=>`#${i+1}  ${t.join(' ')}`).join('\n'))}${ozet}${_nnRenderTickets(g,e.t.map(t=>({main:t})),aS)}</div>`;});
+        h+=`<div style="min-width:0">${_ucSutunBasi(c.yeni,c.tarih,c.actual,_ucMetin(a.ad,g,c.tarih,e.t))}${ozet}${_nnRenderTickets(g,e.t.map(t=>({main:t})),aS)}</div>`;});
       h+=`</div><details open style="margin-top:8px"><summary style="cursor:pointer;font-size:.6rem;font-weight:800;color:var(--text)">📊 ≥${esik} net bulduğu geçmiş testler (${a.hitIdx.length})</summary><div style="margin-top:6px">${hitsHtml}</div></details></div>`;
     });
     el.innerHTML=h;
@@ -33016,22 +33038,7 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
 })();
 
 
-// ═══ Geçmiş test alanları 2'li: 3. tarih seçicileri her yerde devre dışı ═══
-// 3. slot seçicisi gizlenir ve değeri hep '' döner → hiçbir sayfa 3. geçmiş test sütunu kurmaz,
-// "son çekilişleri doldur" da yalnızca 2 alanı doldurur.
-(function _iki(){
-  const sec='select[id$="Date3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3):not(#hsDateSel3),select[id$="DateSel3"]:not(#dxDateSel3):not(#exDateSel3):not(#tfDateSel3):not(#hoDateSel3):not(#kfDateSel3):not(#rmDateSel3):not(#hsDateSel3)';
-  function nötr(){
-    document.querySelectorAll(sec).forEach(e=>{
-      if(e.dataset.iki)return;e.dataset.iki='1';
-      try{Object.defineProperty(e,'value',{get(){return '';},set(){},configurable:true});}catch(x){}
-      e.style.display='none';
-    });
-  }
-  nötr();
-  let t=null;
-  new MutationObserver(()=>{clearTimeout(t);t=setTimeout(nötr,30);}).observe(document.documentElement,{childList:true,subtree:true});
-})();
+// ═══ Geçmiş test alanları 3'lü (kullanıcı 2026-12-01): tüm sayfalarda 🔮 Yeni + 3 geçmiş test seçicisi çalışır; menüdeki 📅 Son 2 YALNIZCA ilk 2 alanı doldurur (`_t3Doldur`). ═══
 
 // ═══ ✓ net · ~ yakın özeti: sayı rozetlerinin (✓ net / ~ ±1 yakın) göründüğü HER sayı grubunun üstüne
 // "✓ N net · ~ M yakın" yazar (kural: CLAUDE.md). Sayfalara tek tek bağlı değildir; çizimden sonra gözlemciyle çalışır.
