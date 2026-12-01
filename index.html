@@ -19083,7 +19083,7 @@ function _biletTur(net,near){return net>=2?'g':(net+near>=3?'t':'');}
 const _BT_STIL={g:{bg:'rgba(0,230,118,.09)',bd:'rgba(0,200,100,.45)'},t:{bg:'rgba(251,146,60,.13)',bd:'rgba(234,88,12,.5)'}};
 function _nnMark(n,aSet){if(!aSet)return '';return aSet.has(n)?'net':(aSet.has(n-1)||aSet.has(n+1))?'near':'';}
 function _nnRenderTickets(game,tickets,aSet,opts){
-  let h='';
+  let h='';const kp=!!(opts&&opts.kompakt);   // kompakt: Hesaplama AI sütunları gibi dar yerler (satır ≈ yarı yükseklik)
   // opts.yon: yakın (~) sayının YANINA hangi komşunun çıktığı yazılır: + (n+1 çıktı), − (n−1 çıktı), ± (ikisi de). Yalnızca Hızlı On'da (kullanıcı isteği 2026-11-27).
   const yon=n=>{if(!(opts&&opts.yon)||!aSet)return '';const u=aSet.has(n+1),d=aSet.has(n-1);return u&&d?'±':u?'+':d?'−':'';};
   tickets.forEach((t,i)=>{
@@ -19092,9 +19092,9 @@ function _nnRenderTickets(game,tickets,aSet,opts){
     const tot=net+near;
     const ok=net>=2;   // yeşil zemin YALNIZCA ≥2 net (kullanıcı kuralı 2026-11-27: 0 net olan bilet asla yeşil olmaz; yakın sayılar yeşil için sayılmaz)
     const bt=aSet?_biletTur(net,near):'',bs=_BT_STIL[bt];   // yeşil değil ama net+yakın ≥3 → turuncu zemin (2026-11-28)
-    h+=`<div data-lp="${t.main.join(' ')}" style="display:flex;align-items:center;gap:8px;padding:5px 9px;background:${bs?bs.bg:'var(--surface2)'};border:1px solid ${bs?bs.bd:'var(--border)'};border-radius:8px;margin-bottom:4px;flex-wrap:wrap">`;
+    h+=`<div data-lp="${t.main.join(' ')}" style="display:flex;align-items:center;gap:${kp?5:8}px;padding:${kp?'2px 7px':'5px 9px'};background:${bs?bs.bg:'var(--surface2)'};border:1px solid ${bs?bs.bd:'var(--border)'};border-radius:${kp?6:8}px;margin-bottom:${kp?2:4}px;flex-wrap:wrap">`;
     h+=`<span style="font-size:.58rem;color:var(--muted);font-weight:700;min-width:26px">#${i+1}</span>`;
-    h+=`<span style="display:flex;gap:5px;flex-wrap:wrap;flex:1">${t.main.map(n=>{const m=_nnMark(n,aSet);return `<span style="font-family:monospace;font-size:.82rem;font-weight:${m?800:600};color:${m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--muted)'}">${n}${m==='net'?'✓':m==='near'?'~'+yon(n):''}</span>`;}).join('')}${t.bonus&&t.bonus.length?`<span style="color:var(--muted);font-size:.7rem">| ${t.bonus.join(' ')}</span>`:''}</span>`;
+    h+=`<span style="display:flex;gap:${kp?4:5}px;flex-wrap:wrap;flex:1">${t.main.map(n=>{const m=_nnMark(n,aSet);return `<span style="font-family:monospace;font-size:${kp?'.74rem':'.82rem'};font-weight:${m?800:600};color:${m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--muted)'}">${n}${m==='net'?'✓':m==='near'?'~'+yon(n):''}</span>`;}).join('')}${t.bonus&&t.bonus.length?`<span style="color:var(--muted);font-size:.7rem">| ${t.bonus.join(' ')}</span>`:''}</span>`;
     if(aSet)h+=`<span style="font-size:.62rem;font-weight:800;color:${ok?'var(--green)':bt==='t'?'#c2410c':'var(--muted)'};flex-shrink:0">${tot} (${net} net · ${near} yakın)</span>`;
     h+=`</div>`;
   });
@@ -31336,7 +31336,11 @@ function _hsAiHtml(gid,c){
     sonucHtml+=`<div style="font-size:.6rem;margin-top:3px"><strong style="color:var(--green)">✓ en iyi bilet ${en} net</strong> · <strong style="color:#c2410c">~ ${enYk} yakın</strong> · <strong style="color:#7c3aed">${esik}+ net: ${uc}/${tk.length} bilet</strong></div>`;
   }
   sonucHtml+='</div>';
-  return sonucHtml+_qtTicketsBlock('🧠','AI Bilet Tahmini '+(c.actual?'· '+c.hedef:'· Yeni'),tk,g,'#7c3aed',aSet);
+  // KOMPAKT kart (kullanıcı 2026-12-01: 'çok yer kaplıyor, daha az alan alsın'): tek satır başlık + sıkı bilet satırları (renderTicket yerine _nnRenderTickets kompakt)
+  const bas='AI Bilet Tahmini '+(c.actual?'· '+c.hedef:'· Yeni'),idk='qtc'+Math.abs(_qtHash(bas))+(aSet?'t':'');
+  window['_qtCopy_'+idk]=bas+' ('+g.name+')\n'+tk.map(t=>[...t.main,...(t.bonus||[])].join(' - ')).join('\n');
+  const grp=_qtGroupCopyBtn(tk.map(t=>({main:t.main,bonus:t.bonus||[]})),bas,g.name,idk);
+  return sonucHtml+`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 7px;background:var(--surface)"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px"><span style="font-size:.64rem;font-weight:800;color:#7c3aed">🧠 ${bas} <span style="font-size:.54rem;color:var(--muted);font-weight:600">(${tk.length})</span></span><span style="display:flex;gap:4px"><button onclick="_caCopy(window['_qtCopy_${idk}'])" class="copy-btn" style="font-size:.56rem;padding:2px 7px">📋</button>${grp.replace('padding:3px 9px','padding:2px 7px').replace('font-size:.62rem','font-size:.56rem')}</span></div>${_nnRenderTickets(g,tk,aSet,{kompakt:true})}</div>`;
 }
 function _hsRender(){
   const el=document.getElementById('hsOut');if(!el)return;
