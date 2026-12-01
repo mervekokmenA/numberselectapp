@@ -1525,6 +1525,10 @@ input.counter-val{background:rgba(0,0,0,.04)}
    <div id="hoOnGecOut" data-ny-yok="1" data-ex-atla="1"></div>
   </details>
  </div>
+ <div class="card" style="border:2px solid rgba(124,58,237,.35);margin-top:14px">
+  <div class="hs-sec-h" style="margin-bottom:8px">📐 HESAPLAMA — Hızlı On</div>
+  <div id="hoHesOut" data-ny-yok="1" data-ex-atla="1"></div>
+ </div>
 </div>
 
 <!-- ═══════════ PAGE: HABER YÖNTEMLERİ + YÖNTEM LABORATUVARI ═══════════ -->
@@ -31275,12 +31279,12 @@ function _hsSecenek(sifirla){
   ['hsDateSel','hsDateSel2','hsDateSel3'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
 }
 function _hsAd(g){return g.id==='sans'?'Şans Topu':g.id==='super'?'Süper Lt':g.name;}
-function _hsBlok(gid,c){
-  const g=getGame(gid),M=g.max,G=_dxHesGruplar(gid,c.son),sec=_dxHesSecim(gid);
+function _hsBlok(gid,c,ho){   // ho=true: ⚡ Hızlı On'un en altındaki Hesaplama (seçim `_hoHes`, tıklama `_hoHesTikla`; Hızlı On izolasyonu: DB'ye gitmez)
+  const g=getGame(gid),M=g.max,G=_dxHesGruplar(gid,c.son),sec=ho?_hoHesSecim():_dxHesSecim(gid);
   const nums=[...(c.son.nums||[])].sort((a,b)=>a-b),bon=c.son.bonus||[];
   const yeniN=c.actual?[...(c.actual.nums||[])].sort((a,b)=>a-b):[],yeniB=c.actual?(c.actual.bonus||[]):[];
   const aS=c.actual?new Set(yeniN.concat(yeniB)):null,yS=aS?_fadYakinSet(aS,M):null;   // Excel COUNTIF($C$6:$H$6) bonus dahil
-  const jok=(_oyunEsik(g)||{}).jokerAd,bonAd=bon.length?(g.id==='sans'?'Star':(jok||'Bonus')):'';
+  let jok=null;try{jok=(_oyunEsik(g)||{}).jokerAd;}catch(e){}const bonAd=bon.length?(g.id==='sans'?'Star':(jok||'Bonus')):'';
   const ust=nums.length+bon.length,opSay=G.reduce((a,x)=>a+x.kol.length,0)+(G.length-1);
   const cols=Math.max(2+opSay,2+ust);
   const hucre=(t,cls)=>`<td class="${cls||''}">${t===null||t===undefined?'':t}</td>`;
@@ -31299,7 +31303,7 @@ function _hsBlok(gid,c){
     G.forEach((gr,gi)=>{
       gr.kol.forEach((cc,ci)=>{
         const v=cc.v[ri],k=gr.id+'.'+ci+'.'+ri,d=aS&&v>=1&&v<=M?_fadDurum(v,aS,yS):'',on=sec.includes(k);
-        r+=`<td class="t${d==='net'?' net':d==='yakin'?' yk':''}${on?' sec':''}" title="${gr.ad} · ${gr.not}" onclick="_hsTikla('${k}')">${v}</td>`;
+        r+=`<td class="t${d==='net'?' net':d==='yakin'?' yk':''}${on?' sec':''}" title="${gr.ad} · ${gr.not}" onclick="${ho?'_hoHesTikla':'_hsTikla'}('${k}')">${v}</td>`;
       });
       if(gi<G.length-1)r+=hucre('','');
     });
@@ -31311,8 +31315,8 @@ function _hsBlok(gid,c){
   const secD=sec.filter(k=>k in deger).map(k=>deger[k]);
   const net=aS?secD.filter(v=>aS.has(v)).length:0,yk=aS?secD.filter(v=>!aS.has(v)&&yS.has(v)).length:0;
   const metin=c.actual?secD.map(v=>`<span style="${aS.has(v)?'background:#57BB8A;':yS.has(v)?'background:#F8CBAD;':''}padding:0 2px">${v}${aS.has(v)?'✓':yS.has(v)?'~':''}</span>`).join(', '):secD.join(', ');
-  const not=`<div style="font:13px Arial,Helvetica,sans-serif;padding:2px 4px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span ${c.actual?'':'id="hsMetin" '}>${metin||'<span style="color:var(--muted)">Hücre tıklayarak seç</span>'}</span>`
-    +(c.actual?(secD.length?`<span style="font-size:.7rem;color:var(--muted)">✓ ${net} net · ~ ${yk} yakın</span>`:''):`<button class="copy-btn" onclick="_hsKopya()" style="font-size:.56rem;padding:2px 8px">📋 Kopyala</button><button onclick="_hsTemizle()" style="font-size:.56rem;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer">🧹</button>`)+'</div>';
+  const not=`<div style="font:13px Arial,Helvetica,sans-serif;padding:2px 4px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span ${c.actual?'':(ho?'id="hoHesMetin" ':'id="hsMetin" ')}>${metin||'<span style="color:var(--muted)">Hücre tıklayarak seç</span>'}</span>`
+    +(c.actual?(secD.length?`<span style="font-size:.7rem;color:var(--muted)">✓ ${net} net · ~ ${yk} yakın</span>`:''):`<button class="copy-btn" onclick="${ho?'_hoHesKopya()':'_hsKopya()'}" style="font-size:.56rem;padding:2px 8px">📋 Kopyala</button><button onclick="${ho?'_hoHesTemizle()':'_hsTemizle()'}" style="font-size:.56rem;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer">🧹</button>`)+'</div>';
   return `<div style="min-width:0" data-ex-atla="1"><div class="hs-wrap">${h}</div>${not}</div>`;
 }
 function _hsTikla(k){const gid=_hsGame||(state&&state.selectedGame)||GAMES[0].id;const l=_dxHesSecim(gid),i=l.indexOf(k);if(i>=0)l.splice(i,1);else l.push(k);_dxHesKaydet(gid,l);_hsRender();}
@@ -32222,10 +32226,29 @@ function _hoKolonHtml(prior,hedef,actual,yeni,k){
     +_nnRenderTickets(g,bil.map(t=>({main:t})),aS,{yon:true});
   return h+'</div>';
 }
+// 📐 Hızlı On HESAPLAMA (kullanıcı 2026-12-01: 'hesaplamanın hızlı on için özel sayfası; yeni sayfa yapma, Hızlı On sayfasının en altına'): Hesaplama sayfasının (`_hsBlok`) Hızlı On kopyası.
+// Veri YALNIZCA `_hoDraws` (izolasyon); 🔮 Yeni (son çekiliş = en yeni, hedef = `_hoSonrakiZaman`) + `hoDateSel…3` geçmiş testleri (son çekiliş = testten bir önceki çekiliş, yeni çekiliş = gerçek sonuç). Seçim `localStorage['_hoHes']`.
+const _HO_HES_KEY='_hoHes';
+function _hoHesSecim(){try{const j=JSON.parse(localStorage.getItem(_HO_HES_KEY)||'[]');return Array.isArray(j)?j:[];}catch(e){return [];}}
+function _hoHesKaydet(l){try{localStorage.setItem(_HO_HES_KEY,JSON.stringify(l));}catch(e){}}
+function _hoHesTikla(k){const l=_hoHesSecim(),i=l.indexOf(k);if(i>=0)l.splice(i,1);else l.push(k);_hoHesKaydet(l);_hoHesRender();}
+function _hoHesTemizle(){_hoHesKaydet([]);_hoHesRender();}
+function _hoHesKopya(){const t=(document.getElementById('hoHesMetin')||{}).textContent||'';if(!t||/tıklayarak/.test(t)){showToast('⚠️ Seçili hücre yok');return;}_caCopy(t);showToast('📋 Kopyalandı');}
+function _hoHesRender(){
+  const el=document.getElementById('hoHesOut');if(!el)return;
+  if(_hoDraws.length<2){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok.</div>';return;}
+  const sut=[{son:_hoDraws[0],hedef:_hoSonrakiZaman(),actual:null}];
+  ['hoDateSel','hoDateSel2','hoDateSel3'].forEach(id=>{
+    const v=(document.getElementById(id)||{}).value;if(!v)return;
+    const ix=_hoDraws.findIndex(d=>d.date===v);if(ix<0||!_hoDraws[ix+1])return;
+    sut.push({son:_hoDraws[ix+1],hedef:v,actual:_hoDraws[ix]});
+  });
+  el.innerHTML=sut.map(c=>`<div style="margin-bottom:12px">${_hsBlok('hizlion',c,true)}</div>`).join('');
+}
 function _hoRender(){
   const el=document.getElementById('hoOut');if(!el)return;
   _hoSecimBuyuklugu();
-  setTimeout(()=>{try{_hoOnBilet();}catch(e){}try{_hoExcelRender();}catch(e){}},0);   // deneme + Excel alanı da aynı bilet adedi/boyuna ve geçmiş testlere uysun
+  setTimeout(()=>{try{_hoOnBilet();}catch(e){}try{_hoExcelRender();}catch(e){}try{_hoHesRender();}catch(e){}},0);   // deneme + Excel alanı da aynı bilet adedi/boyuna ve geçmiş testlere uysun
   if(_hoDraws.length<120){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok (en az ~120 çekiliş gerekli). Üstteki "Eksik sonuçları ekle" ya da toplu içe aktar ile veri ekle.</div>';return;}
   const sut=[{prior:_hoDraws,hedef:_hoSonrakiZaman(),actual:null}];
   ['hoDateSel','hoDateSel2','hoDateSel3'].forEach(id=>{
