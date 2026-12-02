@@ -476,6 +476,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
       <button class="nav-link active" id="navBtn-home" onclick="showMainPage('home')">🏠 Ana Sayfa</button>
       <button class="nav-link" id="navBtn-anlik" onclick="showMainPage('anlik')">⏱️ Anlık Tahmin</button>
       <button class="nav-link" id="navBtn-act" onclick="showMainPage('act')">🅰️ ACT Merve</button>
+      <button class="nav-link" id="navBtn-patma" onclick="showMainPage('patma')">🧵 Patma</button>
       <button class="nav-link" id="navBtn-basit" onclick="showMainPage('basit')">🔬 Detaylı Tahmin</button>
       <button class="nav-link" id="navBtn-excel" onclick="showMainPage('excel')">📊 Excel</button>
       <button class="nav-link" id="navBtn-hesaplama" onclick="showMainPage('hesaplama')">📐 Hesaplama</button>
@@ -1392,6 +1393,20 @@ input.counter-val{background:rgba(0,0,0,.04)}
  </div>
 </div>
 
+
+<!-- ═══════════ PAGE: PATMA ═══════════ -->
+<div style="grid-column:1/-1;display:none;min-width:0;max-width:100%" id="page-patma">
+ <div class="card">
+  <div class="hs-bar">
+   <span class="hs-yeni">🔮 Yeni Tahmin</span>
+   <label>📊 Geçmiş test 1<select id="patDateSel" onchange="_patRender()"></select></label>
+   <label>📊 Geçmiş test 2<select id="patDateSel2" onchange="_patRender()"></select></label>
+   <label>📊 Geçmiş test 3<select id="patDateSel3" onchange="_patRender()"></select></label>
+   <label class="hs-k">🧵 Patma bilet<select id="patAdet" onchange="_patRender()" title="Patma tarzı bilet adedi"><option value="3">3 bilet</option><option value="6">6 bilet</option><option value="10" selected>10 bilet</option></select></label>
+  </div>
+  <div id="patOut" data-ny-yok="1" data-ex-atla="1"></div>
+ </div>
+</div>
 
 <!-- ═══════════ PAGE: TEST ═══════════ -->
 <div style="grid-column:1/-1;display:none;min-width:0;max-width:100%" id="page-test">
@@ -15067,8 +15082,8 @@ function _homeLazy(key,fn){
 function _homeFlush(){
   Object.keys(_homePending).forEach(k=>{const f=_homePending[k];delete _homePending[k];try{f();}catch(e){}});
 }
-const _PAGE_IDS=['home','anlik','act','nihai','scan','listeler','kazanan','kapsamli','deneme','cht','soz','nsa','basit','excel','hesaplama','test','hizlion','kimafiz','riemann','ucarti','db','formul','formul2','haber','astro'];
-const _PAGE_LABELS={home:'🏠 Ana Sayfa',anlik:'⏱️ Anlık Tahmin',act:'🅰️ ACT Merve',nihai:'🏁 Nihai',scan:'🔍 Tarama',listeler:'📋 Listeler',kazanan:'🏆 Kazanan/Kronoloji',kapsamli:'🧭 Kapsamlı',deneme:'🧪 Deneme',cht:'🧠 CHT',soz:'📖 Sözlük',nsa:'🔢 NSA',basit:'🔬 Detaylı Tahmin',excel:'📊 Excel',hesaplama:'📐 Hesaplama',test:'🧫 Markov ve Hazard',hizlion:'⚡ Hızlı On',kimafiz:'🔬 KimaFiz',riemann:'🧿 Riemann',ucarti:'3️⃣➕ 3+',db:'🗄️ Veritabanı',formul:'🧮 Formül Sistemi',formul2:'📅 Formül 2',haber:'📰 Haber Yöntemleri + Lab',astro:'🪐 Astro Tahmin'};
+const _PAGE_IDS=['home','anlik','act','patma','nihai','scan','listeler','kazanan','kapsamli','deneme','cht','soz','nsa','basit','excel','hesaplama','test','hizlion','kimafiz','riemann','ucarti','db','formul','formul2','haber','astro'];
+const _PAGE_LABELS={home:'🏠 Ana Sayfa',anlik:'⏱️ Anlık Tahmin',act:'🅰️ ACT Merve',patma:'🧵 Patma',nihai:'🏁 Nihai',scan:'🔍 Tarama',listeler:'📋 Listeler',kazanan:'🏆 Kazanan/Kronoloji',kapsamli:'🧭 Kapsamlı',deneme:'🧪 Deneme',cht:'🧠 CHT',soz:'📖 Sözlük',nsa:'🔢 NSA',basit:'🔬 Detaylı Tahmin',excel:'📊 Excel',hesaplama:'📐 Hesaplama',test:'🧫 Markov ve Hazard',hizlion:'⚡ Hızlı On',kimafiz:'🔬 KimaFiz',riemann:'🧿 Riemann',ucarti:'3️⃣➕ 3+',db:'🗄️ Veritabanı',formul:'🧮 Formül Sistemi',formul2:'📅 Formül 2',haber:'📰 Haber Yöntemleri + Lab',astro:'🪐 Astro Tahmin'};
 // Bir sayfanın kök elemanı. Anasayfa tek kap değil, birden çok bölüm → boot'ta #homeWrap'e sarılır.
 function _pageEl(id){return id==='home'?document.getElementById('homeWrap'):document.getElementById('page-'+id);}
 function _pageInit(id){
@@ -15095,6 +15110,7 @@ function _pageInit(id){
   if(id==='ucarti')_ucInit();
   if(id==='hesaplama')_hsInit();
   if(id==='act')_actInit();
+  if(id==='patma')_patInit();
   {const gb=document.getElementById('globalOyunBar');if(gb)gb.style.display=(id==='hizlion'&&!_splitOn)?'none':'flex';}   // Hızlı On kendi oyununu taşır; global oyun çubuğu gizlenir
   if(id==='db')_dbInit();
   if(id==='haber')_hyInit();
@@ -15111,11 +15127,11 @@ function showMainPage(id){
     const el=document.getElementById(sid);
     if(el)el.style.display=home?'':'none';
   });
-  ['page-anlik','page-act','page-nihai','page-scan','page-listeler','page-kazanan','page-kapsamli','page-deneme','page-cht','page-soz','page-nsa','page-basit','page-excel','page-hesaplama','page-test','page-hizlion','page-kimafiz','page-riemann','page-ucarti','page-db','page-formul','page-formul2','page-haber','page-astro'].forEach(pid=>{
+  ['page-anlik','page-act','page-patma','page-nihai','page-scan','page-listeler','page-kazanan','page-kapsamli','page-deneme','page-cht','page-soz','page-nsa','page-basit','page-excel','page-hesaplama','page-test','page-hizlion','page-kimafiz','page-riemann','page-ucarti','page-db','page-formul','page-formul2','page-haber','page-astro'].forEach(pid=>{
     const suffix=pid.replace('page-','');
     document.getElementById(pid)?.style.setProperty('display',id===suffix?'block':'none');
   });
-  ['navBtn-home','navBtn-anlik','navBtn-act','navBtn-nihai','navBtn-scan','navBtn-listeler','navBtn-kazanan','navBtn-kapsamli','navBtn-deneme','navBtn-cht','navBtn-soz','navBtn-nsa','navBtn-basit','navBtn-excel','navBtn-hesaplama','navBtn-test','navBtn-hizlion','navBtn-kimafiz','navBtn-riemann','navBtn-ucarti','navBtn-db','navBtn-formul','navBtn-formul2','navBtn-haber','navBtn-astro'].forEach(bid=>{
+  ['navBtn-home','navBtn-anlik','navBtn-act','navBtn-patma','navBtn-nihai','navBtn-scan','navBtn-listeler','navBtn-kazanan','navBtn-kapsamli','navBtn-deneme','navBtn-cht','navBtn-soz','navBtn-nsa','navBtn-basit','navBtn-excel','navBtn-hesaplama','navBtn-test','navBtn-hizlion','navBtn-kimafiz','navBtn-riemann','navBtn-ucarti','navBtn-db','navBtn-formul','navBtn-formul2','navBtn-haber','navBtn-astro'].forEach(bid=>{
     document.getElementById(bid)?.classList.toggle('active',bid==='navBtn-'+id);
   });
   _pageInit(id);
@@ -27763,7 +27779,7 @@ function _kkRender(){
 }
 function _skTekrarUygula(){
   if(_curPage==='hizlion')return;   // ⚡ Hızlı On izole: başka oyunun kesişim kümesi bu sayfaya sızmaz
-  if(_curPage==='hesaplama'||_curPage==='ucarti'||_curPage==='act')return;   // 📐 Hesaplama: Excel görünümü (dolgusuz tablo); siyah kareleme konmaz
+  if(_curPage==='hesaplama'||_curPage==='ucarti'||_curPage==='act'||_curPage==='patma')return;   // 📐 Hesaplama: Excel görünümü (dolgusuz tablo); siyah kareleme konmaz
   try{
     const S=_SK_TEKRAR;
     const kok=(_curPage==='home'?document.getElementById('homeWrap'):document.getElementById('page-'+_curPage));
@@ -31497,6 +31513,98 @@ function _hsKumeDoldur(gid,draws,sut,tok,ek){   // ek: {pre:'actKume', durum:'ac
       if(e)e.innerHTML=H?_hsKumeHtml(gid,g,H,c,Kd,sabit):'<div style="font-size:.62rem;color:var(--muted);padding:8px">Yeterli geçmiş çekiliş yok.</div>';
       if(ek.bitti)try{ek.bitti(k,H,sabit);}catch(er){}});});
 }
+const _PATMA_TOHUM=[
+{t:'2026-12-01',s:'21:07',g:'super',k:[[3,14,26,37,44,52],[5,15,27,32,43,51]]},
+{t:'2026-12-01',s:'20:49',g:'super',k:[[1,5,8,13,29,45],[3,11,17,28,32,54],[4,10,18,30,41,52],[6,12,20,35,49,60],[9,15,20,33,39,46]]},
+{t:'2026-12-01',s:'20:48',g:'super',k:[[1,10,21,38,42,48],[2,14,25,30,42,60],[21,23,31,36,38,42],[6,10,16,37,52,58],[3,12,18,21,45,60],[2,14,25,27,46,59],[4,11,22,35,44,51],[5,9,29,33,43,57]]},
+{t:'2026-11-30',s:'23:50',g:'sayisal',k:[[12,24,47,71,78,84],[5,28,41,67,78,82]]},
+{t:'2026-11-30',s:'21:49',g:'sayisal',k:[[12,25,34,47,70,89],[6,22,28,44,65,76]]},
+{t:'2026-11-30',s:'21:20',g:'sayisal',k:[[38,43,62,63,65,73],[49,68,75,77,78,85],[38,62,68,77,83,88],[15,23,27,38,43,49],[16,24,26,35,42,48],[14,25,32,43,49,57]]},
+{t:'2026-11-30',s:'21:05',g:'sayisal',k:[[8,22,46,55,71,87],[13,22,46,62,78,87],[12,20,38,72,74,87],[1,14,27,38,52,71],[1,12,23,34,48,62],[2,13,24,35,47,63],[2,15,26,39,53,82],[3,16,25,36,54,83],[4,17,24,35,55,84],[5,18,23,34,56,85],[6,19,22,33,57,86],[7,11,21,32,58,87],[8,12,20,31,59,88],[9,13,29,40,61,89],[10,30,41,60,71,90],[3,14,25,36,46,64],[4,15,26,37,45,65],[5,16,27,38,44,66],[6,17,28,39,43,67],[7,18,29,31,42,68],[8,19,21,32,41,69],[9,11,22,33,40,70],[10,20,30,49,60,71],[1,15,30,48,58,81],[7,22,39,49,62,89],[11,26,35,54,67,79],[22,27,42,46,72,87],[18,33,42,49,65,71],[6,25,37,39,52,83],[3,17,34,44,48,50]]},
+{t:'2026-11-29',s:'21:25',g:'super',k:[[5,25,30,41,47,53]]},
+{t:'2026-11-29',s:'21:23',g:'super',k:[[5,14,31,46,48,52]]},
+{t:'2026-11-29',s:'21:22',g:'super',k:[[13,19,31,55,57,60]]},
+{t:'2026-11-29',s:'20:55',g:'super',k:[[1,11,22,34,49,60],[2,12,23,35,47,54],[3,13,24,36,45,56],[4,14,25,37,43,52],[6,16,27,39,42,50],[2,6,19,33,47,55],[5,15,28,38,49,57],[9,21,33,42,51,60],[4,18,29,44,50,52],[8,23,36,45,57,59],[11,26,31,44,52,58],[3,14,19,36,47,52],[5,18,29,40,51,58],[2,11,27,44,49,57],[7,16,31,45,50,59],[4,12,33,48,50,56],[6,15,20,31,44,58],[8,16,29,37,47,59],[3,11,22,31,44,59],[5,12,24,33,41,58],[2,9,19,28,40,52],[4,13,21,32,45,60],[6,15,25,34,43,55],[3,17,26,35,47,58],[10,21,30,38,45,60],[14,22,31,37,43,55],[17,25,32,36,44,52],[3,12,20,29,38,49],[3,12,18,26,41,52],[3,12,24,33,49,55]]},
+{t:'2026-11-25',s:'21:47',g:'sayisal',k:[[1,8,19,27,69,80],[2,9,20,36,58,81]]},
+{t:'2026-11-25',s:'16:40',g:'sans',k:[[3,11,19,27,34],[1,7,13,22,30],[2,10,18,26,33],[5,14,21,28,32],[6,15,23,29,31]],b:[6,9,12,4,11]},
+{t:'2026-11-25',s:'14:23',g:'sans',k:[[2,8,19,27,34],[4,9,18,24,31],[5,10,20,28,32],[1,6,16,22,29],[3,7,17,25,30]],b:[6,10,3,12,8]},
+{t:'2026-11-23',s:'23:31',g:'sayisal',k:[[6,32,49,57,64,78]]},
+{t:'2026-11-22',s:'20:36',g:'super',k:[[4,13,21,27,36,47]]},
+{t:'2026-11-22',s:'17:07',g:'super',k:[[3,15,32,41,47,55]]},
+{t:'2026-11-21',s:'20:23',g:'sayisal',k:[[7,15,36,42,45,58],[3,16,34,44,50,58]]},
+{t:'2026-11-19',s:'18:23',g:'super',k:[[3,15,34,42,47,55]]},
+{t:'2026-11-18',s:'22:51',g:'sayisal',k:[[23,26,47,57,66,88],[26,35,44,56,64,87]]}
+];
+// 🧵 PATMA SAYFASI (kullanıcı 2026-12-02: 'patma için de bir sayfa yap'; `page-patma`, `_pat*`, menüde ACT Merve'nin sağında, global oyun çubuğu (`_patSetGame` ∈ `_OYUN_SETTERS`)):
+// (1) 🧵 PATMA BİLETLERİ = `_patmaBilet` dekad merdiveni (🔮 Yeni + 3 geçmiş test sütunu, `_patmaHtml`); (2) 📒 PATMA'NIN GÖNDERİLERİ = kullanıcının verdiği CSV'deki gönderiler (`_PATMA_TOHUM`, 20 gönderi / 108 kolon, 18 Kasım–1 Aralık) +
+// elle eklenenler (`localStorage['_patmaGonderi']`); her gönderinin kolonları hedef çekilişin (gönderi gününe eşit ya da ilk sonraki çekiliş) gerçek sonucuyla ✓/~ işaretlenir; seçili oyunun gönderileri gösterilir; (3) ➕ yeni gönderi ekleme.
+let _patGame=null;
+function _patSetGame(){_patGame=(state&&state.selectedGame)||GAMES[0].id;if(_curPage==='patma'){_patSecenek(true);_patRender();}}
+function _patInit(){_patGame=(state&&state.selectedGame)||GAMES[0].id;_patSecenek(false);_patRender();}
+function _patSecenek(sifirla){
+  const gid=(state&&state.selectedGame)||GAMES[0].id;_patGame=gid;
+  const draws=_kbGetDraws(gid)||[];
+  const h='<option value="">— geçmiş test seç —</option>'+draws.slice(0,85).map(d=>`<option value="${d.date}">${d.date}</option>`).join('');
+  ['patDateSel','patDateSel2','patDateSel3'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
+}
+function _patElle(){let u=[];try{u=JSON.parse(localStorage.getItem('_patmaGonderi')||'[]');}catch(e){}return Array.isArray(u)?u:[];}
+function _patOyunBul(kolonlar,bonuslu,tarih){
+  if(bonuslu)return 'sans';
+  if(Math.max(...kolonlar.flat())>60)return 'sayisal';
+  const g=new Date(tarih+'T12:00:00Z').getUTCDay();
+  return [2,4,0].includes(g)?'super':[1,3,6].includes(g)?'sayisal':'super';
+}
+function _patGonderiHtml(g,p,i){
+  const dr=_kbGetDraws(g.id)||[];
+  let hedef=null;for(let k=dr.length-1;k>=0;k--){if(dr[k].date>=p.t){hedef=dr[k];break;}}      // gönderi gününe eşit ya da ilk sonraki çekiliş
+  const sayisal=g.id==='sayisal';
+  const actual=hedef?{nums:sayisal?(hedef.nums||[]).slice(0,6):(hedef.nums||[]),bonus:[]}:null;
+  const tk=p.k.map((m,j)=>({main:[...m].sort((a,b)=>a-b),bonus:p.b&&p.b[j]?[p.b[j]]:[]}));
+  const etiket=p.k.length+' kolon · '+(hedef?('hedef '+hedef.date+(hedef.date===p.t?' (aynı gün)':' (sonraki çekiliş)')):'sonuç bekleniyor');
+  const kart=_actKart('📒 '+p.t+' '+p.s,tk,g,{hedef:hedef?hedef.date:'bekleniyor',actual},'patg'+i,'#b45309',etiket);
+  const sil=p.u?`<button onclick="_patSil(${p.ui})" class="copy-btn" style="font-size:.54rem;padding:2px 8px;margin-top:2px" title="Bu gönderiyi sil">🗑️ Sil</button>`:'';
+  return `<div style="min-width:0" data-ex-atla="1">${p.k.length>10?`<details><summary style="cursor:pointer;font-size:.64rem;font-weight:800;color:#b45309;padding:4px 2px">📒 ${p.t} ${p.s} · ${p.k.length} kolon (aç)</summary>${kart}</details>`:kart}${sil}</div>`;
+}
+function _patRender(){
+  const el=document.getElementById('patOut');if(!el)return;
+  const gid=_patGame||(state&&state.selectedGame)||GAMES[0].id;_patGame=gid;
+  const g=getGame(gid),draws=_kbGetDraws(gid)||[];
+  if(draws.length<200){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok.</div>';return;}
+  const sut=[{son:draws[0],hedef:_dxSonraki(gid),actual:null,prior:draws}];
+  ['patDateSel','patDateSel2','patDateSel3'].forEach(id=>{const v=(document.getElementById(id)||{}).value;if(!v)return;const ix=draws.findIndex(d=>d.date===v);if(ix<0||!draws[ix+1]||draws.length-ix-1<150)return;sut.push({son:draws[ix+1],hedef:v,actual:draws[ix],prior:draws.slice(ix+1)});});
+  const K=parseInt((document.getElementById('patAdet')||{}).value)||10;
+  const sab=`display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,${sut.length>1?300:700}px),1fr));gap:14px;align-items:start`;
+  const tum=_PATMA_TOHUM.map(p=>Object.assign({},p)).concat(_patElle().map((p,ui)=>Object.assign({u:1,ui},p)));
+  const liste=tum.map((p,i)=>({p,i})).filter(x=>(x.p.g||_patOyunBul(x.p.k,!!x.p.b,x.p.t))===gid).sort((a,b)=>(b.p.t+b.p.s).localeCompare(a.p.t+a.p.s));
+  const bugun=new Date().toISOString().slice(0,10);
+  el.innerHTML=`<section class="hs-sec"><div class="hs-sec-h">🧵 PATMA${PATMA_LINK}</div><div style="${sab}">`
+    +sut.map((c,i)=>`<div id="patPa${i}" style="min-width:0" data-ex-atla="1"></div>`).join('')+`</div></section>`
+    +`<section class="hs-sec"><div class="hs-sec-h">📒 PATMA'NIN GÖNDERİLERİ · ${g.name} <span style="font-weight:600;color:var(--muted);letter-spacing:0">(${liste.length})</span></div>`
+    +(liste.length?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start">${liste.map(x=>_patGonderiHtml(g,x.p,x.i)).join('')}</div>`:'<div style="font-size:.66rem;color:var(--muted);padding:8px">Bu oyun için kayıtlı gönderi yok.</div>')
+    +`</section><section class="hs-sec"><details><summary class="hs-sec-h" style="cursor:pointer">➕ YENİ GÖNDERİ EKLE</summary><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0">`
+    +`<label style="display:flex;flex-direction:column;gap:3px;font-size:.58rem;font-weight:800;color:var(--muted)">Tarih<input type="date" id="patYTarih" value="${bugun}" style="font-size:.74rem;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text)"></label>`
+    +`<label style="display:flex;flex-direction:column;gap:3px;font-size:.58rem;font-weight:800;color:var(--muted)">Saat<input type="time" id="patYSaat" value="20:00" style="font-size:.74rem;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text)"></label>`
+    +`<label style="display:flex;flex-direction:column;gap:3px;font-size:.58rem;font-weight:800;color:var(--muted)">Oyun<select id="patYOyun" style="font-size:.74rem;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text)"><option value="">otomatik</option><option value="super">Süper Loto</option><option value="sayisal">Sayısal Loto</option><option value="sans">Şans Topu</option></select></label></div>`
+    +`<textarea id="patYMetin" rows="6" placeholder="Her satır bir kolon, örn.&#10;3 14 26 37 44 52&#10;5 15 27 32 43 51&#10;(Şans Topu: 3 11 19 27 34 + 6)" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:.74rem;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text)"></textarea>`
+    +`<button class="copy-btn" onclick="_patEkle()" style="margin-top:6px;font-size:.66rem;padding:5px 14px">➕ Gönderiyi ekle</button></details></section>`;
+  sut.forEach((c,i)=>setTimeout(()=>{const e=document.getElementById('patPa'+i);if(e)try{e.innerHTML=_patmaHtml(gid,g,c,K,'patpa');}catch(er){e.innerHTML='';}},20+i*10));
+}
+function _patEkle(){
+  const t=(document.getElementById('patYTarih')||{}).value,sa=(document.getElementById('patYSaat')||{}).value||'00:00',oy=(document.getElementById('patYOyun')||{}).value,m=(document.getElementById('patYMetin')||{}).value||'';
+  if(!t){showToast('⚠️ Tarih seçin');return;}
+  const satirlar=m.split('\n').map(x=>x.trim()).filter(Boolean),kol=[],bon=[];let bonuslu=false,atla=0;
+  satirlar.forEach(l=>{const pl=l.includes('+');const n=(l.match(/\d+/g)||[]).map(Number);bonuslu=bonuslu||pl;
+    const ana=pl?n.slice(0,-1):n;kol.push(ana);bon.push(pl?n[n.length-1]:0);});
+  const gid=oy||_patOyunBul(kol.filter(x=>x.length),bonuslu,t),say=gid==='sans'?5:6,M=gid==='sans'?34:gid==='super'?60:90;
+  const iyi=[],iyiB=[];kol.forEach((k,j)=>{if(k.length===say&&new Set(k).size===say&&k.every(x=>x>=1&&x<=M)){iyi.push(k);iyiB.push(bon[j]);}else atla++;});
+  if(!iyi.length){showToast('⚠️ Geçerli kolon yok ('+say+' farklı sayı, 1–'+M+')');return;}
+  const u=_patElle();const p={t,s:sa,g:gid,k:iyi};if(gid==='sans')p.b=iyiB;u.push(p);
+  try{localStorage.setItem('_patmaGonderi',JSON.stringify(u));}catch(e){}
+  showToast('✅ '+iyi.length+' kolon eklendi'+(atla?(' · '+atla+' satır atlandı'):''));
+  if(gid!==_patGame&&typeof selectGame==='function'){try{selectGame(gid);}catch(e){}}
+  _patRender();
+}
+function _patSil(ui){const u=_patElle();if(ui<0||ui>=u.length)return;u.splice(ui,1);try{localStorage.setItem('_patmaGonderi',JSON.stringify(u));}catch(e){}_patRender();}
 // 🧵 PATMA (kullanıcı 2026-12-02: 'Patma isimli birinin kullandığı matematik aşırı iyi; tersine mühendislikle çöz, Hesaplama / Hızlı On Hesaplama / ACT Merve sayfalarına ekle, container başlığı Patma olsun').
 // KAYNAK: kullanıcının verdiği tarih/saatli CSV (27 gönderi, 160+ kolon; Süper Loto 6/60, Sayısal Loto 6/90, Şans Topu). DOĞRULANAN YAPI = 'DEKAD MERDİVENİ': sıralı bilette k. sayı hep k. ONLUK BANTTA (Süper: 1-10, 11-20 … 51-60;
 // Sayısal'da ilk dört konum 10'luk bant): Süper biletlerinin %29.4'ünde HER onluk bantta TAM bir sayı var (gerçek çekilişlerde %2.0), dolu bant sayısı 5.12 (rastgele 4.09), 'k. sayı k. bantta' 4.29 (rastgele 2.87); Sayısal 10'luk
@@ -33352,7 +33460,7 @@ try{
 const _OYUN_SETTERS=['selectGame','_chtSetGame','_kbSetGame','_hbSetGame','_niSetGame','_caSetGame','_npSetGame',
   '_nnSetGame','_cbSetGame','_mpRSetGame','_kazananSetGame','_soSetGame','_mrSetGame','_snSetGame',
   '_qtSetGame','_htsOyunYay','_agSetGame','_hySetGame','_fmSetGame','_f2SetGame','_htSetGame','_gsSetGame',
-  '_gizliSetGame','_dxSetGame','_tsSetGame','_kfSetGame','_rmSetGame','_hsSetGame','_kronSetGame','_ucSetGame','_actSetGame'];
+  '_gizliSetGame','_dxSetGame','_tsSetGame','_kfSetGame','_rmSetGame','_hsSetGame','_kronSetGame','_ucSetGame','_actSetGame','_patSetGame'];
 // ── Menü altı global oyun çubuğu ──
 function _globalOyunRender(){
   const row=document.getElementById('globalOyunRow');if(!row)return;
