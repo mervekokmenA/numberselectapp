@@ -31357,13 +31357,41 @@ function _hsIliski(L,M){
   if(K<=7){for(let i=0;i<K;i++)for(let j=i+1;j<K;j++)pr.push([i,j]);}
   else{for(let i=0;i<K-1;i++)pr.push([i,i+1]);for(let i=0;i<K-2;i++)pr.push([i,i+2]);pr.push([0,K-1]);}
   const wr=v=>{while(v>M)v-=M;return v;};
-  pr.forEach(([i,j])=>{const a=L[i],b=L[j];R.push({t:'top',e:a+'+'+b,v:wr(a+b)});if(b-a>=1)R.push({t:'fark',e:b+'−'+a,v:b-a});});
-  [['tb1',L[K-1]],['tb2',L[K-2]]].forEach(([t,b])=>{if(b===undefined)return;L.forEach(x=>{if(x===b)return;const d=Math.abs(b-x);if(d>=1)R.push({t,e:(b>x?b+'−'+x:x+'−'+b),v:d});});});
+  pr.forEach(([i,j])=>{const a=L[i],b=L[j];R.push({t:'top',e:a+'+'+b,v:wr(a+b),a,b,pa:i+1,pb:j+1,ham:a+b});if(b-a>=1)R.push({t:'fark',e:b+'−'+a,v:b-a,a,b,pa:i+1,pb:j+1});});
+  [['tb1',L[K-1],K],['tb2',L[K-2],K-1]].forEach(([t,b,pb])=>{if(b===undefined)return;L.forEach((x,xi)=>{if(x===b)return;const d=Math.abs(b-x);if(d>=1)R.push({t,e:(b>x?b+'−'+x:x+'−'+b),v:d,a:b,b:x,pa:pb,pb:xi+1});});});
   const cnt={};R.forEach(r=>{if(r.v>=1&&r.v<=M)cnt[r.v]=(cnt[r.v]||0)+1;});
   // sıra: ilişki sayısı (×N) → komşu (±1) desteği → küçük sayı
   const ord=Object.keys(cnt).map(Number).sort((a,b)=>(cnt[b]-cnt[a])||(((cnt[b-1]||0)+(cnt[b+1]||0))-((cnt[a-1]||0)+(cnt[a+1]||0)))||(a-b));
   return {R,cnt,ord};
 }
+// 🔎 İlişki açıklama popup'ı (kullanıcı 2026-12-02: 'neyle ne arasında işlem yaptığını hoverda değil, sonuç sayısına FOCUS olunca mini popup'ta göreyim'):
+// ilişki satırlarındaki ve 🎱 oyun/havuz çiplerindeki sayılar odaklanılabilir (tıklama/dokunma/Tab); odaklanınca sayının hangi işlemlerden (hangi iki sayı, kaçıncı sayılar) çıktığı küçük bir kutuda gösterilir.
+function _ilAcik(r,M){
+  const p=(n,k)=>`<b>${n}</b> <span style="color:var(--muted)">(${k})</span>`;
+  if(r.t==='top')return `➕ Toplam: ${p(r.a,r.pa+'. sayı')} + ${p(r.b,r.pb+'. sayı')} = <b>${r.ham}</b>${r.ham>M?` → ${M} aşıldı, −${M} = <b>${r.v}</b>`:''}`;
+  if(r.t==='fark')return `➖ Fark: ${p(r.b,r.pb+'. sayı')} − ${p(r.a,r.pa+'. sayı')} = <b>${r.v}</b>`;
+  if(r.t==='tb1')return `🎯 Son sayıyla fark: |${p(r.a,'son sayı')} − ${p(r.b,r.pb+'. sayı')}| = <b>${r.v}</b>`;
+  return `🎯 2. sayıyla fark: |${p(r.a,'sondan 2. sayı')} − ${p(r.b,r.pb+'. sayı')}| = <b>${r.v}</b>`;
+}
+(function(){
+  let pop=null,hedef=null;
+  function kutu(){if(pop)return pop;pop=document.createElement('div');pop.id='ilPop';pop.setAttribute('role','tooltip');
+    pop.style.cssText='position:fixed;z-index:99999;display:none;max-width:min(300px,92vw);padding:7px 9px;border-radius:10px;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,#ddd);box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:.68rem;line-height:1.5;pointer-events:none';
+    document.body.appendChild(pop);return pop;}
+  function goster(el){
+    let h='';try{h=decodeURIComponent(el.getAttribute('data-il')||'');}catch(e){}
+    if(!h)return;const b=kutu();b.innerHTML=h;b.style.display='block';hedef=el;
+    const r=el.getBoundingClientRect(),w=b.offsetWidth,hh=b.offsetHeight,vw=window.innerWidth,vh=window.innerHeight;
+    let x=Math.min(Math.max(8,r.left+r.width/2-w/2),vw-w-8),y=r.bottom+6;if(y+hh>vh-8)y=Math.max(8,r.top-hh-6);
+    b.style.left=x+'px';b.style.top=y+'px';
+  }
+  function gizle(){if(pop)pop.style.display='none';hedef=null;}
+  document.addEventListener('focusin',e=>{const el=e.target&&e.target.closest?e.target.closest('.il-c'):null;if(el)goster(el);else gizle();});
+  document.addEventListener('focusout',e=>{if(e.target&&e.target.closest&&e.target.closest('.il-c'))gizle();});
+  document.addEventListener('click',e=>{const el=e.target&&e.target.closest?e.target.closest('.il-c'):null;if(el){if(hedef===el&&pop&&pop.style.display==='block'&&document.activeElement===el)return;goster(el);}else gizle();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')gizle();});
+  window.addEventListener('scroll',gizle,true);window.addEventListener('resize',gizle);
+})();
 function _hsIliskiHtml(gid,g,c){
   const M=g.max,L=[...(c.son.nums||[])].sort((a,b)=>a-b),K=L.length;
   if(K<3)return '<div style="font-size:.62rem;color:var(--muted);padding:8px">Yeterli veri yok.</div>';
@@ -31371,13 +31399,14 @@ function _hsIliskiHtml(gid,g,c){
   const aS=c.actual?new Set(c.actual.nums||[]):null,yS=aS?_fadYakinSet(aS,M):null;
   const col=v=>{const m=aS?(aS.has(v)?'net':yS.has(v)?'near':''):'';return m;};
   const chip=(r,mini)=>{const m=r.v>=1&&r.v<=M?col(r.v):'',cl=m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--text)';
-    return `<span title="${r.e}=${r.v}" style="font-family:monospace;font-size:.6rem;white-space:nowrap;padding:1px 4px;border-radius:5px;${m==='net'?'background:rgba(34,197,94,.16);':m==='near'?'background:rgba(249,115,22,.14);':'background:var(--surface2);'}"><span style="color:var(--muted)">${r.e}=</span><strong style="color:${cl}">${r.v}${m==='net'?'✓':m==='near'?'~':''}</strong></span>`;};
+    return `<span class="il-c" tabindex="0" data-il="${encodeURIComponent(_ilAcik(r,M))}" style="cursor:pointer;outline-offset:2px;font-family:monospace;font-size:.6rem;white-space:nowrap;padding:1px 4px;border-radius:5px;${m==='net'?'background:rgba(34,197,94,.16);':m==='near'?'background:rgba(249,115,22,.14);':'background:var(--surface2);'}"><span style="color:var(--muted)">${r.e}=</span><strong style="color:${cl}">${r.v}${m==='net'?'✓':m==='near'?'~':''}</strong></span>`;};
   const sat=(t,ad,open)=>{const rr=R.filter(r=>r.t===t);if(!rr.length)return '';
     return `<details ${open?'open':''} style="margin:2px 0"><summary style="font-size:.6rem;font-weight:800;cursor:pointer;color:#0f766e">${ad} <span style="font-weight:600;color:var(--muted)">(${rr.length})</span></summary><div style="display:flex;flex-wrap:wrap;gap:3px;padding:3px 0 2px">${rr.map(chip).join('')}</div></details>`;};
   const acik=K<=7;
   const pool=ord.slice().sort((a,b)=>a-b),top=ord.slice(0,NS).sort((a,b)=>a-b);
   const chipN=v=>{const m=col(v),cl=m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--text)';
-    return `<span style="font-family:monospace;font-size:.76rem;font-weight:${m?800:600};color:${cl}">${v}${m==='net'?'✓':m==='near'?'~':''}${cnt[v]>1?`<sup style="font-size:.5rem;color:#7c3aed;font-weight:700">×${cnt[v]}</sup>`:''}</span>`;};
+    const rr=R.filter(r=>r.v===v),ac=rr.slice(0,12).map(r=>'<div style="margin-top:3px">'+_ilAcik(r,M)+'</div>').join('')+(rr.length>12?`<div style="color:var(--muted);margin-top:3px">… +${rr.length-12} ilişki daha</div>`:'');
+    return `<span class="il-c" tabindex="0" data-il="${encodeURIComponent(`<div style="font-weight:800;margin-bottom:1px"><b>${v}</b> sayısı ${rr.length} ilişkiden çıktı:</div>${ac}`)}" style="cursor:pointer;outline-offset:2px;font-family:monospace;font-size:.76rem;font-weight:${m?800:600};color:${cl}">${v}${m==='net'?'✓':m==='near'?'~':''}${cnt[v]>1?`<sup style="font-size:.5rem;color:#7c3aed;font-weight:700">×${cnt[v]}</sup>`:''}</span>`;};
   let ozet='';
   if(aS){const net=top.filter(v=>aS.has(v)).length,yk=top.filter(v=>!aS.has(v)&&yS.has(v)).length,pn=pool.filter(v=>aS.has(v)).length;
     ozet=`<div style="font-size:.58rem;margin:2px 0 3px"><strong style="color:var(--green)">✓ ${NS} sayılık oyun: ${net} net</strong> · <strong style="color:#c2410c">~ ${yk} yakın</strong> <span style="color:var(--muted)">· tüm havuz (${pool.length}): ${pn}/${K} net</span></div>`;}
