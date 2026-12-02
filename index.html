@@ -31498,36 +31498,30 @@ function _hsKumeDoldur(gid,draws,sut,tok,ek){   // ek: {pre:'actKume', durum:'ac
       if(ek.bitti)try{ek.bitti(k,H,sabit);}catch(er){}});});
 }
 // 🧵 PATMA (kullanıcı 2026-12-02: 'Patma isimli birinin kullandığı matematik aşırı iyi; tersine mühendislikle çöz, Hesaplama / Hızlı On Hesaplama / ACT Merve sayfalarına ekle, container başlığı Patma olsun').
-// KAYNAK: kullanıcının verdiği 15 Süper Loto bileti (3 not ekran görüntüsü). Yöntemin kendisi (veri/tarih/formül) paylaşılmadığından BİREBİR çözülemez; biletlerden ölçülebilen YAPI imzaları çıkarıldı ve gerçek çekiliş verisiyle sınandı
-// (bkz. CLAUDE.md): (1) KONUM MERDİVENİ — sıralı biletin k. sayısı hep o konumun bölgesinde (ort. 5-12-21-31-42-53, gerçek çekiliş konum ort. 8-17-26-35-44-52): her bilet 'her bölgeden bir sayı';
-// (2) TAŞIMA — son çekilişin 1-2 sayısı aynı konumda yeniden kullanılır (2 ve 25 üçüncü/ilk konumda, 42 beşinci-altıncıda); (3) GÖVDE ÇİFTLERİ — bilet çiftleri ilk yarıyı paylaşır, kuyruk değişir (2-14-25 …);
-// (4) ÇAPA TEKRARI — birkaç sayı (42, 21, 10, 14) birçok biletin ortak çapasıdır. Aday puanı: konum penceresindeki (son 150 çekiliş) yumuşatılmış sıklık + taşıma bonusu; sayı seçimi tamamen geçmişten (ileriye bakmaz).
-const PATMA_LINK=` <a class="copy-btn" href="https://www.facebook.com/share/p/1WqMQXUNwu/" target="_blank" rel="noopener noreferrer" title="Patma'nın Facebook paylaşımı (yeni sekmede açılır)" style="font-size:.56rem;padding:2px 9px;margin-left:8px;text-decoration:none;letter-spacing:0;text-transform:none;font-weight:700">🔗 Patma'nın paylaşımı</a>`;   // Patma'nın Facebook paylaşımına giden düğme (kullanıcı 2026-12-02)
+// KAYNAK: kullanıcının verdiği tarih/saatli CSV (27 gönderi, 160+ kolon; Süper Loto 6/60, Sayısal Loto 6/90, Şans Topu). DOĞRULANAN YAPI = 'DEKAD MERDİVENİ': sıralı bilette k. sayı hep k. ONLUK BANTTA (Süper: 1-10, 11-20 … 51-60;
+// Sayısal'da ilk dört konum 10'luk bant): Süper biletlerinin %29.4'ünde HER onluk bantta TAM bir sayı var (gerçek çekilişlerde %2.0), dolu bant sayısı 5.12 (rastgele 4.09), 'k. sayı k. bantta' 4.29 (rastgele 2.87); Sayısal 10'luk
+// bantlarda 2.49 (rastgele 1.28). Büyük defterlerde (30–32 kolon) satırlar çapraz merdiven kurar: her satırda konum sayıları +1 kayar (1 11 22 34 49 60 → 2 12 23 35 47 54 → 3 13 24 36 45 56 …) — bant başına tüm sayılar sırayla kullanılır.
+// (Önceki sürümdeki 'taşıma/gövde çifti' varsayımları KALDIRILDI: 12-01'de bilet sayılarının son çekilişle örtüşmesi 'taşıma' değil, aynı günün SONUCUYLA tutmaydı.) Üretici: n konum → n eşit bant (M/n); her bantta sayılar son 150 çekilişteki o KONUMUN
+// yumuşatılmış sıklığına göre sıralanır; j. bilet her bantın j. sırasındaki sayıyı alır (köşegen merdiven) → K ≤ bant genişliği iken biletler birbirinden TAMAMEN AYRIK (paketleme tavanı); tamamen geçmişten (ileriye bakmaz).
 function _patmaBilet(g,prior,K){
-  const M=g.max,n=Math.max(2,g.count),W=Math.min(150,prior.length);if(W<20)return [];
+  const M=g.max,n=Math.max(2,g.count),W=Math.min(150,prior.length);if(W<20||n>M)return [];
   const dr=prior.slice(0,W).map(d=>[...(d.nums||[])].sort((a,b)=>a-b)).filter(a=>a.length>=n&&a.length>=3);if(dr.length<20)return [];
   const dl=dr[0].length,q=k=>Math.min(dl-1,Math.floor((k+0.5)*dl/n));      // bilet konumu k → çekiliş sıralı konumu
-  const f=[];for(let k=0;k<n;k++){const a=new Array(M+3).fill(0);dr.forEach(d=>{a[d[q(k)]]++;});
-    const s=new Array(M+3).fill(0);for(let x=1;x<=M;x++){s[x]=a[x]*1+(x>1?a[x-1]:0)*.5+(x<M?a[x+1]:0)*.5+(x>2?a[x-2]:0)*.25+(x<M-1?a[x+2]:0)*.25;}
-    const mx=Math.max(...s,1);for(let x=1;x<=M;x++)s[x]/=mx;f.push(s);}
-  const son=dr[0],sonS=new Set(son),uz=new Array(M+2).fill(0),T=[];
-  const skor=(k,x,jj)=>f[k][x]+(sonS.has(x)?.45:0)+(son[q(k)]===x?.2:0)-.28*(uz[x]||0)+((x*7+jj*13+k*5)%11)*.002;
-  const sec=(k,onceki,j,tasi)=>{let en=-1e9,e=-1;for(let x=onceki+1;x<=M-(n-1-k);x++){if(tasi>=2&&sonS.has(x))continue;const p=skor(k,x,j);if(p>en){en=p;e=x;}}return e;};   // taşıma: bilet başına en çok 2 sayı son çekilişten
-  for(let j=0;j<K;j++){
-    let t=[],yarim=Math.ceil(n/2);
-    if(j%2===1&&T.length){t=T[j-1].slice(0,yarim);}                                   // gövde çifti: ilk yarı ortak
-    let ok=true;
-    for(let k=t.length;k<n;k++){const e=sec(k,k?t[k-1]:0,j,t.filter(x=>sonS.has(x)).length);if(e<0){ok=false;break;}t.push(e);}
-    if(!ok||t.length<n){t=[];for(let k=0;k<n;k++)t.push(Math.min(M,Math.max(k?t[k-1]+1:1,Math.round((k+1)*M/(n+1)))));}
-    // aynı biletin tekrarını önle: kuyruğun son sayısını bir sonraki adaya kaydır
-    let deneme=0;while(T.some(o=>o.join()===t.join())&&deneme++<8){const k=n-1-(deneme%Math.min(n,3));const nx=t[k]+1;if(nx<=M-(n-1-k)&&(k===n-1||nx<t[k+1]))t[k]=nx;else{const pv=t[k]-1;if(pv>(k?t[k-1]:0))t[k]=pv;}}
-    t.forEach(x=>{uz[x]=(uz[x]||0)+1;});T.push(t);
+  const ed=[];for(let k=0;k<=n;k++)ed.push(Math.round(k*M/n));
+  const R=[];
+  for(let k=0;k<n;k++){
+    const lo=ed[k]+1,hi=Math.max(ed[k]+1,ed[k+1]),a=new Array(M+3).fill(0);dr.forEach(d=>{a[d[q(k)]]++;});
+    const L=[];for(let x=lo;x<=hi;x++){const sk=a[x]+(x>1?a[x-1]:0)*.5+(x<M?a[x+1]:0)*.5+(x>2?a[x-2]:0)*.25+(x<M-1?a[x+2]:0)*.25;L.push({x,sk:sk+((x*7+k*13)%11)*.002});}
+    L.sort((u,v)=>v.sk-u.sk||u.x-v.x);R.push(L.map(e=>e.x));
   }
+  const T=[];
+  for(let j=0;j<K;j++){const t=[];for(let k=0;k<n;k++){const L=R[k],len=L.length;t.push(L[(j+Math.floor(j/len)*(k+1))%len]);}
+    const u=[...new Set(t)].sort((a,b)=>a-b);T.push(u.length===n?u:t.slice().sort((a,b)=>a-b));}
   return T;
 }
 function _patmaHtml(gid,g,c,K,idp){
   const tk=_patmaBilet(g,c.prior,K).map(t=>({main:t,bonus:[]}));
-  return _actBas(c)+_actKart('🧵 Patma',tk,g,c,idp||'pa','#b45309','konum merdiveni');
+  return _actBas(c)+_actKart('🧵 Patma',tk,g,c,idp||'pa','#b45309','dekad merdiveni');
 }
 function _hsRender(){
   const el=document.getElementById('hsOut');if(!el)return;
