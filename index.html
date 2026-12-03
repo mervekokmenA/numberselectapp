@@ -16416,7 +16416,7 @@ function _listelerDoAi(game,gameId,confEl,finalEl,body,btn,silent){
   });
   window._listelerAiCopyText=aiTickets.map((t,i)=>`AI Bilet ${i+1}: ${[...t.main,...t.bonus].join(' - ')}`).join('\n');
   window._listelerAiNums=[...new Set(aiTickets.flatMap(t=>[...t.main,...t.bonus]))];
-  finalHtml+=`<button onclick="navigator.clipboard.writeText(window._listelerAiCopyText||'').then(()=>showToast('📋 AI biletleri kopyalandı')).catch(()=>showToast('Kopyalanamadı'))" style="width:100%;padding:6px;background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.25);color:var(--accent);border-radius:7px;cursor:pointer;font-size:.7rem;font-weight:600">📋 AI Biletleri Kopyala</button>`;
+  finalHtml+=`<div style="display:flex;gap:6px"><button onclick="navigator.clipboard.writeText(window._listelerAiCopyText||'').then(()=>showToast('📋 AI biletleri kopyalandı')).catch(()=>showToast('Kopyalanamadı'))" style="flex:1;padding:6px;background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.25);color:var(--accent);border-radius:7px;cursor:pointer;font-size:.7rem;font-weight:600">📋 AI Biletleri Kopyala</button>${_qtGroupCopyBtn(aiTickets,'',game.name,'lsai'+Math.abs(_qtHash(window._listelerAiCopyText||'')))}</div>`;
 
   confEl.innerHTML=confHtml;
   finalEl.innerHTML=finalHtml;
@@ -19403,7 +19403,7 @@ function _cbGenerate(){
     window._cbCopyTk=`AI Bilet Üretici — ${game.name}\n`+copyAll;
     window._cbCopyPool=`AI havuz (uzlaşı) — ${game.name}\n`+pool.join(' ');
     let h=`<div style="margin-top:8px">`;
-    h+=`<div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px"><button onclick="_caCopy(window._cbCopyTk)" class="copy-btn" style="font-size:.66rem;padding:5px 12px;font-weight:700">📋 Tüm Biletleri Kopyala</button><button onclick="document.getElementById('cbOut').innerHTML=''" style="font-size:.66rem;padding:5px 12px;border-radius:8px;border:1px solid rgba(255,82,82,.35);background:rgba(255,82,82,.08);color:#cc2222;cursor:pointer;font-weight:700">✕ Temizle</button></div>`;
+    h+=`<div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px"><button onclick="_caCopy(window._cbCopyTk)" class="copy-btn" style="font-size:.66rem;padding:5px 12px;font-weight:700">📋 Tüm Biletleri Kopyala</button>${_qtGroupCopyBtn(tickets,'',game.name,'cb'+Math.abs(_qtHash(copyAll)))}<button onclick="document.getElementById('cbOut').innerHTML=''" style="font-size:.66rem;padding:5px 12px;border-radius:8px;border:1px solid rgba(255,82,82,.35);background:rgba(255,82,82,.08);color:#cc2222;cursor:pointer;font-weight:700">✕ Temizle</button></div>`;
     // uzlaşı havuzu
     h+=`<div style="padding:10px 12px;background:linear-gradient(135deg,rgba(16,185,129,.07),rgba(129,140,248,.06));border:1px solid rgba(16,185,129,.35);border-radius:10px;margin-bottom:12px">`;
     h+=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:.66rem;font-weight:800;color:#0a9a6a">🧲 Kullanılan uzlaşı havuzu (${pool.length} sayı)</span><button onclick="_caCopy(window._cbCopyPool)" class="copy-btn" style="font-size:.58rem;padding:2px 8px">📋</button></div>`;
@@ -22772,12 +22772,36 @@ function _qtCombinedBundle(game,prior,K){const src=_qtBuildSources(game,prior);c
 // bilet demeti bloğu (aSet verilirse geçmiş test: isabetler işaretli + net)
 // Bilet listesinin TÜM benzersiz sayılarını tek satırlık bir gruba indirger; bilet-bilet kopyalamaya
 // alternatif olarak, her blokta normal 📋 butonunun yanına ikinci bir 🔢 buton olarak eklenir.
+// 🧾 KUPON DOLDURMA KODU (kullanıcı 2026-12-03: 'standart kopyalamanın sağında tekil sayı kopyalaması (🔢) OLMASIN; onun yerine HER YERDE Hızlı On'daki gibi biletleri console ile otomatik doldurma olsun'):
+// eski 🔢 'tüm benzersiz sayıları tek grup kopyala' düğmesi KALDIRILDI; `_qtGroupCopyBtn` artık bilet bilet kupon kodunu kopyalar (adı eski, çağıranlar değişmedi).
+// Hızlı On → `_hoKuponKod` (Milli Piyango Hızlı On kuponu, DOM doğrulanmış); diğer oyunlar → `_kuponKodGenel` (aynı 'grc2-numero / pannello-N' kupon bileşeni varsayımıyla, DOM'u bu ortamdan doğrulanamadı — bulamazsa konsola yazar). YALNIZCA doldurur, oynamaz/satın almaz.
+function _kuponKodGenel(bil,M,adSoy){
+  return "(async()=>{const T="+JSON.stringify(bil)+",M="+(+M||90)+";const bk=ms=>new Promise(r=>setTimeout(r,ms));"
+  +"const docs=[document];const gez=d=>{try{d.querySelectorAll('iframe').forEach(f=>{try{const c=f.contentDocument;if(c){docs.push(c);gez(c);}}catch(e){}});}catch(e){}};gez(document);"
+  +"const nb=d=>[...d.querySelectorAll('button.grc2-numero')];let d=docs.find(x=>nb(x).length>0);"
+  +"if(!d){alert('Kupon sayı düğmeleri bulunamadı. Kupon ayrı bir çerçevede (iframe) olabilir: konsolun üstündeki \"top\" listesinden kupon çerçevesini seçip kodu tekrar yapıştır. (Bu oyun için kupon yapısı doğrulanmadı; bulunamazsa biletleri 📋 ile kopyalayıp elle işaretle.)');return;}"
+  +"const bekle=async(fn,ms)=>{const t=Date.now();while(Date.now()-t<(ms||4000)){const v=fn();if(v)return v;await bk(100);}return null;};"
+  +"const sec=()=>{const e=d.querySelector('.LT-container-box-schedina.selected');return e&&/pannello-/.test(e.id)?+e.id.replace('pannello-',''):-1;};let b0=sec();if(b0<0)b0=0;let n=0;"
+  +"for(let i=0;i<T.length;i++){const t=T[i],h=b0+i;const p=d.getElementById('pannello-'+h);if(p&&sec()!==h){p.click();await bekle(()=>sec()===h,2500);}"
+  +"const ad=[...d.querySelectorAll('.single-number-setting')].find(e=>e.textContent.trim()===String(t.main.length));if(ad){ad.click();await bk(300);}"
+  +"for(const x of t.main){const bt=await bekle(()=>nb(d).find(e=>e.textContent.trim()===String(x)&&!e.disabled));if(!bt){console.log('Sayı düğmesi yok: '+x);continue;}bt.click();await bk(120);}"
+  +"if(t.bonus&&t.bonus.length)console.log('Kolon '+(h+1)+' ek (bonus) sayı: '+t.bonus.join(' ')+' — elle seç.');n++;await bk(450);}"
+  +"console.log(n+' kolon dolduruldu. Kuponu kontrol et; oynama işlemini sen yap.');})();//";
+}
+function _kuponKodu(tickets,gid){
+  const bil=(tickets||[]).map(t=>({main:[...(t.main||[])],bonus:[...(t.bonus||[])]}));
+  if(gid==='hizlion')return _hoKuponKod(bil.map(t=>t.main));
+  const g=(typeof getGame==='function'&&getGame(gid))||{};
+  return _kuponKodGenel(bil,g.max);
+}
+function _kuponKopyaMesaj(gid){
+  return gid==='hizlion'?'🧾 Kupon kodu kopyalandı → Milli Piyango Hızlı On sayfasında F12 → Console (üstteki "top"u kupon çerçevesine çevir) → yapıştır':'🧾 Kupon kodu kopyalandı → Milli Piyango kupon sayfasında F12 → Console → yapıştır (bilet sayıları kupona otomatik işaretlenir; oynama sende)';
+}
 function _qtGroupCopyBtn(tickets,label,gameName,id){
-  const groupSet=new Set();(tickets||[]).forEach(t=>{[...(t.main||[]),...(t.bonus||[])].forEach(n=>groupSet.add(n));});
-  const groupArr=[...groupSet].sort((a,b)=>a-b);
-  const gk='_qtCopyGrp_'+id;
-  window[gk]=label+' — Sayı Grubu ('+gameName+', '+groupArr.length+' sayı)\n'+groupArr.join(' ');
-  return `<button onclick="_caCopy(window['${gk}'])" class="copy-btn" style="font-size:.62rem;padding:3px 9px" title="Bilet bilet değil, bu alanın TÜM benzersiz sayılarını tek grup olarak kopyalar">🔢</button>`;
+  const gid=gameName===_HO_GAME.name?'hizlion':((GAMES.find(x=>x.name===gameName)||{}).id||'');
+  const gk='_qtKupon_'+id;
+  window[gk]=_kuponKodu(tickets,gid);
+  return `<button onclick="_caCopy(window['${gk}']);showToast(${JSON.stringify(_kuponKopyaMesaj(gid)).replace(/"/g,'&quot;')})" class="copy-btn" style="font-size:.62rem;padding:3px 9px" title="Kupon kodu: biletleri Milli Piyango kuponuna console ile otomatik işaretler (yalnız doldurur, oynamaz)">🧾</button>`;
 }
 function _qtTicketsBlock(emoji,title,tickets,game,accent,aSet){
   if(!tickets||!tickets.length)return '';
@@ -30776,7 +30800,7 @@ function _tsKolonHtml(gid,prior,tarih,actual,yeni,k){
   let h=`<div style="min-width:0" data-ex-atla="1" ${yeni?`data-sk-yeni="${gid}"`:`data-sk-gecmis="${gid}|${tarih}"`}><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px"><span style="font-size:.7rem;font-weight:800;color:${yeni?'var(--accent)':'var(--text)'}">${yeni?'🔮 Yeni Tahmin':'📊 '+(k?(k+1)+'. ':'')+'Geçmiş Test · '+tarih}</span>`;
   const bil=_tsBiletler(gid,S,F,tip,adet);
   if(yeni){window._tsBiletTxt=`${tip.ad} — ${g.name} (${tarih}) — ${bil.length} bilet\n`+bil.map((t,i)=>`#${i+1}  ${t.join(' ')}`).join('\n');
-    h+=`<button class="copy-btn" onclick="_caCopy(window._tsBiletTxt);showToast('📋 Tüm biletler kopyalandı')" style="font-size:.56rem;padding:2px 9px">📋 Biletleri Kopyala</button>`;}
+    h+=`<span style="display:inline-flex;gap:4px"><button class="copy-btn" onclick="_caCopy(window._tsBiletTxt);showToast('📋 Tüm biletler kopyalandı')" style="font-size:.56rem;padding:2px 9px">📋 Biletleri Kopyala</button>${_qtGroupCopyBtn(bil.map(t=>({main:t})),'',g.name,'ts'+Math.abs(_qtHash(tip.ad+tarih+gid))).replace('padding:3px 9px','padding:2px 7px').replace('font-size:.62rem','font-size:.56rem')}</span>`;}
   h+=`</div><div style="font-size:.56rem;color:var(--muted);margin-bottom:5px">hedef <strong style="color:var(--text)">${tarih}</strong></div>`;
   // 🎫 Biletler
   let en=0,enYk=0,uc=0;
@@ -31915,7 +31939,7 @@ function _rmKolonHtml(gid,prior,tarih,actual,yeni,k){
   const tip={id:an.id,ad:an.ad,ac:an.ac,puan:(FF,n)=>sk[n]||0};
   const bil=_tsBiletler(gid,S,F,tip,adet);
   if(yeni){window._rmBiletTxt=`${an.ad} — ${g.name} (${tarih}) — ${bil.length} bilet\n`+bil.map((t,i)=>`#${i+1}  ${t.join(' ')}`).join('\n');
-    h+=`<button class="copy-btn" onclick="_caCopy(window._rmBiletTxt);showToast('📋 Tüm biletler kopyalandı')" style="font-size:.56rem;padding:2px 9px">📋 Biletleri Kopyala</button>`;}
+    h+=`<span style="display:inline-flex;gap:4px"><button class="copy-btn" onclick="_caCopy(window._rmBiletTxt);showToast('📋 Tüm biletler kopyalandı')" style="font-size:.56rem;padding:2px 9px">📋 Biletleri Kopyala</button>${_qtGroupCopyBtn(bil.map(t=>({main:t})),'',g.name,'rm'+Math.abs(_qtHash(an.ad+tarih+gid))).replace('padding:3px 9px','padding:2px 7px').replace('font-size:.62rem','font-size:.56rem')}</span>`;}
   h+=`</div><div style="font-size:.56rem;color:var(--muted);margin-bottom:4px">hedef <strong style="color:var(--text)">${tarih}</strong></div>`;
   const esik=_yeniEsik(gid,g.count);let en=0,enYk=0,uc=0;
   if(aS)bil.forEach(t=>{const n=t.filter(x=>aS.has(x)).length,yk=t.filter(x=>!aS.has(x)&&yS.has(x)).length;if(n>en||(n===en&&yk>enYk)){en=n;enYk=yk;}if(n>=esik)uc++;});
@@ -32165,10 +32189,17 @@ function _ucSecenek(sifirla){
 }
 function _ucSetGame(){_ucGame=(state&&state.selectedGame)||GAMES[0].id;if(_curPage==='ucarti'){_ucSecenek(true);_ucRender();}}
 function _ucInit(){if(!window._ucTemiz){window._ucTemiz=1;setTimeout(_ucDbTemizle,5000);}_ucGame=(state&&state.selectedGame)||GAMES[0].id;_ucSecenek(false);_ucRender();}
+// başlık '… — <Oyun> (<tarih>) — N bilet' + '#i  a b c' satırlarından kupon düğmesi (3+, ACT Teyit …)
+function _kuponBtnMetin(txt,id){
+  const gm=/—\s*(.+?)\s*\(/.exec(txt||''),ad=gm?gm[1]:'';
+  const tk=(txt||'').split('\n').filter(l=>/^#\d+\s/.test(l)).map(l=>({main:(l.replace(/^#\d+\s+/,'').split('|')[0].match(/\d+/g)||[]).map(Number),bonus:[]})).filter(t=>t.main.length);
+  if(!tk.length)return '';
+  return _qtGroupCopyBtn(tk,'',ad,id).replace('padding:3px 9px','padding:2px 7px').replace('font-size:.62rem','font-size:.56rem');
+}
 function _ucKopya(el){_caCopy(decodeURIComponent(el.dataset.txt||''));showToast('📋 Tüm biletler kopyalandı');}
 function _ucMetin(ad,g,tarih,bil){return `${ad} — ${g.name} (${tarih}) — ${bil.length} bilet\n`+bil.map((t,i)=>`#${i+1}  ${t.join(' ')}`).join('\n');}
 function _ucSutunBasi(yeni,tarih,aktual,txt){
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:.66rem;font-weight:800;color:${yeni?'var(--accent)':'var(--muted)'}">${yeni?'🔮 Yeni Tahmin':'📊 Geçmiş Test'} · ${tarih}</span>${yeni?`<button class="copy-btn" data-txt="${encodeURIComponent(txt)}" onclick="_ucKopya(this)" style="font-size:.56rem;padding:2px 9px">📋 Biletleri Kopyala</button>`:''}</div>`
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:.66rem;font-weight:800;color:${yeni?'var(--accent)':'var(--muted)'}">${yeni?'🔮 Yeni Tahmin':'📊 Geçmiş Test'} · ${tarih}</span>${yeni?`<span style="display:inline-flex;gap:4px"><button class="copy-btn" data-txt="${encodeURIComponent(txt)}" onclick="_ucKopya(this)" style="font-size:.56rem;padding:2px 9px">📋 Biletleri Kopyala</button>${_kuponBtnMetin(txt,'uc'+Math.abs(_qtHash(txt)))}</span>`:''}</div>`
 
 }
 function _ucTeyit(gid,g,H,ranked,KA,aktual,esik){
@@ -32253,7 +32284,7 @@ function _kfKolonHtml(gid,prior,tarih,actual,yeni,k){
   const tip={id:'kf',ad:'🔬 KimaFiz — dahil formül örneklerinin çoklanan sayıları',ac:'Son 4 çekilişin en az birinde ≥1 net veren fizik/kimya/matematik/geometri formül örneklerinin ürettiği sayılar (çoklanma sayısına göre)',puan:(F,n,SS)=>(SS.kfPuan[n]||0)};
   const F=_tsOzellik(gid,S),bil=_tsBiletler(gid,S,F,tip,adet);
   if(yeni){window._kfBiletTxt=`${tip.ad} — ${g.name} (${tarih}) — ${bil.length} bilet\n`+bil.map((t,i)=>`#${i+1}  ${t.join(' ')}`).join('\n');
-    h+=`<button class="copy-btn" onclick="_caCopy(window._kfBiletTxt);showToast('📋 Tüm biletler kopyalandı')" style="font-size:.56rem;padding:2px 9px">📋 Biletleri Kopyala</button>`;}
+    h+=`<span style="display:inline-flex;gap:4px"><button class="copy-btn" onclick="_caCopy(window._kfBiletTxt);showToast('📋 Tüm biletler kopyalandı')" style="font-size:.56rem;padding:2px 9px">📋 Biletleri Kopyala</button>${_qtGroupCopyBtn(bil.map(t=>({main:t})),'',g.name,'kf'+Math.abs(_qtHash(tip.ad+tarih+gid))).replace('padding:3px 9px','padding:2px 7px').replace('font-size:.62rem','font-size:.56rem')}</span>`;}
   h+=`</div><div style="font-size:.56rem;color:var(--muted);margin-bottom:4px">hedef <strong style="color:var(--text)">${tarih}</strong>${actual?` · sonuç <span style="font-family:monospace;color:var(--green);font-weight:800">${[...actual.nums].sort((a,b)=>a-b).join(' ')}</span>`:''}</div>`;
   h+=`<div style="font-size:.6rem;margin-bottom:5px;padding:4px 8px;border-radius:8px;background:rgba(14,165,233,.08);border:1px solid rgba(14,165,233,.35)">🔬 <strong>${R.dahil}</strong> / ${R.toplam} formül örneği dahil <span style="color:var(--muted)">(son 4 çekilişin en az birinde ≥1 net)${R.ileri?' · ileri motor dahil':''}</span></div>`;
   let en=0,enYk=0,uc=0;
