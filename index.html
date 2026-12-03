@@ -31478,8 +31478,9 @@ function _hsIliskiHtml(gid,g,c){
   const col=v=>{const m=aS?(aS.has(v)?'net':yS.has(v)?'near':''):'';return m;};
   const chip=(r,mini)=>{const m=r.v>=1&&r.v<=M?col(r.v):'',cl=m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--text)';
     return `<span class="il-c" tabindex="0" data-il="${encodeURIComponent(_ilAcik(r,M))}" style="cursor:pointer;outline-offset:2px;font-family:monospace;font-size:.6rem;white-space:nowrap;padding:1px 4px;border-radius:5px;text-align:center;${m==='net'?'background:rgba(34,197,94,.16);':m==='near'?'background:rgba(249,115,22,.14);':'background:var(--surface2);'}"><strong style="color:${cl}">${r.v}${m==='net'?'✓':m==='near'?'~':''}</strong></span>`;};
+  let rno=1;
   const sat=(t,ad,open)=>{const rr=R.filter(r=>r.t===t);if(!rr.length)return '';
-    return `<details ${open?'open':''} style="margin:2px 0"><summary style="font-size:.6rem;font-weight:800;cursor:pointer;color:#0f766e">${ad} <span style="font-weight:600;color:var(--muted)">(${rr.length})</span></summary><div data-kn-satir="il-${t}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:3px;padding:3px 0 2px">${rr.map(chip).join('')}</div></details>`;};   // SABİT ızgara: Yeni Tahmin ve geçmiş test sütunlarında aynı satır/sütun sayısı (kullanıcı 2026-12-02)
+    return `<details ${open?'open':''} style="margin:2px 0"><summary style="font-size:.6rem;font-weight:800;cursor:pointer;color:#0f766e">${ad} <span style="font-weight:600;color:var(--muted)">(${rr.length})</span></summary>${(()=>{const G=_izgaraGovde(rr.map(chip),6,rno,`data-kn-satir="il-${t}"`);rno+=G.rows;return G.html;})()}</details>`;};   // SABİT ızgara: Yeni Tahmin ve geçmiş test sütunlarında aynı satır/sütun sayısı (kullanıcı 2026-12-02)
   const acik=K<=7||gid==="hizlion";
   const pool=ord.slice().sort((a,b)=>a-b),top=ord.slice(0,NS).sort((a,b)=>a-b);
   const chipN=v=>{const m=col(v),cl=m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--text)';
@@ -31496,7 +31497,7 @@ function _hsIliskiHtml(gid,g,c){
   h+=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:3px">son çekiliş ${c.son.date} · <span style="font-family:monospace;color:var(--text)">${L.join(' ')}</span></div>`;
   h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 8px;background:var(--surface)"><div style="font-size:.64rem;font-weight:800;color:#7c3aed;margin-bottom:2px">🎱 ${NS} sayılık oyun <span style="font-weight:600;color:var(--muted)">(en çok ilişkinin ürettiği)</span></div>${ozet}<div data-kn-satir="il-oyun" data-lp="${top.join(' ')}" style="display:flex;flex-wrap:wrap;gap:3px 9px">${top.map(chipN).join('')}</div>`
     +`<details style="margin-top:4px"><summary style="font-size:.58rem;font-weight:700;cursor:pointer;color:var(--muted)">tüm havuz · ${pool.length} sayı</summary><div style="display:flex;flex-wrap:wrap;gap:3px 8px;padding-top:3px">${pool.map(chipN).join('')}</div></details></div>`;
-  h+=`<div style="margin-top:5px">${sat('top','➕ Toplamlar',acik)}${sat('fark','➖ Farklar',acik)}${sat('tb1','🎯 Son sayıyla fark ('+L[K-1]+')',acik)}${sat('tb2','🎯 2. sayıyla fark ('+L[K-2]+')',acik)}</div>`;
+  h+=`<div style="margin-top:5px">${_izgaraBaslik(6)}${sat('top','➕ Toplamlar',acik)}${sat('fark','➖ Farklar',acik)}${sat('tb1','🎯 Son sayıyla fark ('+L[K-1]+')',acik)}${sat('tb2','🎯 2. sayıyla fark ('+L[K-2]+')',acik)}</div>`;
   return h;
 }
 // ➗ 2/ + 1 (kullanıcı 2026-12-03: Hesaplama analizini yapan kişinin yöntemi — 'çift sayıları yarıya bölüp 1 ekliyorum'; MEVCUT analizler DEĞİŞMEZ, yalnızca EK alan):
@@ -31505,6 +31506,14 @@ function _hsIliskiHtml(gid,g,c){
 // 📍 konum ortakları etiketi (İlişki + 2/ + 1 sütunları; `_konumOrtak` sağlayıcıları 'il'/'yr'): sütun sarmalayıcısına `_knSut(c)`, sütun ızgarasına `_knGrid(tur,gid)`.
 function _knSut(c){return ` data-kn-sut="${c.actual?'gecmis':'yeni'}" data-kn-tarih="${c.hedef}"`;}
 function _knGrid(tur,gid){return ` data-kn-sag="${tur}" data-kn-gid="${gid}"`;}
+// 🔢 Satır/sütun numaralı sayı ızgarası (kullanıcı 2026-12-03: 'satır ve sütun numaralarını da yaz ama her grupta değil, sadece en sol ve üstte'): sütun numaraları tablonun en ÜSTÜNDE bir kez (`_izgaraBaslik`),
+// satır numaraları en SOLDA (`_izgaraGovde`, gruplar boyunca sürekli numara). Numara sütun/başlığı `data-kn-atla` taşır → konum ortakları bunları sayı çipi sanmaz.
+function _izgaraBaslik(cols){return `<div data-kn-atla="1" style="display:flex;gap:4px;margin:2px 0 1px"><div style="width:14px;flex:none"></div><div style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(${cols},1fr);gap:3px">${Array.from({length:cols},(_,i)=>`<span style="font-size:.5rem;color:var(--muted);text-align:center;font-weight:700">${i+1}</span>`).join('')}</div></div>`;}
+function _izgaraGovde(cips,cols,r0,attr){
+  const rows=Math.max(1,Math.ceil(cips.length/cols));
+  const gut=Array.from({length:rows},(_,i)=>`<span style="text-align:right;line-height:18px">${r0+i}</span>`).join('');
+  return {rows,html:`<div style="display:flex;gap:4px;padding:2px 0"><div data-kn-atla="1" style="width:14px;flex:none;display:grid;grid-auto-rows:18px;gap:3px;font-size:.5rem;color:var(--muted);font-weight:700">${gut}</div><div ${attr||''} style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(${cols},1fr);grid-auto-rows:18px;gap:3px;align-items:center">${cips.join('')}</div></div>`};
+}
 function _yarimDonus(x){return x%2===0?x/2+1:x;}
 function _hsYarimHtml(gid,g,c){
   const M=g.max,yeni=!c.actual,L=[...(c.son.nums||[])].sort((a,b)=>a-b);
@@ -31518,9 +31527,9 @@ function _hsYarimHtml(gid,g,c){
   G.forEach((gr,gi)=>{
     // her KAYNAK sayı (son çekilişin i. sayısı / blok sütunu) kendi sırasında bir çip: Yeni ve geçmiş sütunlarda AYNI satır/sıra → 📍 konum ortakları çalışır
     const ys=[],chips=gr.k.map((o,oi)=>{
-      if(!(o.x>=1&&o.x<=M))return '';const y=_yarimDonus(o.x);if(y<1||y>M)return '';ys.push(y);havuz.add(y);
+      if(!(o.x>=1&&o.x<=M))return '<span></span>';const y=_yarimDonus(o.x);if(y<1||y>M)return '<span></span>';ys.push(y);havuz.add(y);
       const mm=col(y),cl=mm==='net'?'var(--green)':mm==='near'?'#c2410c':'var(--text)';
-      return `<span class="il-c" tabindex="0" data-kn-id="${oi+1}" data-il="${encodeURIComponent(`<div style="margin-top:1px">${acik(o.x,o.e)}</div>`)}" style="cursor:pointer;outline-offset:2px;font-family:monospace;font-size:.6rem;white-space:nowrap;padding:1px 4px;border-radius:5px;text-align:center;${mm==='net'?'background:rgba(34,197,94,.16);':mm==='near'?'background:rgba(249,115,22,.14);':'background:var(--surface2);'}"><strong style="color:${cl}">${y}${mm==='net'?'✓':mm==='near'?'~':''}</strong></span>`;}).join('');
+      return `<span class="il-c" tabindex="0" data-kn-id="${oi+1}" data-il="${encodeURIComponent(`<div style="margin-top:1px">${acik(o.x,o.e)}</div>`)}" style="cursor:pointer;outline-offset:2px;font-family:monospace;font-size:.6rem;white-space:nowrap;padding:1px 4px;border-radius:5px;text-align:center;${mm==='net'?'background:rgba(34,197,94,.16);':mm==='near'?'background:rgba(249,115,22,.14);':'background:var(--surface2);'}"><strong style="color:${cl}">${y}${mm==='net'?'✓':mm==='near'?'~':''}</strong></span>`;});
     satir.push({ad:gr.ad,ys,chips,gi});
   });
   const pool=[...havuz].sort((a,b)=>a-b);
@@ -31532,8 +31541,10 @@ function _hsYarimHtml(gid,g,c){
     +(yeni?`<button class="copy-btn" onclick="_caCopy(window['_yrTxt_${id}']);showToast('📋 2/ + 1 kopyalandı')" style="font-size:.56rem;padding:2px 9px">📋 Kopyala</button>`:'')+`</div>`;
   h+=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:3px">son çekiliş ${c.son.date} · <span style="font-family:monospace;color:var(--text)">${L.join(' ')}</span></div>`;
   h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 8px;background:var(--surface)">${ozet}`
-    +satir.map(r=>r.ys.length?`<div style="margin:3px 0"><div style="font-size:.6rem;font-weight:800;color:#0f766e">${r.ad} <span style="font-weight:600;color:var(--muted)">(${r.ys.length})</span></div><div data-kn-satir="yr${r.gi}" data-lp="${r.ys.join(' ')}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:3px;padding:2px 0">${r.chips}</div></div>`:'').join('')
-    +`<details style="margin-top:4px"><summary style="font-size:.58rem;font-weight:700;cursor:pointer;color:var(--muted)">tüm havuz · ${pool.length} sayı</summary><div data-lp="${pool.join(' ')}" style="font-family:monospace;font-size:.62rem;padding-top:3px">${pool.map(v=>{const mm=col(v);return `<span style="margin-right:7px;font-weight:${mm?800:600};color:${mm==='net'?'var(--green)':mm==='near'?'#c2410c':'var(--text)'}">${v}${mm==='net'?'✓':mm==='near'?'~':''}</span>`;}).join('')}</div></details></div>`;
+    +(()=>{const cols=Math.min(10,Math.max(1,...satir.map(r=>r.chips.length)));let r0=1;
+      return _izgaraBaslik(cols)+satir.map(r=>{if(!r.ys.length)return '';const G=_izgaraGovde(r.chips,cols,r0,`data-kn-satir="yr${r.gi}" data-lp="${r.ys.join(' ')}"`);r0+=G.rows;
+        return `<div style="margin:3px 0"><div style="font-size:.6rem;font-weight:800;color:#0f766e">${r.ad} <span style="font-weight:600;color:var(--muted)">(${r.ys.length})</span></div>${G.html}</div>`;}).join('');})()
+    +`<details style="margin-top:4px"><summary style="font-size:.58rem;font-weight:700;cursor:pointer;color:var(--muted)">tüm havuz · ${pool.length} sayı</summary><div data-lp="${pool.join(' ')}" style="font-family:monospace;font-size:.62rem;padding-top:3px">${pool.map(v=>{const mm=col(v);return `<span style="margin-right:7px;font-weight:${mm?800:600};color:${mm==='net'?'var(--green)':mm==='near'?'#c2410c':'var(--text)'}">${v}${mm==='net'?'✓':mm==='near'?'~':''}</span>`;}).join(' ')}</div></details></div>`;
   return h;
 }
 function _hsKumeBoy(g,Kd){const M=g.max,b=Kd/M>=0.2?[Kd+8,Kd+16,Kd+24]:[2*Kd,3*Kd,4*Kd];return b.map(x=>Math.max(1,Math.min(M-2,x)));}
