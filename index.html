@@ -31451,7 +31451,7 @@ function _hsIliskiHtml(gid,g,c){
   const chip=(r,mini)=>{const m=r.v>=1&&r.v<=M?col(r.v):'',cl=m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--text)';
     return `<span class="il-c" tabindex="0" data-il="${encodeURIComponent(_ilAcik(r,M))}" style="cursor:pointer;outline-offset:2px;font-family:monospace;font-size:.6rem;white-space:nowrap;padding:1px 4px;border-radius:5px;text-align:center;${m==='net'?'background:rgba(34,197,94,.16);':m==='near'?'background:rgba(249,115,22,.14);':'background:var(--surface2);'}"><strong style="color:${cl}">${r.v}${m==='net'?'✓':m==='near'?'~':''}</strong></span>`;};
   const sat=(t,ad,open)=>{const rr=R.filter(r=>r.t===t);if(!rr.length)return '';
-    return `<details ${open?'open':''} style="margin:2px 0"><summary style="font-size:.6rem;font-weight:800;cursor:pointer;color:#0f766e">${ad} <span style="font-weight:600;color:var(--muted)">(${rr.length})</span></summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:3px;padding:3px 0 2px">${rr.map(chip).join('')}</div></details>`;};   // SABİT ızgara: Yeni Tahmin ve geçmiş test sütunlarında aynı satır/sütun sayısı (kullanıcı 2026-12-02)
+    return `<details ${open?'open':''} style="margin:2px 0"><summary style="font-size:.6rem;font-weight:800;cursor:pointer;color:#0f766e">${ad} <span style="font-weight:600;color:var(--muted)">(${rr.length})</span></summary><div data-kn-satir="il-${t}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:3px;padding:3px 0 2px">${rr.map(chip).join('')}</div></details>`;};   // SABİT ızgara: Yeni Tahmin ve geçmiş test sütunlarında aynı satır/sütun sayısı (kullanıcı 2026-12-02)
   const acik=K<=7||gid==="hizlion";
   const pool=ord.slice().sort((a,b)=>a-b),top=ord.slice(0,NS).sort((a,b)=>a-b);
   const chipN=v=>{const m=col(v),cl=m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--text)';
@@ -31466,9 +31466,46 @@ function _hsIliskiHtml(gid,g,c){
   let h=`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:.66rem;font-weight:800;color:${yeni?'var(--accent)':'var(--muted)'}">${yeni?'🔮 Yeni Tahmin':'📊 Geçmiş Test'} · ${c.hedef}</span>`
     +(yeni?`<button class="copy-btn" onclick="_caCopy(window['_ilTxt_${id}']);showToast('📋 İlişki havuzu kopyalandı')" style="font-size:.56rem;padding:2px 9px">📋 Kopyala</button>`:'')+`</div>`;
   h+=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:3px">son çekiliş ${c.son.date} · <span style="font-family:monospace;color:var(--text)">${L.join(' ')}</span></div>`;
-  h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 8px;background:var(--surface)"><div style="font-size:.64rem;font-weight:800;color:#7c3aed;margin-bottom:2px">🎱 ${NS} sayılık oyun <span style="font-weight:600;color:var(--muted)">(en çok ilişkinin ürettiği)</span></div>${ozet}<div data-lp="${top.join(' ')}" style="display:flex;flex-wrap:wrap;gap:3px 9px">${top.map(chipN).join('')}</div>`
+  h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 8px;background:var(--surface)"><div style="font-size:.64rem;font-weight:800;color:#7c3aed;margin-bottom:2px">🎱 ${NS} sayılık oyun <span style="font-weight:600;color:var(--muted)">(en çok ilişkinin ürettiği)</span></div>${ozet}<div data-kn-satir="il-oyun" data-lp="${top.join(' ')}" style="display:flex;flex-wrap:wrap;gap:3px 9px">${top.map(chipN).join('')}</div>`
     +`<details style="margin-top:4px"><summary style="font-size:.58rem;font-weight:700;cursor:pointer;color:var(--muted)">tüm havuz · ${pool.length} sayı</summary><div style="display:flex;flex-wrap:wrap;gap:3px 8px;padding-top:3px">${pool.map(chipN).join('')}</div></details></div>`;
   h+=`<div style="margin-top:5px">${sat('top','➕ Toplamlar',acik)}${sat('fark','➖ Farklar',acik)}${sat('tb1','🎯 Son sayıyla fark ('+L[K-1]+')',acik)}${sat('tb2','🎯 2. sayıyla fark ('+L[K-2]+')',acik)}</div>`;
+  return h;
+}
+// ➗ 2/ + 1 (kullanıcı 2026-12-03: Hesaplama analizini yapan kişinin yöntemi — 'çift sayıları yarıya bölüp 1 ekliyorum'; MEVCUT analizler DEĞİŞMEZ, yalnızca EK alan):
+// son çekilişin sayılarına ve Hesaplama bloklarının (① ② ③ ④) ilk satır değerlerine uygulanır: ÇİFT x → x/2 + 1, TEK x → değişmez. Çip yalnız sonucu gösterir; işlem odak popup'ındadır.
+// ÖLÇÜM (CLAUDE.md): son 100/600 çekilişte net sayısı şans düzeyinde; başarı iddia edilmez, sayfaya rapor satırı konmaz.
+// 📍 konum ortakları etiketi (İlişki + 2/ + 1 sütunları; `_konumOrtak` sağlayıcıları 'il'/'yr'): sütun sarmalayıcısına `_knSut(c)`, sütun ızgarasına `_knGrid(tur,gid)`.
+function _knSut(c){return ` data-kn-sut="${c.actual?'gecmis':'yeni'}" data-kn-tarih="${c.hedef}"`;}
+function _knGrid(tur,gid){return ` data-kn-sag="${tur}" data-kn-gid="${gid}"`;}
+function _yarimDonus(x){return x%2===0?x/2+1:x;}
+function _hsYarimHtml(gid,g,c){
+  const M=g.max,yeni=!c.actual,L=[...(c.son.nums||[])].sort((a,b)=>a-b);
+  if(L.length<3)return '<div style="font-size:.62rem;color:var(--muted);padding:8px">Yeterli veri yok.</div>';
+  const aS=c.actual?new Set(c.actual.nums||[]):null,yS=aS?_fadYakinSet(aS,M):null,K=aS?aS.size:0;
+  const col=v=>aS?(aS.has(v)?'net':yS.has(v)?'near':''):'';
+  const G=[{ad:'Son çekilişin sayıları',k:L.map(x=>({x,e:'son çekiliş '+x}))}];
+  try{_dxHesGruplar(gid,c.son).forEach(gr=>{G.push({ad:gr.ad,k:gr.kol.map(k=>({x:k.v[0],e:gr.ad.replace(/^[^ ]+ /,'')+' ('+k.ust+') = '+k.v[0]}))});});}catch(e){}
+  const havuz=new Set(),satir=[];
+  const acik=(x,e)=>x%2===0?`${e}: ${x} çift → ${x} / 2 + 1 = <b>${x/2+1}</b>`:`${e}: ${x} tek → değişmez = <b>${x}</b>`;
+  G.forEach((gr,gi)=>{
+    // her KAYNAK sayı (son çekilişin i. sayısı / blok sütunu) kendi sırasında bir çip: Yeni ve geçmiş sütunlarda AYNI satır/sıra → 📍 konum ortakları çalışır
+    const ys=[],chips=gr.k.map((o,oi)=>{
+      if(!(o.x>=1&&o.x<=M))return '';const y=_yarimDonus(o.x);if(y<1||y>M)return '';ys.push(y);havuz.add(y);
+      const mm=col(y),cl=mm==='net'?'var(--green)':mm==='near'?'#c2410c':'var(--text)';
+      return `<span class="il-c" tabindex="0" data-kn-id="${oi+1}" data-il="${encodeURIComponent(`<div style="margin-top:1px">${acik(o.x,o.e)}</div>`)}" style="cursor:pointer;outline-offset:2px;font-family:monospace;font-size:.6rem;white-space:nowrap;padding:1px 4px;border-radius:5px;text-align:center;${mm==='net'?'background:rgba(34,197,94,.16);':mm==='near'?'background:rgba(249,115,22,.14);':'background:var(--surface2);'}"><strong style="color:${cl}">${y}${mm==='net'?'✓':mm==='near'?'~':''}</strong></span>`;}).join('');
+    satir.push({ad:gr.ad,ys,chips,gi});
+  });
+  const pool=[...havuz].sort((a,b)=>a-b);
+  let ozet='';
+  if(aS){const net=pool.filter(v=>aS.has(v)).length,yk=pool.filter(v=>!aS.has(v)&&yS.has(v)).length;ozet=`<div style="font-size:.58rem;margin:2px 0 3px"><strong style="color:var(--green)">✓ ${net} net</strong> · <strong style="color:#c2410c">~ ${yk} yakın</strong> <span style="color:var(--muted)">· havuz ${pool.length} sayı (${net}/${K} net)</span></div>`;}
+  const id='yr'+Math.abs(_qtHash(gid+c.hedef));
+  window['_yrTxt_'+id]=`2/ + 1 — ${g.name} (${c.hedef})\n`+satir.map(r=>r.ys.length?r.ad+': '+r.ys.join(' '):'').filter(Boolean).join('\n')+`\n\nHavuz (${pool.length}): ${pool.join(' ')}`;
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:.66rem;font-weight:800;color:${yeni?'var(--accent)':'var(--muted)'}">${yeni?'🔮 Yeni Tahmin':'📊 Geçmiş Test'} · ${c.hedef}</span>`
+    +(yeni?`<button class="copy-btn" onclick="_caCopy(window['_yrTxt_${id}']);showToast('📋 2/ + 1 kopyalandı')" style="font-size:.56rem;padding:2px 9px">📋 Kopyala</button>`:'')+`</div>`;
+  h+=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:3px">son çekiliş ${c.son.date} · <span style="font-family:monospace;color:var(--text)">${L.join(' ')}</span></div>`;
+  h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 8px;background:var(--surface)">${ozet}`
+    +satir.map(r=>r.ys.length?`<div style="margin:3px 0"><div style="font-size:.6rem;font-weight:800;color:#0f766e">${r.ad} <span style="font-weight:600;color:var(--muted)">(${r.ys.length})</span></div><div data-kn-satir="yr${r.gi}" data-lp="${r.ys.join(' ')}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:3px;padding:2px 0">${r.chips}</div></div>`:'').join('')
+    +`<details style="margin-top:4px"><summary style="font-size:.58rem;font-weight:700;cursor:pointer;color:var(--muted)">tüm havuz · ${pool.length} sayı</summary><div data-lp="${pool.join(' ')}" style="font-family:monospace;font-size:.62rem;padding-top:3px">${pool.map(v=>{const mm=col(v);return `<span style="margin-right:7px;font-weight:${mm?800:600};color:${mm==='net'?'var(--green)':mm==='near'?'#c2410c':'var(--text)'}">${v}${mm==='net'?'✓':mm==='near'?'~':''}</span>`;}).join('')}</div></details></div>`;
   return h;
 }
 function _hsKumeBoy(g,Kd){const M=g.max,b=Kd/M>=0.2?[Kd+8,Kd+16,Kd+24]:[2*Kd,3*Kd,4*Kd];return b.map(x=>Math.max(1,Math.min(M-2,x)));}
@@ -31671,9 +31708,11 @@ function _hsRender(){
     +`<section class="hs-sec"><div class="hs-sec-h">🎯 OLASI SAYI KÜMELERİ <span id="hsKumeDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span></div><div id="hsKumeGrid" style="${sab}">`
     +sut.map((c,i)=>`<div id="hsKume${i}" style="min-width:0" data-ex-atla="1"><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ Olası sayı kümeleri kuruluyor…</div></div>`).join('')
     +`</div></section><section class="hs-sec"><div class="hs-sec-h">🧠 AI BİLET TAHMİNİ</div><div id="hsAiGrid" style="${sab}">`
-    +sut.map((c,i)=>`<div id="hsAi${i}" style="min-width:0" data-ex-atla="1"><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ AI bilet tahmini kuruluyor…</div></div>`).join('')
-    +`</div></section><section class="hs-sec"><div class="hs-sec-h">🔗 İLİŞKİ ANALİZLERİ</div><div style="${sab}">`
-    +sut.map(c=>`<div style="min-width:0" data-ex-atla="1">${_hsIliskiHtml(gid,getGame(gid),c)}</div>`).join('')
+    +sut.map((c,i)=>`<div id="hsAi${i}" style="min-width:0" data-ex-atla="1"${_knSut(c)}><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ AI bilet tahmini kuruluyor…</div></div>`).join('')
+    +`</div></section><section class="hs-sec"><div class="hs-sec-h">🔗 İLİŞKİ ANALİZLERİ</div><div style="${sab}"${_knGrid('il',gid)}>`
+    +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsIliskiHtml(gid,getGame(gid),c)}</div>`).join('')
+    +`</div></section><section class="hs-sec"><div class="hs-sec-h">➗ 2/ + 1</div><div style="${sab}"${_knGrid('yr',gid)}>`
+    +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsYarimHtml(gid,getGame(gid),c)}</div>`).join('')
     +`</div></section><section class="hs-sec"><div class="hs-sec-h">📐 ÖZEL HESAPLAMA</div>`
     +`<div id="hsGrid" style="${sab}">`+sut.map(c=>`<div style="min-width:0">${_hsBlok(gid,c)}</div>`).join('')+`</div></section>`;
   sut.forEach((c,i)=>{const e=document.getElementById('hsPa'+i);if(e)try{e.innerHTML=_patmaHtml(gid,getGame(gid),c,parseInt((document.getElementById('hsAdet')||{}).value)||10,'hspa');}catch(er){e.innerHTML='';}});
@@ -31776,11 +31815,11 @@ function _actRender(){
 // 📋 ACT'te üstte TOPLU KOPYALAMA (kullanıcı 2026-12-03): 🔮 Yeni Tahmin sütunundaki (görünen) tüm bölümlerin kopyalama metinleri (biletler, teyitli sayılar, CHT havuz/banko, kümeler, ilişkiler) tek metinde birleşir.
 function _actTopluKopya(pre){
   const parca=[],gor=new Set();
-  ['T','Pa','Ai','Au','Cht','Kume','Il'].forEach(id=>{
+  ['T','Pa','Ai','Au','Cht','Kume','Il','Yr'].forEach(id=>{
     const e=document.getElementById(pre+id+'0');if(!e)return;
     const sec=e.closest('section');if(sec&&sec.style.display==='none')return;
     e.querySelectorAll('button.copy-btn').forEach(b=>{
-      let t='';const oc=b.getAttribute('onclick')||'',m=oc.match(/window\['((?:_actCp_|_ilTxt_|_hsKTxt_)[^']*)'\]/);
+      let t='';const oc=b.getAttribute('onclick')||'',m=oc.match(/window\['((?:_actCp_|_ilTxt_|_hsKTxt_|_yrTxt_)[^']*)'\]/);
       if(m&&typeof window[m[1]]==='string')t=window[m[1]];
       else if(b.dataset&&b.dataset.txt){try{t=decodeURIComponent(b.dataset.txt);}catch(er){}}
       t=(t||'').trim();if(t&&!gor.has(t)){gor.add(t);parca.push(t);}
@@ -31795,10 +31834,10 @@ function _actCiz(cfg){
   // cfg.gizli: bölüm başka bir kartta ZATEN gösteriliyorsa (Hızlı On'da 📐 HESAPLAMA kartı: Patma, AI Bilet Tahmini, Olası Sayı Kümeleri, İlişki Analizleri) tekrar GÖSTERİLMEZ (kullanıcı 2026-12-02: 'hızlı on sayfasında çoklanan alan var');
   // 🤝 Teyit kaynak olarak kullandığı için bölüm hesaplanır ama gizli kapta durur (display:none).
   const gz=new Set(cfg.gizli||[]);
-  const bolum=(id,bas,ek)=>`<section class="hs-sec"${gz.has(id)?' style="display:none"':''}><div class="hs-sec-h">${bas}${ek||''}</div><div style="${sab}">`+sut.map((c,i)=>`<div id="${pre}${id}${i}" style="min-width:0" data-ex-atla="1"><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ hazırlanıyor…</div></div>`).join('')+`</div></section>`;
+  const bolum=(id,bas,ek)=>`<section class="hs-sec"${gz.has(id)?' style="display:none"':''}><div class="hs-sec-h">${bas}${ek||''}</div><div style="${sab}"${id==='Il'?_knGrid('il',gid):id==='Yr'?_knGrid('yr',gid):''}>`+sut.map((c,i)=>`<div id="${pre}${id}${i}" style="min-width:0" data-ex-atla="1"${id==='Il'||id==='Yr'?_knSut(c):''}><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ hazırlanıyor…</div></div>`).join('')+`</div></section>`;
   const topBar=`<div data-ex-atla="1" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 8px"><button class="copy-btn" onclick="_actTopluKopya('${pre}')" style="font-size:.66rem;padding:5px 12px;font-weight:800">📋 Tümünü Kopyala (🔮 Yeni Tahmin)</button></div>`;
   el.innerHTML=topBar+bolum('T','🤝 ACT TEYİT · 🎯 '+_yeniEsik(gid,g.count)+'+ NET PAKETİ')+bolum('Pa','🧵 PATMA',PATMA_LINK)+bolum('Ai','🧠 AI BİLET TAHMİNİ')+bolum('Au','🤖 AI BİLET ÜRETİCİ')+bolum('Cht','🎫 CHT KOLONLARI')
-    +bolum('Kume','🎯 OLASI SAYI KÜMELERİ',` <span id="${pre}KumeDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span>`)+bolum('Il','🔗 İLİŞKİ ANALİZLERİ');
+    +bolum('Kume','🎯 OLASI SAYI KÜMELERİ',` <span id="${pre}KumeDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span>`)+bolum('Il','🔗 İLİŞKİ ANALİZLERİ')+bolum('Yr','➗ 2/ + 1');
   const V=sut.map(()=>({kumeBekle:true,K})),N=Math.min(40,Math.round(g.count*2)),NS=_ilNS(g);
   const put=(id,i,h)=>{const e=document.getElementById(pre+id+i);if(e)e.innerHTML=_actBas(sut[i])+h;};
   const teyit=i=>{const e=document.getElementById(pre+'T'+i);if(e)e.innerHTML=_actTeyitHtml(gid,g,sut[i],V[i]);};
@@ -31809,6 +31848,7 @@ function _actCiz(cfg){
     put('Cht',i,_actChtHtml(g,c,D));
     if(D)V[i].chtS=new Set(D.havuz);
     const e2=document.getElementById(pre+'Il'+i);if(e2)e2.innerHTML=_hsIliskiHtml(gid,g,c);
+    try{const e3=document.getElementById(pre+'Yr'+i);if(e3)e3.innerHTML=_hsYarimHtml(gid,g,c);}catch(er){}
     try{const L=[...(c.son.nums||[])].sort((a,b)=>a-b);if(L.length>=3)V[i].ilS=new Set(_hsIliski(L,g.max).ord.slice(0,NS));}catch(e){}
     teyit(i);
   },20+i*10));
@@ -31835,7 +31875,7 @@ function _hoActRender(){
   const sut=[{son:draws[0],hedef:_hoSonrakiZaman(),actual:null,prior:draws}];
   ['hoDateSel','hoDateSel2','hoDateSel3'].forEach(id=>{const v=(document.getElementById(id)||{}).value;if(!v)return;const ix=draws.findIndex(d=>d.date===v);if(ix<0||!draws[ix+1]||draws.length-ix-1<150)return;sut.push({son:draws[ix+1],hedef:v,actual:draws[ix],prior:draws.slice(ix+1)});});
   const K=parseInt((document.getElementById('hoActAdet')||{}).value)||10,Kd=(draws[0].nums||[]).length;
-  _actCiz({el,pre:'hoact',gizli:['Pa','Ai','Kume','Il'],gid,g,sut,K,Kd,tokYeni:()=>++_hoActTok,tokGecerli:t=>t===_hoActTok,
+  _actCiz({el,pre:'hoact',gizli:['Pa','Ai','Kume','Il','Yr'],gid,g,sut,K,Kd,tokYeni:()=>++_hoActTok,tokGecerli:t=>t===_hoActTok,
     kume:(tok,gecerli,bitir)=>{
       const calis=()=>{if(!gecerli())return;sut.forEach((c,k)=>{
         const e=document.getElementById('hoactKume'+k),H=c.prior.length>=150?_HO_KUME_ON[c.hedef+'|'+c.prior.length+'|'+_HO_GAME.count]:null;
@@ -32721,9 +32761,11 @@ function _hoHesRender(){
     +`<section class="hs-sec"><div class="hs-sec-h">🎯 OLASI SAYI KÜMELERİ <span id="hoKumeDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span></div><div style="${sab}">`
     +sut.map((c,i)=>`<div id="hoKume${i}" style="min-width:0" data-ex-atla="1">${bek('Olası sayı kümeleri kuruluyor…')}</div>`).join('')
     +`</div></section><section class="hs-sec"><div class="hs-sec-h">🧠 AI BİLET TAHMİNİ</div><div style="${sab}">`
-    +sut.map((c,i)=>`<div id="hoAi${i}" style="min-width:0" data-ex-atla="1">${bek('AI bilet tahmini kuruluyor…')}</div>`).join('')
-    +`</div></section><section class="hs-sec"><div class="hs-sec-h">🔗 İLİŞKİ ANALİZLERİ</div><div style="${sab}">`
-    +sut.map(c=>`<div style="min-width:0" data-ex-atla="1">${_hsIliskiHtml('hizlion',_HO_GAME,c)}</div>`).join('')
+    +sut.map((c,i)=>`<div id="hoAi${i}" style="min-width:0" data-ex-atla="1"${_knSut(c)}>${bek('AI bilet tahmini kuruluyor…')}</div>`).join('')
+    +`</div></section><section class="hs-sec"><div class="hs-sec-h">🔗 İLİŞKİ ANALİZLERİ</div><div style="${sab}"${_knGrid('il','hizlion')}>`
+    +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsIliskiHtml('hizlion',_HO_GAME,c)}</div>`).join('')
+    +`</div></section><section class="hs-sec"><div class="hs-sec-h">➗ 2/ + 1</div><div style="${sab}"${_knGrid('yr','hizlion')}>`
+    +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsYarimHtml('hizlion',_HO_GAME,c)}</div>`).join('')
     +`</div></section><section class="hs-sec"><div class="hs-sec-h">📐 ÖZEL HESAPLAMA</div><div style="${sab}">`
     +sut.map(c=>`<div style="min-width:0">${_hsBlok('hizlion',c,true)}</div>`).join('')+`</div></section>`;
   sut.forEach((c,i)=>{const e=document.getElementById('hoPa'+i);if(e)try{e.innerHTML=_patmaHtml('hizlion',_HO_GAME,c,K,'hopa');}catch(er){e.innerHTML='';}});
@@ -33742,12 +33784,18 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
      imza:()=>{const d=_soGetDraws()||[];return ['so',_soGame,d.length,(d[0]||{}).date].join('|');},
      onceki:(T)=>{const d=_soGetDraws()||[],ix=d.findIndex(x=>x.date===T);if(ix<0)return null;const r=[];for(let i=1;i<=2;i++){const a=d[ix+i];if(!a||d.length-(ix+i)-1<2)return null;r.push(a.date);}return r;},
      kolon:(T)=>{const d=_soGetDraws()||[],sc=window._soCopy;try{return '<div>'+_soKolonHtml(d,_soGetGame(),T,98)+'</div>';}finally{window._soCopy=sc;}}},
-    {ad:'Excel',uygun:p=>!!p.closest('#exGrid'),
+    {ad:'İlişki / 2/ + 1',uygun:p=>!!(p.dataset&&(p.dataset.knSag==='il'||p.dataset.knSag==='yr')),
+     bagla:p=>{const gid=p.dataset.knGid,tur=p.dataset.knSag,D=()=>(gid==='hizlion'?_hoDraws:_kbGetDraws(gid))||[];
+       return {imza:()=>['ilyr',tur,gid,D().length,(D()[0]||{}).date].join('|'),
+        onceki:(T)=>{const d=D(),ix=d.findIndex(x=>x.date===T);if(ix<0)return null;const r=[];for(let i=1;i<=2;i++){const a=d[ix+i];if(!a||!d[ix+i+1])return null;r.push(a.date);}return r;},
+        kolon:(T)=>{const d=D(),ix=d.findIndex(x=>x.date===T),g=gid==='hizlion'?_HO_GAME:getGame(gid),c={hedef:T,son:d[ix+1],actual:d[ix],prior:d.slice(ix+1)};
+          return `<div data-kn-sut="gecmis" data-kn-tarih="${T}">`+(tur==='il'?_hsIliskiHtml(gid,g,c):_hsYarimHtml(gid,g,c))+'</div>';}};}}
+    ,{ad:'Excel',uygun:p=>!!p.closest('#exGrid'),
      imza:()=>['ex',window._exRenderNo].join('|'),
      onceki:(T)=>{const d=_kbGetDraws(_exGame)||[],ix=d.findIndex(x=>x.date===T);if(ix<0)return null;const r=[];for(let i=1;i<=2;i++){const a=d[ix+i];if(!a)return null;r.push(a.date);}return r;},
      kolon:(T)=>{const d=_kbGetDraws(_exGame)||[],ix=d.findIndex(x=>x.date===T);return window._exKolHtml({ad:'',r:ix+1,actual:d[ix],tarih:T});}}
   ];
-  const saglayici=g=>SAGLAYICI.find(x=>sv(()=>x.uygun(g.par)));
+  const saglayici=g=>{const x=SAGLAYICI.find(x=>sv(()=>x.uygun(g.par)));return x&&x.bagla?x.bagla(g.par):x;};
   // gizli sütun önbelleği: imza (ayarlar/veri) değişince boşalır; üretim sırayla, tarayıcıyı dondurmadan yapılır
   let onb=new Map(),onbImza='',kuyruk=[],kuyrukCalisiyor=false;
   function kuyrukIsle(){
@@ -33820,7 +33868,21 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
     while(a.parentElement&&!/^page-/.test(a.parentElement.id||'')&&/grid|flex/.test(getComputedStyle(a.parentElement).display))a=a.parentElement;
     return a;
   }
+  // ETİKETLEME (kullanıcı 2026-12-03: 'unutulan yerlere de koy'): `.hs-sec` bölümlerinde (Hesaplama, Hızlı On Hesaplama/ACT kartı, ACT Merve, Patma: Patma, AI, Üretici, CHT, Teyit, Kümeler, İlişki, 2/ + 1)
+  // başlığı '🔮 Yeni Tahmin · tarih' / '📊 Geçmiş Test · tarih' olan sütun sarmalayıcıları kendiliğinden `data-kn-sut`/`data-kn-tarih` alır. 📐 Özel Hesaplama tablosu hariç (orada konum ortağı yok).
+  function sutunEtiketle(){
+    document.querySelectorAll('.hs-sec').forEach(sec=>{
+      const h=sec.querySelector('.hs-sec-h');if(!h||/^\s*📐/.test(h.textContent))return;
+      sec.querySelectorAll(':scope > div:not(.hs-sec-h) > div').forEach(col=>{
+        if(col.hasAttribute('data-kn-sut')||col.matches(KOL))return;
+        const m=/^\s*(🔮 Yeni Tahmin|📊 Geçmiş Test)\s*·\s*(\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?)/.exec((col.textContent||'').slice(0,140));
+        if(!m)return;
+        col.setAttribute('data-kn-sut',m[1].startsWith('🔮')?'yeni':'gecmis');col.setAttribute('data-kn-tarih',m[2]);
+      });
+    });
+  }
   function tara(){
+    try{sutunEtiketle();}catch(e){}
     document.querySelectorAll('[data-kn]').forEach(e=>e.removeAttribute('data-kn'));
     const eski=new Set(document.querySelectorAll('[data-kn-kutu]')),sayfalar=new Map();
     for(const g of gruplar()){
