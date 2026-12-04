@@ -1484,6 +1484,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
    <button onclick="_tsOk('kqAlgo',-1)" title="Önceki" style="font-size:.8rem;line-height:1;padding:3px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer">◀</button><select id="kqAlgo" onchange="_kqRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;max-width:100%"></select><button onclick="_tsOk('kqAlgo',1)" title="Sonraki" style="font-size:.8rem;line-height:1;padding:3px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer">▶</button>
+   <select id="kqN" onchange="_kqRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="10">son 10 çekiliş</option><option value="20" selected>son 20 çekiliş</option><option value="30">son 30 çekiliş</option></select>
    <select id="kqAdet" onchange="_kqRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="5">5 bilet</option><option value="10" selected>10 bilet</option><option value="15">15 bilet</option><option value="20">20 bilet</option></select>
   </div>
   <div id="kqOut" data-ny-yok="1"></div>
@@ -32021,11 +32022,18 @@ const _KQ_AN=[
  {id:'q_kabuk',ad:'🐚 Kabuk / orbital',ac:'Orbital kapasiteleri 2(2l+1) = 2, 6, 10, 14: son çekilişin sayılarından ± bu basamaklarla geçişler'},
  {id:'q_tunel',ad:'🚇 Tünelleme',ac:'Geçiş olasılığı T ≈ e^(−2κd): son çekilişin sayılarından uzaklığa göre üstel azalan sızıntı'},
  {id:'q_parite',ad:'🪞 Parite / yük eşleniği',ac:'P: x → M+1−x (ayna) ve C: x → x+M/2 (karşıt) dönüşümleri; ±1 Gauss yayılımı'},
+ {id:'q_schro',ad:'🌀 Schrödinger zaman evrimi',ac:'Crank–Nicolson ile iZ ∂ψ/∂t = Hψ: başlangıç = son çekilişin Gauss paketleri (momentum = son−önceki), potansiyel V = −ln(sıklık); 8 adım sonra |ψ|²'},
+ {id:'q_yuruyus',ad:'🚶 Kuantum yürüyüşü (Hadamard)',ac:'Doğru üzerinde Hadamard jetonlu ayrık zamanlı kuantum yürüyüşü; başlangıç = son çekilişin sayıları; t ≈ M/8 adım sonra olasılık yoğunluğu'},
+ {id:'q_fermi',ad:'🧮 Fermi–Dirac (Pauli dışlama)',ac:'K fermiyon, M seviye: E=−ln(sıklık) + son çekilişten itme; kimyasal potansiyel μ, ΣN = K olacak şekilde çözülür; doluluk 1/(e^((E−μ)/kT)+1)'},
+ {id:'q_faz',ad:'📡 Kuantum Fourier faz kestirimi',ac:'Her sayının son ≤128 çekilişlik 0/1 serisinin baskın Fourier bileşeni (QFT faz kestirimi gibi) bir sonraki çekilişe ileri taşınır'},
+ {id:'q_ozdurum',ad:'🌫️ Yoğunluk matrisi özdurumları',ac:'ρ = Σ wᵈ |ψᵈ⟩⟨ψᵈ| (son 20 çekiliş, yarı ömür 6); baskın 3 özdurumun λ·|v|² toplamı (güç iterasyonu + deflasyon)'},
  {id:'q_bohr',ad:'⚛️ Bohr / Rydberg',ac:'n=⌈√x⌉ ana kuantum sayısı; ışıma çizgileri M·(1/m² − 1/n²), m<n'}
 ];
-function _kqAnaliz(){const v=(document.getElementById('kqAlgo')||{}).value;return _KQ_AN.find(a=>a.id===v)||_KQ_AN[0];}
+const _KQ_OTO={id:'q_oto',ad:'🏆 Otomatik (son N çekilişte en iyi)',ac:'Her sütunda, o tarihten ÖNCEKİ son N çekilişte en çok eşik+ net bulan kuantum analizi seçilir'};
+function _kqAnaliz(){const v=(document.getElementById('kqAlgo')||{}).value;return v==='q_oto'?_KQ_OTO:(_KQ_AN.find(a=>a.id===v)||_KQ_OTO);}
 // H: yeniden eskiye sıralı çekilişler (sıralı sayı dizileri). Dönüş: sk[1..M]
-function _kqSkor(id,H,M){
+function _kqSkor(id,H,M,ctx){ctx=ctx||{};if(!ctx[id])ctx[id]=_kqSkor1(id,H,M,ctx);return ctx[id];}
+function _kqSkor1(id,H,M,ctx){
   const last=H[0]||[],prev=H[1]||last,K=last.length,sk=new Array(M+2).fill(0);
   const gauss=(c,s,w)=>{const lo=Math.max(1,Math.floor(c-4*s)),hi=Math.min(M,Math.ceil(c+4*s));for(let n=lo;n<=hi;n++)sk[n]+=(w||1)*Math.exp(-(n-c)*(n-c)/(2*s*s));};
   const sar=y=>((Math.round(y)-1)%M+M)%M+1;
@@ -32058,9 +32066,75 @@ function _kqSkor(id,H,M){
   }else if(id==='q_bohr'){
     last.forEach(x=>{const nq=Math.ceil(Math.sqrt(x));for(let m=1;m<nq;m++)gauss(M*(1/(m*m)-1/(nq*nq)),1.2,1);});
     const t=ince();for(let n=1;n<=M;n++)sk[n]+=t[n];
+  }else if(id==='q_schro'){
+    const f=ew(),sg=Math.max(1.5,M/(3*Math.max(1,K))),T=8,dt=.8,t0=.5,c=dt/2,V=new Array(M+2).fill(0);
+    for(let x=1;x<=M;x++)V[x]=.25*Math.max(-1,Math.min(1,-Math.log(f[x]*M+1e-3)));
+    const re=new Array(M+2).fill(0),im=new Array(M+2).fill(0);
+    for(let i=0;i<K;i++){const d=last[i]-(prev[Math.min(i,prev.length-1)]||last[i]),k=Math.max(-1,Math.min(1,d/(M/4)));
+      for(let x=Math.max(1,Math.floor(last[i]-4*sg));x<=Math.min(M,Math.ceil(last[i]+4*sg));x++){const a=Math.exp(-(x-last[i])*(x-last[i])/(2*sg*sg)),ph=k*(x-last[i]);re[x]+=a*Math.cos(ph);im[x]+=a*Math.sin(ph);}}
+    const cm=(a,b,p,q)=>[a*p-b*q,a*q+b*p],cd=(a,b,p,q)=>{const z=p*p+q*q;return [(a*p+b*q)/z,(b*p-a*q)/z];};
+    const off=[0,-c*t0],cpR=new Array(M+2).fill(0),cpI=new Array(M+2).fill(0),dpR=new Array(M+2).fill(0),dpI=new Array(M+2).fill(0);
+    for(let st=0;st<T;st++){
+      const rR=new Array(M+2).fill(0),rI=new Array(M+2).fill(0);
+      for(let x=1;x<=M;x++){const D=2*t0+V[x],sr=(re[x-1]||0)+(re[x+1]||0),si=(im[x-1]||0)+(im[x+1]||0);rR[x]=re[x]+c*D*im[x]-c*t0*si;rI[x]=im[x]-c*D*re[x]+c*t0*sr;}
+      for(let x=1;x<=M;x++){
+        const D=2*t0+V[x];let bR=1,bI=c*D;
+        if(x>1){const q=cm(off[0],off[1],cpR[x-1],cpI[x-1]);bR-=q[0];bI-=q[1];}
+        const c1=cd(off[0],off[1],bR,bI);cpR[x]=c1[0];cpI[x]=c1[1];
+        let nR=rR[x],nI=rI[x];if(x>1){const q=cm(off[0],off[1],dpR[x-1],dpI[x-1]);nR-=q[0];nI-=q[1];}
+        const d1=cd(nR,nI,bR,bI);dpR[x]=d1[0];dpI[x]=d1[1];
+      }
+      re[M]=dpR[M];im[M]=dpI[M];
+      for(let x=M-1;x>=1;x--){const q=cm(cpR[x],cpI[x],re[x+1],im[x+1]);re[x]=dpR[x]-q[0];im[x]=dpI[x]-q[1];}
+    }
+    for(let x=1;x<=M;x++)sk[x]=re[x]*re[x]+im[x]*im[x];
+  }else if(id==='q_yuruyus'){
+    const T=Math.max(6,Math.round(M/8)),s=Math.SQRT1_2;
+    let Lr=new Array(M+2).fill(0),Li=new Array(M+2).fill(0),Rr=new Array(M+2).fill(0),Ri=new Array(M+2).fill(0);
+    last.forEach(x=>{Lr[x]+=s/Math.sqrt(K);Ri[x]+=s/Math.sqrt(K);});
+    for(let t=0;t<T;t++){
+      const nLr=new Array(M+2).fill(0),nLi=new Array(M+2).fill(0),nRr=new Array(M+2).fill(0),nRi=new Array(M+2).fill(0);
+      for(let x=1;x<=M;x++){
+        const lr=s*(Lr[x]+Rr[x]),li=s*(Li[x]+Ri[x]),rr=s*(Lr[x]-Rr[x]),ri=s*(Li[x]-Ri[x]);
+        if(x>1){nLr[x-1]+=lr;nLi[x-1]+=li;}else{nRr[x]+=lr;nRi[x]+=li;}
+        if(x<M){nRr[x+1]+=rr;nRi[x+1]+=ri;}else{nLr[x]+=rr;nLi[x]+=ri;}
+      }
+      Lr=nLr;Li=nLi;Rr=nRr;Ri=nRi;
+    }
+    for(let x=1;x<=M;x++)sk[x]=Lr[x]*Lr[x]+Li[x]*Li[x]+Rr[x]*Rr[x]+Ri[x]*Ri[x];
+  }else if(id==='q_fermi'){
+    const f=ew(),E=new Array(M+2).fill(0),lam=Math.max(1.5,M/20);
+    for(let n=1;n<=M;n++){E[n]=-Math.log(f[n]*M+1e-3);last.forEach(m=>{E[n]+=.6*Math.exp(-Math.abs(n-m)/lam);});}
+    const kT=.35,occ=mu=>{let t=0;for(let n=1;n<=M;n++)t+=1/(Math.exp(Math.max(-50,Math.min(50,(E[n]-mu)/kT)))+1);return t;};
+    let lo=-20,hi=20;for(let i=0;i<60;i++){const mid=(lo+hi)/2;if(occ(mid)<K)lo=mid;else hi=mid;}
+    const mu=(lo+hi)/2;for(let n=1;n<=M;n++)sk[n]=1/(Math.exp(Math.max(-50,Math.min(50,(E[n]-mu)/kT)))+1);
+  }else if(id==='q_faz'){
+    const W=Math.min(128,H.length),occ=[];for(let n=0;n<=M+1;n++)occ.push([]);
+    for(let t=0;t<W;t++)H[t].forEach(x=>{occ[x].push(t);});
+    const cs=[],sn=[];for(let k=1;k<=W/2;k++){const a=new Array(W),b=new Array(W);for(let t=0;t<W;t++){a[t]=Math.cos(2*Math.PI*k*t/W);b[t]=-Math.sin(2*Math.PI*k*t/W);}cs.push(a);sn.push(b);}
+    for(let n=1;n<=M;n++){
+      const p=occ[n].length/W;let bk=-1,bm=0,bR=0,bI=0;
+      for(let k=1;k<=W/2;k++){let xr=0,xi=0;occ[n].forEach(t=>{xr+=cs[k-1][t];xi+=sn[k-1][t];});const m=xr*xr+xi*xi;if(m>bm){bm=m;bk=k;bR=xr;bI=xi;}}
+      let pred=p;if(bk>0){const th=2*Math.PI*bk/W;pred=p+(2/W)*(bR*Math.cos(th)+bI*Math.sin(th));}
+      sk[n]=Math.max(0,pred);
+    }
+  }else if(id==='q_ozdurum'){
+    const m=Math.min(20,H.length),V=[];
+    for(let d=0;d<m;d++){const v=new Float64Array(M+2);H[d].forEach(x=>{v[x]=1/Math.sqrt(H[d].length);});V.push({v,w:Math.pow(.5,d/6)});}
+    const mul=u=>{const o=new Float64Array(M+2);V.forEach(q=>{let dot=0;for(let x=1;x<=M;x++)dot+=q.v[x]*u[x];dot*=q.w;if(dot)for(let x=1;x<=M;x++)o[x]+=q.v[x]*dot;});return o;};
+    const comps=[];
+    for(let c=0;c<3;c++){
+      let u=new Float64Array(M+2);for(let x=1;x<=M;x++)u[x]=1+((x*7+c*13)%5)/10;let lam=0;
+      for(let it=0;it<30;it++){
+        comps.forEach(q=>{let d=0;for(let x=1;x<=M;x++)d+=q.u[x]*u[x];for(let x=1;x<=M;x++)u[x]-=d*q.u[x];});
+        const o=mul(u);let nr=0;for(let x=1;x<=M;x++)nr+=o[x]*o[x];nr=Math.sqrt(nr)||1;lam=nr;for(let x=1;x<=M;x++)u[x]=o[x]/nr;
+      }
+      comps.push({u:Float64Array.from(u),lam});
+    }
+    comps.forEach(q=>{for(let x=1;x<=M;x++)sk[x]+=q.lam*q.u[x]*q.u[x];});
   }else{   // q_super
-    const ids=['q_kutu','q_paket','q_spin','q_kabuk','q_tunel','q_parite','q_bohr'],amp=new Array(M+2).fill(0);
-    ids.forEach(k=>{const a=_kqSkor(k,H,M);let T=0;for(let n=1;n<=M;n++)T+=a[n];T=T||1;for(let n=1;n<=M;n++)amp[n]+=Math.sqrt(a[n]/T);});
+    const ids=['q_kutu','q_osilator','q_paket','q_spin','q_kabuk','q_tunel','q_parite','q_bohr','q_schro','q_yuruyus','q_fermi','q_faz','q_ozdurum'],amp=new Array(M+2).fill(0);
+    ids.forEach(k=>{const a=_kqSkor(k,H,M,ctx);let T=0;for(let n=1;n<=M;n++)T+=a[n];T=T||1;for(let n=1;n<=M;n++)amp[n]+=Math.sqrt(a[n]/T);});
     for(let n=1;n<=M;n++)sk[n]=amp[n]*amp[n];
   }
   for(let n=1;n<=M;n++)if(!isFinite(sk[n])||sk[n]<0)sk[n]=0;
@@ -32086,13 +32160,46 @@ function _kqSpinBilet(g,last,adet){
   }
   return out;
 }
-function _kqKolonHtml(gid,g,c,adet){
-  const an=_kqAnaliz();if(!c.prior||c.prior.length<30)return _actBas(c)+'<div style="font-size:.62rem;color:var(--muted)">Yeterli geçmiş çekiliş yok.</div>';
+function _kqKolonHtml(gid,g,c,adet,rank){
+  let an=_kqAnaliz();if(!c.prior||c.prior.length<30)return _actBas(c)+'<div style="font-size:.62rem;color:var(--muted)">Yeterli geçmiş çekiliş yok.</div>';
+  let oto='';
+  if(an.id==='q_oto'){const r=(rank||[])[0];if(!r)return _actBas(c)+'<div style="font-size:.62rem;color:var(--muted)">⏳ tarama bekleniyor…</div>';an=_KQ_AN.find(x=>x.id===r.id);oto='🏆 ';}
   const Hs=c.prior.slice(0,300).map(d=>[...(d.nums||[])].sort((a,b)=>a-b));
   const sk=_kqSkor(an.id,Hs,g.max);
   const S=_tsHafifS(gid,c.prior,c.hedef),F=_tsOzellik(gid,S);
   const bil=_tsBiletler(gid,S,F,{id:an.id,ad:an.ad,ac:an.ac,puan:(FF,n)=>sk[n]||0},adet);
-  return _actBas(c)+_actKart(an.ad,bil.map(t=>({main:t,bonus:[]})),g,c,'kq'+an.id,'#7c3aed');
+  return _actBas(c)+_actKart(oto+an.ad,bil.map(t=>({main:t,bonus:[]})),g,c,'kq'+an.id,'#7c3aed');
+}
+// 🏆 KUANTUM TARAMA: her kuantum analizi son N çekilişte WALK-FORWARD (her hedef yalnız öncesindeki veriyle) 10 biletle çalıştırılır; en iyi bilet ≥eşik net (`_yeniEsik`) bulan çekiliş 'isabet'.
+const _KQ_HEDEF={};
+function _kqHedefStat(gid,t){
+  const D=_kbGetDraws(gid)||[],act=D[t];if(!act)return null;
+  const key=gid+'|'+act.date+'|'+D.length;if(_KQ_HEDEF[key])return _KQ_HEDEF[key];
+  const g=getGame(gid),M=g.max,prior=D.slice(t+1),aS=new Set(act.nums);
+  const Hs=prior.slice(0,300).map(d=>[...(d.nums||[])].sort((a,b)=>a-b));
+  const S=_tsHafifS(gid,prior,act.date),F=_tsOzellik(gid,S),ctx={},st={};
+  _KQ_AN.forEach(a=>{const sk=_kqSkor(a.id,Hs,M,ctx);const bil=_tsBiletler(gid,S,F,{id:a.id,ad:a.ad,puan:(FF,n)=>sk[n]||0},10);let best=0,tot=0;bil.forEach(b=>{const n=b.filter(x=>aS.has(x)).length;tot+=n;if(n>best)best=n;});st[a.id]={best,tot,tk:bil.length};});
+  st._tarih=act.date;_KQ_HEDEF[key]=st;return st;
+}
+function _kqSirala(gid,s,N){
+  const g=getGame(gid),esik=_yeniEsik(gid,g.count),D=_kbGetDraws(gid)||[],R=_KQ_AN.map(a=>({id:a.id,ad:a.ad,uc:0,n:0,sb:0,tot:0,tk:0,gun:[]}));
+  for(let t=s;t<s+N;t++){const st=_kqHedefStat(gid,t);if(!st)continue;R.forEach(r=>{const x=st[r.id];if(!x)return;r.n++;r.sb+=x.best;r.tot+=x.tot;r.tk+=x.tk;if(x.best>=esik){r.uc++;r.gun.push(st._tarih);}});}
+  R.forEach(r=>{r.ort=r.n?+(r.sb/r.n).toFixed(2):0;r.ortBilet=r.tk?+(r.tot/r.tk).toFixed(3):0;});
+  return R.sort((a,b)=>b.uc-a.uc||b.sb-a.sb||b.ortBilet-a.ortBilet);
+}
+function _kqSec(id){const e=document.getElementById('kqAlgo');if(!e)return;e.value=id;_kqRender();}
+function _kqTaraHtml(gid,g,c,rank,N,adet){
+  const esik=_yeniEsik(gid,g.count),top=rank.slice(0,5),aS=c.actual?new Set(c.actual.nums||[]):null,yS=aS?_fadYakinSet(aS,g.max):null;
+  const satir=top.map((r,i)=>`<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:.6rem;margin:2px 0"><span><strong>${i+1}.</strong> ${r.ad} <span style="color:var(--muted)">· <b style="color:#7c3aed">${r.uc}/${r.n}</b> çekilişte ${esik}+ net · ort. en iyi ${r.ort}</span></span><button class="copy-btn" onclick="_kqSec('${r.id}')" style="font-size:.52rem;padding:1px 6px">seç</button></div>`).join('');
+  const tum=rank.map((r,i)=>`<div style="font-size:.56rem;display:flex;justify-content:space-between;gap:6px"><span>${i+1}. ${r.ad}</span><span style="color:var(--muted)">${r.uc}/${r.n} · ${r.ort}${r.gun.length?' · '+r.gun.slice(0,4).map(d=>d.slice(5)).join(' '):''}</span></div>`).join('');
+  const Hs=c.prior.slice(0,300).map(d=>[...(d.nums||[])].sort((a,b)=>a-b)),S=_tsHafifS(gid,c.prior,c.hedef),F=_tsOzellik(gid,S),ctx={},cnt={},gor={};
+  top.forEach(r=>{const sk=_kqSkor(r.id,Hs,g.max,ctx);const bil=_tsBiletler(gid,S,F,{id:r.id,ad:r.ad,puan:(FF,n)=>sk[n]||0},adet);bil.forEach((b,bi)=>{b.forEach(n=>{gor[n]=(gor[n]||0)+1;});if(bi===0)b.forEach(n=>{cnt[n]=(cnt[n]||0)+1;});});});
+  const ts=Object.keys(cnt).map(Number).filter(n=>cnt[n]>=2).sort((a,b)=>cnt[b]-cnt[a]||a-b);
+  const tk=_tsBiletler(gid,S,F,{id:'kqt',ad:'kqt',puan:(FF,n)=>(cnt[n]||0)*100+(gor[n]||0)},adet);
+  const chip=n=>{const m=aS?(aS.has(n)?'net':yS.has(n)?'near':''):'';return `<span style="font-family:monospace;font-size:.62rem;font-weight:800;margin-right:7px;color:${m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--text)'}">${n}${m==='net'?'✓':m==='near'?'~':''}<sup style="font-size:.5rem;color:#7c3aed">×${cnt[n]}</sup></span>`;};
+  return _actBas(c)+`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 8px;background:var(--surface);margin-bottom:6px"><div style="font-size:.6rem;font-weight:800;color:#7c3aed;margin-bottom:2px">🏆 En iyi 5 analiz · son ${N} çekiliş</div>${satir}<details style="margin-top:3px"><summary style="font-size:.56rem;font-weight:700;cursor:pointer;color:var(--muted)">tüm analizler (${rank.length})</summary>${tum}</details></div>`
+    +`<div style="font-size:.6rem;font-weight:800;color:#0f766e;margin:3px 0 2px">🤝 Teyit (≥2 analizin çekirdek biletinde)</div><div style="margin-bottom:4px">${ts.length?ts.map(chip).join(''):'<span style="font-size:.58rem;color:var(--muted)">ortak sayı yok</span>'}</div>`
+    +_actKart('🤝 Kuantum teyit biletleri',tk.map(t=>({main:t,bonus:[]})),g,c,'kqt','#0f766e');
 }
 function _kqSpinHtml(gid,g,c,adet){
   const last=[...(c.son.nums||[])].sort((a,b)=>a-b),M=g.max;
@@ -32119,28 +32226,46 @@ function _kqRender(){
   const gid=_kqGame||(state&&state.selectedGame)||GAMES[0].id;_kqGame=gid;
   const g=getGame(gid),draws=_kbGetDraws(gid)||[];
   const bas=document.getElementById('kqBaslik');if(bas)bas.textContent='⚛️ Kuantum — '+g.emoji+' '+g.name;
-  if(draws.length<40){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok.</div>';return;}
-  const sut=[{prior:draws,hedef:_dxSonraki(gid),actual:null,son:draws[0]}];
+  if(draws.length<80){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok.</div>';return;}
+  const sut=[{prior:draws,hedef:_dxSonraki(gid),actual:null,son:draws[0],s:0}];
   ['kqDateSel','kqDateSel2','kqDateSel3'].forEach(id=>{
     const v=(document.getElementById(id)||{}).value;if(!v)return;
-    const ix=draws.findIndex(d=>d.date===v);if(ix<0||draws.length-ix-1<30)return;
-    sut.push({prior:draws.slice(ix+1),hedef:v,actual:draws[ix],son:draws[ix+1]});
+    const ix=draws.findIndex(d=>d.date===v);if(ix<0||draws.length-ix-1<60)return;
+    sut.push({prior:draws.slice(ix+1),hedef:v,actual:draws[ix],son:draws[ix+1],s:ix+1});
   });
-  const adet=parseInt((document.getElementById('kqAdet')||{}).value)||10,an=_kqAnaliz();
+  const adet=parseInt((document.getElementById('kqAdet')||{}).value)||10,N=parseInt((document.getElementById('kqN')||{}).value)||20,an=_kqAnaliz(),oto=an.id==='q_oto';
   const sab=`display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start`;
   const bolum=(id,bas,tur)=>`<section class="hs-sec"><div class="hs-sec-h">${bas}</div><div style="${sab}"${tur?_knGrid(tur,gid):''}>`+sut.map((c,i)=>`<div id="kq${id}${i}" style="min-width:0" data-ex-atla="1"${_knSut(c)}><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ hazırlanıyor…</div></div>`).join('')+'</div></section>';
-  el.innerHTML=bolum('A','⚛️ KUANTUM FORMÜLLERİ · '+an.ad)+bolum('S','↕️ SPİN ±1 · SON ÇEKİLİŞ')+bolum('Y','➗ 2/ + 1','yr');
+  el.innerHTML=bolum('T','🏆 KUANTUM TARAMA · son '+N+' çekilişte en iyiler + teyit <span id="kqDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span>')+bolum('A','⚛️ KUANTUM FORMÜLLERİ · '+(oto?'🏆 Otomatik':an.ad))+bolum('S','↕️ SPİN ±1 · SON ÇEKİLİŞ')+bolum('Y','➗ 2/ + 1','yr');
   const tok=++_kqToken;
+  const put=(id,i,f)=>{const e=document.getElementById('kq'+id+i);if(!e)return;try{e.innerHTML=f();}catch(er){e.innerHTML=`<div style="color:#cc2222;font-size:.7rem">Hata: ${er.message}</div>`;}};
   sut.forEach((c,i)=>setTimeout(()=>{
     if(tok!==_kqToken)return;
-    const put=(id,f)=>{const e=document.getElementById('kq'+id+i);if(!e)return;try{e.innerHTML=f();}catch(er){e.innerHTML=`<div style="color:#cc2222;font-size:.7rem">Hata: ${er.message}</div>`;}};
-    put('S',()=>_kqSpinHtml(gid,g,c,adet));
-    put('Y',()=>_hsYarimHtml(gid,g,c));
-    setTimeout(()=>{if(tok!==_kqToken)return;put('A',()=>_kqKolonHtml(gid,g,c,adet));},20);
+    put('S',i,()=>_kqSpinHtml(gid,g,c,adet));
+    put('Y',i,()=>_hsYarimHtml(gid,g,c));
+    if(!oto)setTimeout(()=>{if(tok!==_kqToken)return;put('A',i,()=>_kqKolonHtml(gid,g,c,adet));},20);
   },30+i*60));
+  // 🏆 tarama: gereken hedefler (her sütunun penceresi), sırayla zaman dilimli
+  const gerek=[];const gor=new Set();
+  sut.forEach(c=>{for(let t=c.s;t<c.s+N;t++){if(draws.length-t-1<60)continue;if(!gor.has(t)){gor.add(t);gerek.push(t);}}});
+  let k=0;const dur=()=>{const e=document.getElementById('kqDurum');if(e)e.textContent=k<gerek.length?`⏳ ${k}/${gerek.length}`:'';};
+  const adim=()=>{
+    if(tok!==_kqToken)return;
+    const t0=Date.now();
+    while(k<gerek.length&&Date.now()-t0<60){try{_kqHedefStat(gid,gerek[k]);}catch(er){console.warn('kq hedef',er);}k++;}
+    dur();
+    if(k<gerek.length){setTimeout(adim,10);return;}
+    sut.forEach((c,i)=>{
+      let rank=[];try{rank=_kqSirala(gid,c.s,N);}catch(er){console.warn('kq sırala',er);}
+      c.rank=rank;
+      put('T',i,()=>_kqTaraHtml(gid,g,c,rank,N,adet));
+      if(oto)put('A',i,()=>_kqKolonHtml(gid,g,c,adet,rank));
+    });
+  };
+  setTimeout(adim,120);
 }
 function _kqInit(){
-  const a=document.getElementById('kqAlgo');if(a&&!a.options.length)a.innerHTML=_KQ_AN.map(x=>`<option value="${x.id}" title="${x.ac}">${x.ad}</option>`).join('');
+  const a=document.getElementById('kqAlgo');if(a&&!a.options.length)a.innerHTML=[_KQ_OTO].concat(_KQ_AN).map(x=>`<option value="${x.id}" title="${x.ac}">${x.ad}</option>`).join('');
   _kqGame=(state&&state.selectedGame)||GAMES[0].id;_kqSecenek(false);_kqRender();
 }
 
