@@ -81,8 +81,14 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .app{position:relative;z-index:1;max-width:1920px;margin:0 auto;padding:20px 24px 40px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
 .col-bt-right{display:flex;flex-direction:column;gap:16px;min-width:0;grid-column:2;grid-row:1}
 .bt-full-row{}
-#btResultSection,#btResultSection2{align-self:stretch}
-#btResultSection .card,#btResultSection2 .card{height:100%;box-sizing:border-box}
+#btT2ResultSection{align-self:stretch}
+/* Ana Sayfa standart sütunlu düzen: 🔮 Yeni Tahmin + seçilen geçmiş test sütunları yan yana (kullanıcı 2026-12-05) */
+#page-backtest,#page-generator{grid-column:1/-1;grid-row:auto}
+#homeCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start;min-width:0}
+.home-col{min-width:0;display:flex;flex-direction:column;gap:12px}
+.home-col>.card,.home-col>div>.card{margin-bottom:0}
+.home-col-h{font-size:.72rem;font-weight:800;letter-spacing:.06em;color:var(--muted);padding:2px 4px}
+#homeYeniBas{color:var(--accent)}
 .col-left,.col-right{min-width:0;grid-column:1;grid-row:1}
 /* Anasayfa bölümleri tek kapta — app grid'inin aynısı, böylece görünüm değişmez. */
 #homeWrap{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start;min-width:0}
@@ -521,6 +527,10 @@ input.counter-val{background:rgba(0,0,0,.04)}
 <!-- ═══════════ PAGE: GENERATOR ═══════════ -->
 <div class="col-left" id="page-generator">
 
+<div id="homeCols">
+<div class="home-col" id="homeColYeni">
+  <div class="home-col-h" id="homeYeniBas">🔮 Yeni Tahmin</div>
+
   <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);margin-bottom:8px">
     <input type="checkbox" id="excludeLastChk" onchange="toggleExcludeLast(this.checked)" style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer">
     <label for="excludeLastChk" style="font-size:.78rem;color:var(--text);cursor:pointer;user-select:none">Son oyunu hariç bırak</label>
@@ -579,6 +589,26 @@ input.counter-val{background:rgba(0,0,0,.04)}
     <div id="ticketContainer"></div>
   </div>
 
+</div><!-- /homeColYeni -->
+<div class="home-col" id="homeColG1" style="display:none">
+  <div class="home-col-h" id="btColBas">📊 Geçmiş Test</div>
+  <div id="btResultSection" style="display:none"><div class="card"><div id="btResultContent"></div></div></div>
+</div>
+<div class="home-col" id="homeColG2" style="display:none">
+  <div class="home-col-h" id="btColBas2">📊 Geçmiş Test</div>
+  <div id="btResultSection2" style="display:none"><div class="card"><div id="btResultContent2"></div></div></div>
+</div>
+<div class="home-col" id="homeColG3" style="display:none">
+  <div class="home-col-h" id="btColBas3">📊 Geçmiş Test</div>
+  <div id="btResultSection3" style="display:none"><div class="card"><div id="btResultContent3"></div></div></div>
+</div>
+</div><!-- /homeCols -->
+
+  <div class="card" id="btHistoryCard" style="display:none">
+    <div class="card-title">📋 Test Geçmişi</div>
+    <div id="btHistory"></div>
+  </div>
+
   <div class="card" style="margin-top:12px">
     <div class="card-title">🔤 Alfabe Referans Tablosu</div>
     
@@ -609,14 +639,25 @@ input.counter-val{background:rgba(0,0,0,.04)}
   <!-- ── BT1 config (left col) ── -->
   <div class="card">
     <div class="card-title">🔬 Geçmiş Test</div>
-    <div class="game-grid" id="btGameGrid" style="margin-bottom:10px"></div>
     <div class="bt-config" style="grid-template-columns:1fr">
       <div class="form-group">
-        <label>Test Tarihi</label>
-        <div style="display:flex;gap:5px;align-items:center">
-          <select id="btDate" onchange="updateAlgoScores()" style="flex:1;min-width:0"><option value="">— Önce veri yükleyin —</option></select>
-          <button onclick="stepBtDate(-1)" title="Önceki tarih" style="flex-shrink:0;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.85rem;line-height:1">▲</button>
-          <button onclick="stepBtDate(1)"  title="Sonraki tarih"  style="flex-shrink:0;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.85rem;line-height:1">▼</button>
+        <label>📊 Geçmiş Test tarihleri (en çok 3; seçilen her tarih kendi sütununu açar)</label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px">
+        <div style="display:flex;gap:5px;align-items:center;min-width:0">
+          <select id="btDate" onchange="_btTarihDegisti('')" title="1. geçmiş test" style="flex:1;min-width:0"><option value="">— 1. geçmiş test seç —</option></select>
+          <button onclick="stepBtDate(-1,'')" title="Önceki tarih" style="flex-shrink:0;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.85rem;line-height:1">▲</button>
+          <button onclick="stepBtDate(1,'')"  title="Sonraki tarih"  style="flex-shrink:0;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.85rem;line-height:1">▼</button>
+        </div>
+        <div style="display:flex;gap:5px;align-items:center;min-width:0">
+          <select id="btDate2" onchange="_btTarihDegisti('2')" title="2. geçmiş test" style="flex:1;min-width:0"><option value="">— 2. geçmiş test seç —</option></select>
+          <button onclick="stepBtDate(-1,'2')" title="Önceki tarih" style="flex-shrink:0;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.85rem;line-height:1">▲</button>
+          <button onclick="stepBtDate(1,'2')"  title="Sonraki tarih"  style="flex-shrink:0;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.85rem;line-height:1">▼</button>
+        </div>
+        <div style="display:flex;gap:5px;align-items:center;min-width:0">
+          <select id="btDate3" onchange="_btTarihDegisti('3')" title="3. geçmiş test" style="flex:1;min-width:0"><option value="">— 3. geçmiş test seç —</option></select>
+          <button onclick="stepBtDate(-1,'3')" title="Önceki tarih" style="flex-shrink:0;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.85rem;line-height:1">▲</button>
+          <button onclick="stepBtDate(1,'3')"  title="Sonraki tarih"  style="flex-shrink:0;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.85rem;line-height:1">▼</button>
+        </div>
         </div>
       </div>
       <div class="form-group">
@@ -689,7 +730,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
       <div class="form-group">
         <label>Test Tarihi</label>
         <div style="display:flex;gap:5px;align-items:center">
-          <select id="btDate2" onchange="updateAlgoScores2()" style="flex:1;min-width:0"><option value="">— Önce veri yükleyin —</option></select>
+          <select id="btT2Date" onchange="updateAlgoScores2()" style="flex:1;min-width:0"><option value="">— Önce veri yükleyin —</option></select>
           <button onclick="stepBtDate2(-1)" title="Önceki tarih" style="flex-shrink:0;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.85rem;line-height:1">▲</button>
           <button onclick="stepBtDate2(1)"  title="Sonraki tarih"  style="flex-shrink:0;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.85rem;line-height:1">▼</button>
         </div>
@@ -746,23 +787,11 @@ input.counter-val{background:rgba(0,0,0,.04)}
   </div>
 
   <!-- ── Results row: BT1 (left) + BT2 (right), equal height ── -->
-  <div id="btResultSection" style="display:none">
-    <div class="card">
-      <div class="card-title">Test Sonucu</div>
-      <div id="btResultContent"></div>
-    </div>
-  </div>
-
-  <div id="btResultSection2" style="display:none;visibility:hidden;height:0;overflow:hidden">
+  <div id="btT2ResultSection" style="display:none;visibility:hidden;height:0;overflow:hidden">
     <div class="card">
       <div class="card-title">Test 2 Sonucu</div>
-      <div id="btResultContent2"></div>
+      <div id="btT2ResultContent"></div>
     </div>
-  </div>
-
-  <div class="card" id="btHistoryCard" style="display:none">
-    <div class="card-title">📋 Test Geçmişi</div>
-    <div id="btHistory"></div>
   </div>
 
 </div><!-- /page-backtest -->
@@ -9832,15 +9861,16 @@ function renderSavedTickets(){
 }
 
 // ── Stats ─────────────────────────────────────────────────────
-function stepBtDate(dir){
-  const sel=document.getElementById('btDate');
-  const opts=[...sel.options].map(o=>o.value).filter(v=>v);
+function stepBtDate(dir,k){
+  k=k||'';
+  const sel=document.getElementById('btDate'+k);
+  const opts=[...sel.options].map(o=>o.value).filter(v=>v).reverse();   // eski → yeni (▲ önceki=eski, ▼ sonraki=yeni)
   const idx=opts.indexOf(sel.value);
-  const next=idx+dir;
-  if(next>=0&&next<opts.length){sel.value=opts[next];updateAlgoScores();}
+  const next=idx<0?opts.length-1:idx+dir;
+  if(next>=0&&next<opts.length){sel.value=opts[next];_btTarihDegisti(k);}
 }
 function stepBtDate2(dir){
-  const sel=document.getElementById('btDate2');
+  const sel=document.getElementById('btT2Date');
   const opts=[...sel.options].map(o=>o.value).filter(v=>v);
   const idx=opts.indexOf(sel.value);
   const next=idx+dir;
@@ -10274,10 +10304,36 @@ function updateBtDateOptions(){
   const sel=document.getElementById('btDate');
   if(!sel)return;
   const newest=state.datedDraws.slice(0,Math.max(0,state.datedDraws.length-2));
-  if(!newest.length){sel.innerHTML='<option value="">— Yeterli veri yok —</option>';return;}
-  const asc=[...newest].reverse();
-  sel.innerHTML=asc.map(d=>`<option value="${d.date}">${d.date}</option>`).join('');
-  sel.value=newest[0].date;
+  const h=newest.length?'<option value="">— geçmiş test seç —</option>'+newest.map(d=>`<option value="${d.date}">${d.date}</option>`).join(''):'<option value="">— Yeterli veri yok —</option>';
+  ['','2','3'].forEach((k,i)=>{                   // 3 geçmiş test: boş başlar, yalnız kullanıcının seçtiği korunur
+    const e=document.getElementById('btDate'+k);if(!e)return;
+    const prev=e.value;e.innerHTML=h.replace('geçmiş test seç',(i+1)+'. geçmiş test seç');
+    if(prev&&newest.some(d=>d.date===prev))e.value=prev;
+  });
+  try{_btColGoster();_homeBaslik();}catch(x){}
+}
+// Yeni Tahmin sütun başlığı: sıradaki çekilişin tarihi
+function _homeBaslik(){
+  const e=document.getElementById('homeYeniBas');if(!e)return;
+  let t='';try{t=_predNextDrawDate(state.selectedGame)||'';}catch(x){}
+  e.textContent='🔮 Yeni Tahmin'+(t?' · '+t:'');
+}
+// seçili her geçmiş test tarihi KENDİ sütununu açar; seçilmeyen sütun hiç yer kaplamaz
+function _btColGoster(){
+  ['','2','3'].forEach((k,i)=>{
+    const sel=document.getElementById('btDate'+k),col=document.getElementById('homeColG'+(i+1));
+    if(!sel||!col)return;
+    const on=!!sel.value;
+    col.style.display=on?'':'none';
+    const bas=document.getElementById('btColBas'+k);if(bas)bas.textContent='📊 Geçmiş Test'+(on?' · '+sel.value:'');
+    if(!on){const rs=document.getElementById('btResultSection'+k),rc=document.getElementById('btResultContent'+k);if(rs)rs.style.display='none';if(rc)rc.innerHTML='';}
+  });
+}
+function _btTarihDegisti(k){
+  _btColGoster();
+  try{updateAlgoScores();}catch(e){}
+  const sel=document.getElementById('btDate'+k);
+  if(sel&&sel.value)_runBtCol(k);
 }
 
 const ALGO_SHORT={proensemble:'🧬 ProEnsemble',random:'Rastgele',hot:'🔥 Sıcak',cold:'❄️ Soğuk',balanced:'⚖️ Dengeli',delta:'△ Delta',wheeling:'🔄 Wheeling',entropy:'⭐ Entropi',momentum:'⭐ Momentum',correlation:'⭐ Korelasyon',cycle:'⭐ Döngü',hotzone:'⭐ Bölge',regression:'⭐ Regresyon',oddeven:'⭐ Tek-Çift',neighbor:'⭐ Komşu',streak:'🚀 Form',spread:'📐 Yayılım',sumtarget:'🎯 Toplam',ensemble:'👑 Hibrit',sislcg:'🎲 Sisal-LCG *',star:'🌟 Star',starv2:'🌟 StarV2',dateshift:'📅 TarihOfset',poswave:'〰 KonumDalga',excelblend:'🔮 ExcelKarma',fb10:'🔟 FB10Grup',smart:'🧠 Smart *',gulsis:'🎯 Gülsis *',birlesikai:'🧠 Birleşik AI',axfused:'🔮 Füzyon',axhybrid:'🧬 Harman',axrecency:'📈 Yakın',axsharp:'⚡ Keskin',axoverdue:'⏳ Sırası',axmarkov:'🔗 Zincir',axpair:'🕸️ Eş-Görünüm',axneighbor:'🎯 Komşu',axpos:'📐 Konum',axdigit:'🔢 SonHane'};
@@ -10327,7 +10383,7 @@ function _algoScoresChunked(panel,algoList,game,freq,prior,aSet,aBSet,G,total,ca
 }
 function updateAlgoScores(){
   const gameId=state.selectedGame;
-  const testDate=document.getElementById('btDate').value;
+  const testDate=['btDate','btDate2','btDate3'].map(i=>(document.getElementById(i)||{}).value).find(v=>v)||'';
   const win=document.getElementById('btWindow').value;
   const panel=document.getElementById('algoScorePanel');
   if(!panel)return;
@@ -10356,7 +10412,7 @@ function updateAlgoScores(){
 }
 
 function updateBtDateOptions2(){
-  const sel=document.getElementById('btDate2');
+  const sel=document.getElementById('btT2Date');
   if(!sel)return;
   const newest2=state.datedDraws.slice(0,Math.max(0,state.datedDraws.length-2));
   if(!newest2.length){sel.innerHTML='<option value="">— Yeterli veri yok —</option>';return;}
@@ -10367,7 +10423,7 @@ function updateBtDateOptions2(){
 
 function updateAlgoScores2(){
   const gameId=state.selectedGame;
-  const testDate=document.getElementById('btDate2').value;
+  const testDate=document.getElementById('btT2Date').value;
   const win=document.getElementById('btWindow2').value;
   const panel=document.getElementById('algoScorePanel2');
   if(!panel)return;
@@ -10396,7 +10452,7 @@ function updateAlgoScores2(){
 
 function runBacktest2(){
   const gameId=state.selectedGame;
-  const testDate=document.getElementById('btDate2').value;
+  const testDate=document.getElementById('btT2Date').value;
   const algoId=state.btAlgo2||document.getElementById('btAlgo2').value;
   const win=document.getElementById('btWindow2').value;
   if(!testDate){showToast('⚠️ Lütfen bir test tarihi seçin');return;}
@@ -10427,7 +10483,7 @@ function runBacktest2(){
     const minM2=game.id==='onnumara'?7:3;
     if(!filterOn2||!actual||(mMain+mBonus)>=minM2) results.push({pred,mMain,mBonus,nearTotal,tryNum:t+1});
   }
-  const rs=document.getElementById('btResultSection2'),rc=document.getElementById('btResultContent2');
+  const rs=document.getElementById('btT2ResultSection'),rc=document.getElementById('btT2ResultContent');
   rs.style.display='block';
   if(filterOn2&&!results.length){
     const minM2=game.id==='onnumara'?7:3;
@@ -10563,8 +10619,15 @@ function prizeTier(game,mMain,mBonus){
 }
 
 async function runBacktest(){
+  const doluk=['','2','3'].filter(k=>(document.getElementById('btDate'+k)||{}).value);
+  if(!doluk.length){showToast('⚠️ Lütfen en az bir geçmiş test tarihi seçin');return;}
+  for(const k of doluk)await _runBtCol(k);
+  state.btRunCount++;updateRunCounters();
+}
+async function _runBtCol(k){
+  k=k||'';
   const gameId=state.selectedGame;
-  const testDate=document.getElementById('btDate').value;
+  const testDate=document.getElementById('btDate'+k).value;
   const algoId=state.selectedAlgo;
   const win=document.getElementById('btWindow').value;
   if(!testDate){showToast('⚠️ Lütfen bir test tarihi seçin');return;}
@@ -10582,7 +10645,8 @@ async function runBacktest(){
   const isPe=algoId==='proensemble';
   const maxTries=filterOn?(isPe?30:1000):n;
   const BTBATCH=filterOn?(isPe?5:300):n;
-  const rs=document.getElementById('btResultSection'),rc=document.getElementById('btResultContent');
+  const rs=document.getElementById('btResultSection'+k),rc=document.getElementById('btResultContent'+k);
+  _btColGoster();
   rs.style.display='block';
   rc.innerHTML=`<div style="padding:16px;text-align:center;color:var(--muted);font-size:.82rem">⏳ Taranıyor...</div>`;
   await new Promise(r=>setTimeout(r,0));
@@ -10615,7 +10679,6 @@ async function runBacktest(){
     const total=best.pred.main.length+best.pred.bonus.length;
     state.btHistory.unshift({game,pred:best.pred,actual,mMain:best.mMain,mBonus:best.mBonus,nearTotal:best.nearTotal,testDate,algoId,prior:prior.length,score:actual?`${best.mMain+best.mBonus}/${total}${best.nearTotal>0?` +${best.nearTotal}≈`:''}`:'—'});
   }
-  state.btRunCount++;updateRunCounters();
   renderBtHistory();
 }
 
