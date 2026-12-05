@@ -21458,14 +21458,27 @@ function _astroRealRunBacktest(){
 }
 // ═══════════ KRONOLOJİ — tüm çekilişler tek tarih sırasıyla ═══════════
 // 🧪 Deneme Excel sütunu: o çekilişten ÖNCEKİ verilerle formüllerin ürettiği sayılar (ileriye bakmaz).
-function _kronDxStr(gid,prior,tarih,target){
-  try{
-    if(!_DX_SABLON[gid]||prior.length<12)return '-';
-    const D=_dxHesapla(gid,prior,tarih);
-    const l=[...D.E.keys()].sort((a,b)=>a-b);
-    if(!l.length)return '-';
-    return l.map(n=>_kronNumSpan(n,target)).join(', ');
-  }catch(e){return '-';}
+// 🔎 İLK HANE FİLTRESİ SÜTUNU (kullanıcı 2026-12-05): satırdaki çekilişten ÖNCEKİ çekilişin (kaynak P) ilk N sayısı filtre olur
+// (Sayısal 3, On Numara 4, Süper/Şans 3; 3+'lü filtre <3 çekilişte eşleşirse 2'liye düşer — tüm oyunlar). Filtre 'tüm hanelerde ara' (sıra fark etmez)
+// kipinde P'den ESKİ tüm çekilişlere uygulanır; eşleşen her çekilişin SONRASINDA gelen (Bağlam, en az 1; yalnız P'ye kadar bilinenler → ileriye bakmaz)
+// çekilişlerdeki sayılar BENZERSİZ ve sıralı yazılır ('🔜 Sonrasında çıkan sayılar — benzersiz'). Satırın gerçek sonucu belliyse sayılar ✓ yeşil / ~ turuncu boyanır.
+const _KRON_ILK={sayisal:3,onnumara:4,super:3,sans:3},_KRON_ILK_AZ=3;
+function _kronIlkHane(gid,pIdx){
+  const arr=_kbGetDraws(gid)||[],P=arr[pIdx];if(!P)return null;
+  const ctx=Math.max(1,_kronCtx),k0=_KRON_ILK[gid]||3;
+  const bul=kk=>{const f=(P.nums||[]).slice(0,kk),es=[];
+    for(let m=pIdx+1;m<arr.length;m++){const ns=arr[m].nums||[];if(f.every(v=>ns.indexOf(v)>=0))es.push(m);}
+    return {f,es};};
+  let kk=k0,r=bul(kk);
+  if(r.es.length<_KRON_ILK_AZ&&kk>2){kk=2;r=bul(kk);}   // 'sayı çok az çıkmışsa ikili' — Sayısal'da 3'lü neredeyse hep 0 eşleşme verdiği için tüm oyunlara uygulanır
+  const set=new Set();
+  r.es.forEach(m=>{for(let j=1;j<=ctx;j++){const i=m-j;if(i>=pIdx&&arr[i])(arr[i].nums||[]).forEach(n=>set.add(n));}});
+  return {f:r.f,say:r.es.length,kk,nums:[...set].sort((a,b)=>a-b)};
+}
+function _kronIlkHaneHtml(gid,pIdx,target){
+  const r=_kronIlkHane(gid,pIdx);if(!r)return '-';
+  const bas=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:2px">🔎 ${r.f.join(' · ')} → ${r.say} eşleşme${r.kk<(_KRON_ILK[gid]||3)?' (2\'li)':''}</div>`;
+  return bas+(r.nums.length?r.nums.map(n=>_kronNumSpan(n,target||[])).join(', '):'<span style="color:var(--muted)">— sonrasında çıkan yok</span>');
 }
 const _KRON_GAME_PRIORITY={'super':0,'sayisal':1,'sans':2,'onnumara':3};
 let _kronGameFilter=null,_kronSyncGid=null;
@@ -21522,9 +21535,7 @@ function _kronPredictionRows(){
   games.forEach(g=>{
     const draws=_kbGetDraws(g.id);
     if(!draws.length)return;
-    const game=getGame(g.id);
-    const ga=_soGapAnalysisCompute(draws[0],game);
-    rows.push({date:_predNextDrawDate(g.id),gameId:g.id,gameName:g.name,gameEmoji:g.emoji,ga,basedOn:draws[0].date});
+    rows.push({date:_predNextDrawDate(g.id),gameId:g.id,gameName:g.name,gameEmoji:g.emoji,basedOn:draws[0].date});
   });
   rows.sort((a,b)=>(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99'));
   return rows;
@@ -21663,42 +21674,26 @@ function _kronRenderInner(){
     +`<th style="${kronCell};text-align:left;color:var(--muted)">Tarih</th>`
     +`<th style="${kronCell};text-align:left;color:var(--muted)">Oyun</th>`
     +`<th style="${kronCell};text-align:left;color:var(--muted)">Sonuç</th>`
-    +`<th style="${kronCell};text-align:left;color:var(--green)">➕ Toplama</th>`
-    +`<th style="${kronCell};text-align:left;color:var(--accent2)">➖ Çıkarma</th>`
-    +`<th style="${kronCell};text-align:left;color:var(--accent)">📊 Fark Analizi</th>`
-    +`<th style="${kronCell};text-align:left;color:#7c3aed">🧪 Deneme Excel</th>`
+    +`<th style="${kronCell};text-align:left;color:#7c3aed">🔎 İlk hane filtresi → 🔜 sonrasında çıkanlar</th>`
     +`</tr></thead><tbody>`;
   const predRows=_kronPredictionRows();
   if(predRows.length){
-    html+=`<tr><td colspan="8" style="${kronCell};background:rgba(129,140,248,.1);font-weight:700;color:var(--accent)">🔮 Yeni Tahmin — Sıradaki Çekiliş (henüz oynanmadı)</td></tr>`;
+    html+=`<tr><td colspan="5" style="${kronCell};background:rgba(129,140,248,.1);font-weight:700;color:var(--accent)">🔮 Yeni Tahmin — Sıradaki Çekiliş (henüz oynanmadı)</td></tr>`;
     predRows.forEach(r=>{
-      const ga=r.ga;
-      const topStr=ga&&ga.topRows.flat().length?[...new Set(ga.topRows.flat())].sort((a,b)=>a-b).map(n=>_kronNumSpan(n,[])).join(', '):'-';
-      const cikStr=ga&&ga.cikRows.flat().length?[...new Set(ga.cikRows.flat())].sort((a,b)=>a-b).map(n=>_kronNumSpan(n,[])).join(', '):'-';
-      const farkStr=ga&&ga.gaps.length?ga.gaps.map(n=>_kronNumSpan(n,[])).join(', '):'-';
       html+=`<tr style="background:rgba(129,140,248,.04)"><td style="${kronCell}"></td>`;
       html+=`<td style="${kronCell};white-space:nowrap;color:var(--accent);font-weight:700">${r.date||'Sıradaki'}</td>`;
       html+=`<td style="${kronCell};white-space:nowrap;font-weight:700;color:var(--text)">${r.gameEmoji} ${r.gameName}</td>`;
       html+=`<td style="${kronCell};white-space:nowrap;color:var(--muted);font-style:italic">— henüz çekilmedi</td>`;
-      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${topStr}</td>`;
-      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${cikStr}</td>`;
-      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${farkStr}</td>`;
-      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${_kronDxStr(r.gameId,_kbGetDraws(r.gameId)||[],r.date||_dxSonraki(r.gameId),[])}</td>`;
+      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${_kronIlkHaneHtml(r.gameId,0,[])}</td>`;
       html+=`</tr>`;
     });
   }
   visibleKeys.forEach((wk,idx)=>{
-    if(idx>0)html+=`<tr><td colspan="8" style="height:12px;border:1px solid var(--border)"></td></tr>`;
+    if(idx>0)html+=`<tr><td colspan="5" style="height:12px;border:1px solid var(--border)"></td></tr>`;
     weekMap.get(wk).forEach(d=>{
       const numsStr=d.nums.map((n,hi)=>{const vur=kronVurgu&&(kronVurgu.sirasiz?kronVurgu.set.has(n):kronVurgu.poz[hi]===n);return vur?`<span style="background:rgba(108,99,255,.30);outline:2px solid var(--accent);border-radius:4px;padding:0 3px;font-weight:800">${n}</span>`:n;}).join(', ');
       const bonusStr=d.bonus&&d.bonus.length?` <span style="color:var(--muted)">|</span> ${d.bonus.join(', ')}`:'';
-      const game=getGame(d.gameId);
-      const srcDraw=game?_kronPrevDraw(d):null;
-      const ga=srcDraw?_soGapAnalysisCompute(srcDraw,game):null;
       const target=[...d.nums,...(d.bonus||[])];
-      const topStr=ga&&ga.topRows.flat().length?[...new Set(ga.topRows.flat())].sort((a,b)=>a-b).map(n=>_kronNumSpan(n,target)).join(', '):'-';
-      const cikStr=ga&&ga.cikRows.flat().length?[...new Set(ga.cikRows.flat())].sort((a,b)=>a-b).map(n=>_kronNumSpan(n,target)).join(', '):'-';
-      const farkStr=ga&&ga.gaps.length?ga.gaps.map(n=>_kronNumSpan(n,target)).join(', '):'-';
       const isr=!!(_kazananMarks[d.gameId]||{})[d.date];
       const anaS=anaSet.size&&anaSet.has(d.gameId+'|'+d.date)&&_kronCtx>0;
       html+=`<tr${isr?' style="background:rgba(0,150,58,.09)"':''}${anaS?' data-kron-ana="1"':''}>`;
@@ -21706,11 +21701,8 @@ function _kronRenderInner(){
       html+=`<td style="${kronCell};white-space:nowrap;color:var(--muted)">${d.date}</td>`;
       html+=`<td style="${kronCell};white-space:nowrap;font-weight:700;color:var(--text)">${d.gameEmoji} ${d.gameName}</td>`;
       html+=`<td style="${kronCell};white-space:normal;min-width:150px;font-family:monospace;color:var(--text)">${numsStr}${bonusStr} <button onclick="_sonucKopya(this,'${d.nums.join(' ')}${d.bonus&&d.bonus.length?' | '+d.bonus.join(' '):''}')" title="Sayıları kopyala" style="font-size:.62rem;padding:1px 5px;border-radius:5px;border:1px solid var(--border);background:var(--surface2);cursor:pointer">📋</button></td>`;
-      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${topStr}</td>`;
-      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${cikStr}</td>`;
-      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${farkStr}</td>`;
-      const dxP=_kronPrevDrawIdx[d.gameId];
-      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${dxP&&dxP.idx[d.date]!=null?_kronDxStr(d.gameId,dxP.arr.slice(dxP.idx[d.date]+1),d.date,target):'-'}</td>`;
+      _kronPrevDraw(d);const ipx=_kronPrevDrawIdx[d.gameId],pi=ipx&&ipx.idx[d.date]!=null?ipx.idx[d.date]+1:-1;
+      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${pi>0&&pi<ipx.arr.length?_kronIlkHaneHtml(d.gameId,pi,target):'-'}</td>`;
       html+=`</tr>`;
     });
   });
