@@ -84,6 +84,9 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 #btT2ResultSection{align-self:stretch}
 /* Ana Sayfa standart sütunlu düzen: 🔮 Yeni Tahmin + seçilen geçmiş test sütunları yan yana (kullanıcı 2026-12-05) */
 #page-backtest,#page-generator{grid-column:1/-1;grid-row:auto}
+#homeAyar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start;min-width:0;margin-bottom:14px}
+#homeAyar>.card{margin-bottom:0;min-width:0}
+#homeAyar .algo-grid,#homeAyar #algoGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
 #homeCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start;min-width:0}
 .home-col{min-width:0;display:flex;flex-direction:column;gap:12px}
 .home-col>.card,.home-col>div>.card{margin-bottom:0}
@@ -527,116 +530,8 @@ input.counter-val{background:rgba(0,0,0,.04)}
 <!-- ═══════════ PAGE: GENERATOR ═══════════ -->
 <div class="col-left" id="page-generator">
 
-<div id="homeCols">
-<div class="home-col" id="homeColYeni">
-  <div class="home-col-h" id="homeYeniBas">🔮 Yeni Tahmin</div>
-
-  <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);margin-bottom:8px">
-    <input type="checkbox" id="excludeLastChk" onchange="toggleExcludeLast(this.checked)" style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer">
-    <label for="excludeLastChk" style="font-size:.78rem;color:var(--text);cursor:pointer;user-select:none">Son oyunu hariç bırak</label>
-  </div>
-
-  <div class="card">
-    <div class="card-title">Oyun Seçin</div>
-    <div class="game-grid" id="gameGrid"></div>
-  </div>
-
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-      <div class="card-title" style="margin:0">Tahmin Algoritması</div>
-      <div style="display:flex;align-items:center;gap:6px">
-        <span style="font-size:.7rem;color:var(--muted)">Analiz penceresi:</span>
-        <select id="analysisWindowSel" onchange="changeAnalysisWindow(this.value)" style="font-size:.72rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 7px">
-          <option value="20">Son 20</option>
-          <option value="50">Son 50</option>
-          <option value="100">Son 100</option>
-          <option value="999" selected>Tümü</option>
-        </select>
-      </div>
-    </div>
-    <div id="algoGrid"></div>
-  </div>
-
-  <textarea id="pastDrawsInput" style="display:none"></textarea>
-  <div id="parseStatus" style="display:none"></div>
-
-  <div class="card">
-    <div class="card-title">Bilet Üret</div>
-    <div class="counter-row">
-      <span class="counter-label">Bilet sayısı:</span>
-      <div class="counter-ctrl">
-        <button onclick="adjustCount(-1)">−</button>
-        <input type="number" class="counter-val" id="countVal" value="10" min="1" max="10000"
-          oninput="state.ticketCount=Math.max(1,Math.min(10000,parseInt(this.value)||1));this.value=state.ticketCount"
-          onkeydown="if(event.key==='Enter')_homeUretHepsi()">
-        <button onclick="adjustCount(1)">+</button>
-      </div>
-      <span style="font-size:.6rem;color:var(--muted);margin-left:8px">3+ net için önerilen: 8–20</span>
-    </div>
-    <div class="filter-toggle" style="margin:2px 0 10px">
-      <input type="checkbox" id="coverageChk" checked onchange="state.coverageMode=this.checked">
-      <label for="coverageChk" title="Biletler birbirini tamamlar; net sayıları bir arada yakalamak için farklı yüksek-olasılıklı sayılara yayılır (geri-testle doğrulandı: birleşik kapsama Sayısal +%17, On Numara +%16)">🎯 Kapsama modu — biletler net sayıları <strong>bir arada</strong> yakalasın (önerilen)</label>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <button class="generate-btn" id="generateBtn" onclick="_homeUretHepsi()" style="flex:1;min-width:180px">🎰 Şanslı Sayıları Üret</button>
-      <span id="genRunCounter" style="display:none;font-size:.72rem;color:var(--muted);white-space:nowrap;flex-shrink:0"></span>
-    </div>
-  </div>
-
-  <div class="card" id="ticketCard" style="display:none">
-    <div class="card-title" id="ticketCardTitle">Şanslı Sayılarınız</div>
-    <div id="ticketContainer"></div>
-  </div>
-
-</div><!-- /homeColYeni -->
-<div class="home-col" id="homeColG1" style="display:none">
-  <div class="home-col-h" id="btColBas">📊 Geçmiş Test</div>
-  <div id="btResultSection" style="display:none"><div class="card"><div id="btResultContent"></div></div></div>
-</div>
-<div class="home-col" id="homeColG2" style="display:none">
-  <div class="home-col-h" id="btColBas2">📊 Geçmiş Test</div>
-  <div id="btResultSection2" style="display:none"><div class="card"><div id="btResultContent2"></div></div></div>
-</div>
-<div class="home-col" id="homeColG3" style="display:none">
-  <div class="home-col-h" id="btColBas3">📊 Geçmiş Test</div>
-  <div id="btResultSection3" style="display:none"><div class="card"><div id="btResultContent3"></div></div></div>
-</div>
-</div><!-- /homeCols -->
-
-  <div class="card" id="btHistoryCard" style="display:none">
-    <div class="card-title">📋 Test Geçmişi</div>
-    <div id="btHistory"></div>
-  </div>
-
-  <div class="card" style="margin-top:12px">
-    <div class="card-title">🔤 Alfabe Referans Tablosu</div>
-    
-    <div id="alphaRefOut"></div>
-  </div>
-
-</div><!-- /page-generator -->
-
-<!-- ═══════════ PAGE: BACKTEST ═══════════ -->
-<div class="col-bt-right" id="page-backtest">
-
-  <!-- ── Tarihli Çekiliş Verisi (top of right column) ── -->
-  <div class="card">
-    <div class="card-title">Tarihli Çekiliş Verisi</div>
-    <div style="font-size:.76rem;color:var(--muted);margin-bottom:10px">
-      Format: <code style="color:var(--accent)">YYYY-AA-GG n1 n2 n3 ...</code> &nbsp;|&nbsp;
-      Joker için: <code style="color:var(--accent)">2024-01-15 6 23 41 55 72 89 | 34</code>
-    </div>
-    <textarea class="dated-draws-input" id="datedDrawsInput"
-      placeholder="2026-05-13 6 39 41 59 70 89 | 21&#10;2026-05-11 18 36 38 48 53 81 | 74&#10;2026-05-09 17 25 28 53 72 79 | 61"></textarea>
-    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-      <button class="parse-btn" onclick="parseDatedDraws()">📅 Verileri Yükle</button>
-      <button class="parse-btn green-btn" onclick="loadBtHistory(true)">📥 Gerçek Verileri Yükle</button>
-    </div>
-    <div class="parse-status" id="btParseStatus"></div>
-  </div>
-
-  <!-- ── BT1 config (left col) ── -->
-  <div class="card">
+<div id="homeAyar">
+<div class="card">
     <div class="card-title">🔬 Geçmiş Test</div>
     <div class="bt-config" style="grid-template-columns:1fr">
       <div class="form-group">
@@ -720,6 +615,119 @@ input.counter-val{background:rgba(0,0,0,.04)}
       <div id="covBtOut"></div>
     </div>
   </div>
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+      <div class="card-title" style="margin:0">Tahmin Algoritması</div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:.7rem;color:var(--muted)">Analiz penceresi:</span>
+        <select id="analysisWindowSel" onchange="changeAnalysisWindow(this.value)" style="font-size:.72rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 7px">
+          <option value="20">Son 20</option>
+          <option value="50">Son 50</option>
+          <option value="100">Son 100</option>
+          <option value="999" selected>Tümü</option>
+        </select>
+      </div>
+    </div>
+    <div id="algoGrid"></div>
+  </div>
+<div class="card">
+    <div class="card-title">Bilet Üret</div>
+    <div class="counter-row">
+      <span class="counter-label">Bilet sayısı:</span>
+      <div class="counter-ctrl">
+        <button onclick="adjustCount(-1)">−</button>
+        <input type="number" class="counter-val" id="countVal" value="10" min="1" max="10000"
+          oninput="state.ticketCount=Math.max(1,Math.min(10000,parseInt(this.value)||1));this.value=state.ticketCount"
+          onkeydown="if(event.key==='Enter')_homeUretHepsi()">
+        <button onclick="adjustCount(1)">+</button>
+      </div>
+      <span style="font-size:.6rem;color:var(--muted);margin-left:8px">3+ net için önerilen: 8–20</span>
+    </div>
+    <div class="filter-toggle" style="margin:2px 0 10px">
+      <input type="checkbox" id="coverageChk" checked onchange="state.coverageMode=this.checked">
+      <label for="coverageChk" title="Biletler birbirini tamamlar; net sayıları bir arada yakalamak için farklı yüksek-olasılıklı sayılara yayılır (geri-testle doğrulandı: birleşik kapsama Sayısal +%17, On Numara +%16)">🎯 Kapsama modu — biletler net sayıları <strong>bir arada</strong> yakalasın (önerilen)</label>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <button class="generate-btn" id="generateBtn" onclick="_homeUretHepsi()" style="flex:1;min-width:180px">🎰 Şanslı Sayıları Üret</button>
+      <span id="genRunCounter" style="display:none;font-size:.72rem;color:var(--muted);white-space:nowrap;flex-shrink:0"></span>
+    </div>
+  </div>
+</div><!-- /homeAyar -->
+
+<div id="homeCols">
+<div class="home-col" id="homeColYeni">
+  <div class="home-col-h" id="homeYeniBas">🔮 Yeni Tahmin</div>
+
+  <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);margin-bottom:8px">
+    <input type="checkbox" id="excludeLastChk" onchange="toggleExcludeLast(this.checked)" style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer">
+    <label for="excludeLastChk" style="font-size:.78rem;color:var(--text);cursor:pointer;user-select:none">Son oyunu hariç bırak</label>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Oyun Seçin</div>
+    <div class="game-grid" id="gameGrid"></div>
+  </div>
+
+
+
+  <textarea id="pastDrawsInput" style="display:none"></textarea>
+  <div id="parseStatus" style="display:none"></div>
+
+
+
+  <div class="card" id="ticketCard" style="display:none">
+    <div class="card-title" id="ticketCardTitle">Şanslı Sayılarınız</div>
+    <div id="ticketContainer"></div>
+  </div>
+
+</div><!-- /homeColYeni -->
+<div class="home-col" id="homeColG1" style="display:none">
+  <div class="home-col-h" id="btColBas">📊 Geçmiş Test</div>
+  <div id="btResultSection" style="display:none"><div class="card"><div id="btResultContent"></div></div></div>
+</div>
+<div class="home-col" id="homeColG2" style="display:none">
+  <div class="home-col-h" id="btColBas2">📊 Geçmiş Test</div>
+  <div id="btResultSection2" style="display:none"><div class="card"><div id="btResultContent2"></div></div></div>
+</div>
+<div class="home-col" id="homeColG3" style="display:none">
+  <div class="home-col-h" id="btColBas3">📊 Geçmiş Test</div>
+  <div id="btResultSection3" style="display:none"><div class="card"><div id="btResultContent3"></div></div></div>
+</div>
+</div><!-- /homeCols -->
+
+  <div class="card" id="btHistoryCard" style="display:none">
+    <div class="card-title">📋 Test Geçmişi</div>
+    <div id="btHistory"></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">🔤 Alfabe Referans Tablosu</div>
+    
+    <div id="alphaRefOut"></div>
+  </div>
+
+</div><!-- /page-generator -->
+
+<!-- ═══════════ PAGE: BACKTEST ═══════════ -->
+<div class="col-bt-right" id="page-backtest">
+
+  <!-- ── Tarihli Çekiliş Verisi (top of right column) ── -->
+  <div class="card">
+    <div class="card-title">Tarihli Çekiliş Verisi</div>
+    <div style="font-size:.76rem;color:var(--muted);margin-bottom:10px">
+      Format: <code style="color:var(--accent)">YYYY-AA-GG n1 n2 n3 ...</code> &nbsp;|&nbsp;
+      Joker için: <code style="color:var(--accent)">2024-01-15 6 23 41 55 72 89 | 34</code>
+    </div>
+    <textarea class="dated-draws-input" id="datedDrawsInput"
+      placeholder="2026-05-13 6 39 41 59 70 89 | 21&#10;2026-05-11 18 36 38 48 53 81 | 74&#10;2026-05-09 17 25 28 53 72 79 | 61"></textarea>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+      <button class="parse-btn" onclick="parseDatedDraws()">📅 Verileri Yükle</button>
+      <button class="parse-btn green-btn" onclick="loadBtHistory(true)">📥 Gerçek Verileri Yükle</button>
+    </div>
+    <div class="parse-status" id="btParseStatus"></div>
+  </div>
+
+  <!-- (BT1 ayar kartı Ana Sayfa #homeAyar satırına taşındı) -->
 
   <!-- ── BT2 config (hidden) ── -->
   <div class="card" style="display:none">
