@@ -31613,6 +31613,36 @@ function _hsYarimHtml(gid,g,c){
     +`<details style="margin-top:4px"><summary style="font-size:.58rem;font-weight:700;cursor:pointer;color:var(--muted)">tüm havuz · ${pool.length} sayı</summary><div data-lp="${pool.join(' ')}" style="font-family:monospace;font-size:.62rem;padding-top:3px">${pool.map(v=>{const mm=col(v);return `<span style="margin-right:7px;font-weight:${mm?800:600};color:${mm==='net'?'var(--green)':mm==='near'?'#c2410c':'var(--text)'}">${v}${mm==='net'?'✓':mm==='near'?'~':''}</span>`;}).join(' ')}</div></details></div>`;
   return h;
 }
+// ✖️ TARİH ÇARPIMI (kullanıcı 2026-12-06, el notu: '6×1=6, 6×2=12 … 6×10=60' — günün tarihini 1…10 ile çarpıyor; YALNIZCA Süper Loto):
+// çarpan = ayın günü (kaynak seçici #hsCarpan: HEDEF çekilişin günü (varsayılan; el notundaki 6 Aralık çekilişi 2 11 24 40 43 50 ↔ 6×1…10 = 6 12 … 60 → 24 ✓, 12~11, 42~43) ya da son çekilişin günü); sonuç M'yi aşarsa 1…M'e sarılır.
+function _hsCarpanKip(){try{return localStorage.getItem('_hsCarpan')==='son'?'son':'hedef';}catch(e){return 'hedef';}}
+function _hsCarpanSec(v){try{localStorage.setItem('_hsCarpan',v==='son'?'son':'hedef');}catch(e){}_hsRender();}
+function _hsGun(t){const m=/(\d{4})-(\d{2})-(\d{2})/.exec(String(t||''));return m?parseInt(m[3],10):0;}
+function _hsCarpimHtml(gid,g,c){
+  const M=g.max,yeni=!c.actual,kip=_hsCarpanKip();
+  const gun=kip==='hedef'?_hsGun(c.hedef):_hsGun(c.son&&c.son.date);
+  if(!gun)return '<div style="font-size:.62rem;color:var(--muted);padding:8px">Tarih bulunamadı.</div>';
+  const aS=c.actual?new Set(c.actual.nums||[]):null,yS=aS?_fadYakinSet(aS,M):null,K=aS?aS.size:0;
+  const col=v=>aS?(aS.has(v)?'net':yS.has(v)?'near':''):'';
+  const ys=[],chips=[];
+  for(let k=1;k<=10;k++){
+    const raw=gun*k,y=((raw-1)%M+M)%M+1;ys.push(y);
+    const mm=col(y),cl=mm==='net'?'var(--green)':mm==='near'?'#c2410c':'var(--text)';
+    const acik=`<div style="margin-top:1px">Çarpım: ${gun} (${kip==='hedef'?'hedef çekiliş günü':'son çekiliş günü'}) × ${k} = ${raw}${raw>M?` → ${M}'i aşar, 1…${M}'e sarılır = <b>${y}</b>`:` = <b>${y}</b>`}</div>`;
+    chips.push(`<span class="il-c" tabindex="0" data-kn-id="${k}" data-il="${encodeURIComponent(acik)}" style="cursor:pointer;outline-offset:2px;font-family:monospace;font-size:.62rem;white-space:nowrap;padding:1px 4px;border-radius:5px;text-align:center;${mm==='net'?'background:rgba(34,197,94,.16);':mm==='near'?'background:rgba(249,115,22,.14);':'background:var(--surface2);'}border:1px solid var(--border);color:${cl};font-weight:${mm?800:600}">${y}${mm==='net'?'✓':mm==='near'?'~':''}</span>`);
+  }
+  const uniq=[...new Set(ys)].sort((a,b)=>a-b);
+  let ozet='';
+  if(aS){const net=uniq.filter(v=>aS.has(v)).length,yk=uniq.filter(v=>!aS.has(v)&&yS.has(v)).length;ozet=`<div style="font-size:.58rem;margin:2px 0 3px"><strong style="color:var(--green)">✓ ${net} net</strong> · <strong style="color:#c2410c">~ ${yk} yakın</strong> <span style="color:var(--muted)">· ${uniq.length} sayı (${net}/${K} net)</span></div>`;}
+  const id='cr'+Math.abs(_qtHash(gid+c.hedef+kip));
+  window['_crTxt_'+id]=`Tarih çarpımı — ${g.name} (${c.hedef})\n${gun} × 1…10: ${ys.join(' ')}`;
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:.66rem;font-weight:800;color:${yeni?'var(--accent)':'var(--muted)'}">${yeni?'🔮 Yeni Tahmin':'📊 Geçmiş Test'} · ${c.hedef}</span>`
+    +(yeni?`<button class="copy-btn" onclick="_caCopy(window['_crTxt_${id}']);showToast('📋 Tarih çarpımı kopyalandı')" style="font-size:.56rem;padding:2px 9px">📋 Kopyala</button>`:'')+`</div>`;
+  h+=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:3px">çarpan <strong style="color:var(--text)">${gun}</strong> · ${kip==='hedef'?'hedef çekiliş':'son çekiliş '+c.son.date}</div>`;
+  const G=_izgaraGovde(chips,10,1,`data-kn-satir="cr" data-lp="${ys.join(' ')}"`);
+  h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 8px;background:var(--surface)">${ozet}${_izgaraBaslik(10)}${G.html}</div>`;
+  return h;
+}
 function _hsKumeBoy(g,Kd){const M=g.max,b=Kd/M>=0.2?[Kd+8,Kd+16,Kd+24]:[2*Kd,3*Kd,4*Kd];return b.map(x=>Math.max(1,Math.min(M-2,x)));}
 // Ek oylayıcılar (kullanıcı 2026-12-02, ACT Merve: 'bu mantıkları uygulamanın her yerine'): 🎫 CHT ardıl-lift havuzu ve 🔗 ilişki havuzu da küme oylamasına birer GRUP olarak katılır (her biri 1 oy, grup dengeli).
 function _actEkOylar(gid,g,c){
@@ -31818,7 +31848,10 @@ function _hsRender(){
     +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsIliskiHtml(gid,getGame(gid),c)}</div>`).join('')
     +`</div></section><section class="hs-sec"><div class="hs-sec-h">➗ 2/ + 1</div><div style="${sab}"${_knGrid('yr',gid)}>`
     +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsYarimHtml(gid,getGame(gid),c)}</div>`).join('')
-    +`</div></section><section class="hs-sec"><div class="hs-sec-h">📐 ÖZEL HESAPLAMA</div>`
+    +`</div></section>`
+    +(gid==='super'?`<section class="hs-sec"><div class="hs-sec-h">✖️ TARİH ÇARPIMI <select id="hsCarpan" onchange="_hsCarpanSec(this.value)" style="margin-left:8px;font-size:.62rem;letter-spacing:0;padding:2px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text)"><option value="hedef"${_hsCarpanKip()==='hedef'?' selected':''}>çarpan: çekiliş günü</option><option value="son"${_hsCarpanKip()==='son'?' selected':''}>çarpan: son çekiliş günü</option></select></div><div style="${sab}"${_knGrid('cr',gid)}>`
+      +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsCarpimHtml(gid,getGame(gid),c)}</div>`).join('')+`</div></section>`:'')
+    +`<section class="hs-sec"><div class="hs-sec-h">📐 ÖZEL HESAPLAMA</div>`
     +`<div id="hsGrid" style="${sab}">`+sut.map(c=>`<div style="min-width:0">${_hsBlok(gid,c)}</div>`).join('')+`</div></section>`;
   sut.forEach((c,i)=>{const e=document.getElementById('hsPa'+i);if(e)try{e.innerHTML=_patmaHtml(gid,getGame(gid),c,parseInt((document.getElementById('hsAdet')||{}).value)||10,'hspa');}catch(er){e.innerHTML='';}});
   try{_hsKumeDoldur(gid,draws,sut,tok);}catch(e){}
@@ -34157,12 +34190,12 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
      imza:()=>{const d=_soGetDraws()||[];return ['so',_soGame,d.length,(d[0]||{}).date].join('|');},
      onceki:(T)=>{const d=_soGetDraws()||[],ix=d.findIndex(x=>x.date===T);if(ix<0)return null;const r=[];for(let i=1;i<=2;i++){const a=d[ix+i];if(!a||d.length-(ix+i)-1<2)return null;r.push(a.date);}return r;},
      kolon:(T)=>{const d=_soGetDraws()||[],sc=window._soCopy;try{return '<div>'+_soKolonHtml(d,_soGetGame(),T,98)+'</div>';}finally{window._soCopy=sc;}}},
-    {ad:'İlişki / 2/ + 1',uygun:p=>!!(p.dataset&&(p.dataset.knSag==='il'||p.dataset.knSag==='yr')),
+    {ad:'İlişki / 2/ + 1',uygun:p=>!!(p.dataset&&(p.dataset.knSag==='il'||p.dataset.knSag==='yr'||p.dataset.knSag==='cr')),
      bagla:p=>{const gid=p.dataset.knGid,tur=p.dataset.knSag,D=()=>(gid==='hizlion'?_hoDraws:_kbGetDraws(gid))||[];
        return {imza:()=>['ilyr',tur,gid,D().length,(D()[0]||{}).date].join('|'),
         onceki:(T)=>{const d=D(),ix=d.findIndex(x=>x.date===T);if(ix<0)return null;const r=[];for(let i=1;i<=2;i++){const a=d[ix+i];if(!a||!d[ix+i+1])return null;r.push(a.date);}return r;},
         kolon:(T)=>{const d=D(),ix=d.findIndex(x=>x.date===T),g=gid==='hizlion'?_HO_GAME:getGame(gid),c={hedef:T,son:d[ix+1],actual:d[ix],prior:d.slice(ix+1)};
-          return `<div data-kn-sut="gecmis" data-kn-tarih="${T}">`+(tur==='il'?_hsIliskiHtml(gid,g,c):_hsYarimHtml(gid,g,c))+'</div>';}};}}
+          return `<div data-kn-sut="gecmis" data-kn-tarih="${T}">`+(tur==='il'?_hsIliskiHtml(gid,g,c):tur==='cr'?_hsCarpimHtml(gid,g,c):_hsYarimHtml(gid,g,c))+'</div>';}};}}
     ,{ad:'Excel',uygun:p=>!!p.closest('#exGrid'),
      imza:()=>['ex',window._exRenderNo].join('|'),
      onceki:(T)=>{const d=_kbGetDraws(_exGame)||[],ix=d.findIndex(x=>x.date===T);if(ix<0)return null;const r=[];for(let i=1;i<=2;i++){const a=d[ix+i];if(!a)return null;r.push(a.date);}return r;},
