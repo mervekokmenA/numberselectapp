@@ -510,8 +510,8 @@ input.counter-val{background:rgba(0,0,0,.04)}
     <div id="navSag" style="display:flex;gap:4px;align-items:center;flex-shrink:0">
       <button onclick="_globalVeriKontrol()" id="globalVeriBtn" title="Seçili oyunun çekiliş verileri güncel mi? Kaynaktan kontrol et"
         style="font-size:.78rem;line-height:1;padding:4px 8px;border-radius:14px;border:1px solid rgba(129,140,248,.4);background:rgba(129,140,248,.1);color:var(--accent);cursor:pointer">🔄</button>
-      <button onclick="_t3Doldur()" title="Bu sayfadaki geçmiş test tarihlerini son 2 çekilişle (yeniden eskiye) doldurur"
-        style="font-size:.64rem;font-weight:700;padding:4px 10px;border-radius:14px;border:1px solid rgba(0,150,58,.35);background:rgba(0,150,58,.09);color:var(--text);cursor:pointer;white-space:nowrap">📅 Son 2</button>
+      <button onclick="_t3Doldur()" title="Bu sayfadaki geçmiş test tarihlerini son 3 çekilişle (yeniden eskiye) doldurur"
+        style="font-size:.64rem;font-weight:700;padding:4px 10px;border-radius:14px;border:1px solid rgba(0,150,58,.35);background:rgba(0,150,58,.09);color:var(--text);cursor:pointer;white-space:nowrap">📅 Son 3</button>
       <button onclick="_t3Kapat()" title="Tüm sayfalardaki geçmiş testleri kapat (tarih seçimlerini temizler)"
         style="font-size:.7rem;font-weight:800;line-height:1;padding:4px 8px;border-radius:14px;border:1px solid rgba(220,60,60,.4);background:rgba(220,60,60,.08);color:#c0392b;cursor:pointer">✕</button>
     </div>
@@ -15767,7 +15767,7 @@ function listelerHizliUret(){
   // Kırmızı hücre hesabı bir tarih için EN AZ 2 işaretli, ondan ÖNCEKİ sütun ister —
   // "son 2 geçmiş test"in kendisi anlamlı çıkabilsin diye son 4 çekiliş eklenir
   // (üstteki 2'si gösterilecek geçmiş testler, alttaki 2'si onların dayanağı).
-  draws.slice(0,4).forEach(d=>{
+  draws.slice(0,5).forEach(d=>{   // üstteki 3'ü gösterilecek geçmiş testler (kullanıcı 2026-12-06), alttaki 2'si dayanak
     const dup=_listelerHistory.find(h=>h.date===d.date&&h.game.id===gameId);
     if(dup){dup.checked=true;return;}
     _listelerBacktestCore(gameId,d.date,algoId,win,n);
@@ -15777,7 +15777,7 @@ function listelerHizliUret(){
   document.getElementById('listelerBulundu').style.display='none';
   _renderListelerCols();
   if(_listelerHistory.filter(h=>h.checked).length>=2)setTimeout(listelerKontrol,30);
-  showToast('🚀 Son 2 çekiliş + yeni tahmin üretildi');
+  showToast('🚀 Son 3 çekiliş + yeni tahmin üretildi');
 }
 function listelerRunNewPred(){
   const gameId=_listelerGame||state.selectedGame||GAMES[0].id;
@@ -18636,7 +18636,7 @@ function _t3Doldur(){
     // en yeni → en eski (tarih dizgileri sıralanabilir)
     const sirali=[...new Set(kendi)].sort().reverse();
     let dolduruldu=false;
-    g.slice(0,2).forEach((e,i)=>{   // YALNIZCA son 2 çekiliş (3. alan doldurulmaz; kullanıcı isteği 2026-11-28)
+    g.slice(0,3).forEach((e,i)=>{   // son 3 çekiliş (kullanıcı isteği 2026-12-06; önce 2'ydi)
       const v=sirali[i];if(!v)return;
       if(![...e.options].some(o=>o.value===v))return;
       e.value=v;
@@ -34230,6 +34230,14 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
   }
   const kisa=t=>t?(t.length>=16?t.slice(5,16):t.slice(5)||t):'';
   // sütun hücresi: başlık + 🟩 tutan + 🟧 yakın (alt alta)
+  // 📋 Kopyala (yalnız 🔮 Yeni Tahmin sütunu): 🟩 tutan / 🟨 karışık / 🟧 yakın sayılar (kullanıcı 2026-12-06)
+  function kopyaDugme(slots){
+    const say=tip=>[...new Set(slots.filter(s=>s.tip===tip).map(s=>s.num))].sort((a,b)=>a-b);
+    const g=[['🟩 Tutan',say('net')],['🟨 Karışık',say('karisik')],['🟧 Yakın',say('yakin')]].filter(x=>x[1].length);
+    if(!g.length)return '';
+    const txt='📍 Ortak konumlar — Yeni Tahmin\n'+g.map(x=>x[0]+' ('+x[1].length+'): '+x[1].join(' ')).join('\n');
+    return `<button type="button" class="copy-btn" data-txt="${encodeURIComponent(txt)}" onclick="_caCopy(decodeURIComponent(this.dataset.txt));showToast('📋 Ortak konumlar kopyalandı')" title="Yeni tahmindeki ortak konum sayılarını kopyala" style="font-size:.56rem;padding:2px 8px;margin-left:6px;vertical-align:middle">📋 Kopyala</button>`;
+  }
   function sutun(ad,slots,gecmisMi,x){
     const cs='min-width:0;padding:4px 7px;border:1px solid rgba(0,200,100,.3);border-radius:8px;background:var(--surface)';
     if(x&&x.bekle)return `<div style="${cs};color:var(--muted)"><div>${ad}</div><em>⏳ önceki 2 çekiliş (${x.onceki.map(kisa).join(', ')}) hesaplanıyor…</em></div>`;
@@ -34237,7 +34245,7 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
     const a=liste(slots,'net',gecmisMi),b=liste(slots,'yakin',gecmisMi),c=liste(slots,'karisik',gecmisMi);
     const so=y=>gecmisMi&&y.say?` <span style="font-size:.9em;color:var(--muted)">→ <strong style="color:var(--green)">✓ ${y.net}</strong> · <strong style="color:#c2410c">~ ${y.yk}</strong> / ${y.say}</span>`:'';
     const kay=x&&x.onceki?`<div style="color:var(--muted);font-size:.85em">önceki 2: ${x.onceki.map(kisa).join(', ')}</div>`:(x&&x.acikTest?'<div style="color:var(--muted);font-size:.85em">açık eski testlere göre</div>':'');
-    return `<div style="${cs}"><div>${ad}</div>${kay}<div style="margin-top:2px"><span style="font-weight:800;color:var(--green)">🟩 tutan (${a.say}):</span> ${a.h}${so(a)}</div><div style="margin-top:2px"><span style="font-weight:800;color:#a16207">🟨 karışık (${c.say}):</span> ${c.h}${so(c)}</div><div style="margin-top:2px"><span style="font-weight:800;color:#c2410c">🟧 yakın (${b.say}):</span> ${b.h}${so(b)}</div></div>`;
+    return `<div style="${cs}"><div>${ad}${gecmisMi?'':kopyaDugme(slots)}</div>${kay}<div style="margin-top:2px"><span style="font-weight:800;color:var(--green)">🟩 tutan (${a.say}):</span> ${a.h}${so(a)}</div><div style="margin-top:2px"><span style="font-weight:800;color:#a16207">🟨 karışık (${c.say}):</span> ${c.h}${so(c)}</div><div style="margin-top:2px"><span style="font-weight:800;color:#c2410c">🟧 yakın (${b.say}):</span> ${b.h}${so(b)}</div></div>`;
   }
   function icerik(res,nGec,baslik,tpl){
     let h=`<strong>📍 ${baslik}</strong> <span style="color:var(--muted)">· yeni tahmin: açık ${nGec} geçmiş testin hepsinde aynı satır ve sırada (🟩 hepsi ✓ · 🟧 hepsi ~ · 🟨 aynı konumda biri ✓ biri ~) · geçmiş testler: o testten HEMEN ÖNCEKİ 2 çekilişin ortağı (ekranda olmasa da) → kendi sonucuyla ✓/~</span>`;
