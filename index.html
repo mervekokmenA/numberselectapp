@@ -20087,14 +20087,14 @@ function _mpRRenderPrediction(tickets,poolRows,game,gid,totalDraws,cal,actual){
   html+=`<span>#KB</span><span>Sayı</span><span>Konsensüs</span><span>Destek</span><span>Kupon</span>${hasCols6?'<span>✓</span>':''}`;
   html+=`</div>`;
   poolRows.forEach(x=>{
-    const s=strongPoolSet.has(x.n),t=topPoolSet.has(x.n)&&!s,hit=actSet&&actSet.has(x.n);
+    const s=strongPoolSet.has(x.n),t=topPoolSet.has(x.n)&&!s,hit=actSet&&actSet.has(x.n),yak=!hit&&actSet&&(actSet.has(x.n-1)||actSet.has(x.n+1));
     html+=`<div style="display:grid;grid-template-columns:auto auto 1fr auto auto${hasCols6?' auto':''};gap:3px 8px;align-items:center;padding:2px 0;border-bottom:1px solid rgba(0,0,0,.03)">`;
     html+=`<span style="font-size:.6rem;color:var(--muted)">${x.rank}.</span>`;
     html+=`<span style="font-size:.72rem;font-weight:${s?'800':t?'700':'500'};color:${s||hit?'var(--green)':t?'var(--accent)':'var(--text)'};font-family:monospace;min-width:24px">${x.n}</span>`;
     html+=``;
     html+=`<span style="font-size:.62rem;color:${s?'var(--green)':t?'var(--accent)':'var(--muted)'};font-weight:${s||t?'800':'400'}">${x.support}/${_KB_METHODS.length}</span>`;
     html+=`<span style="font-size:.62rem;color:var(--muted)">${x.coverage}k</span>`;
-    if(hasCols6)html+=`<span style="font-size:.7rem;color:var(--green);font-weight:800">${hit?'✓':''}</span>`;
+    if(hasCols6)html+=`<span style="font-size:.7rem;color:${hit?'var(--green)':'#c2410c'};font-weight:800">${hit?'✓':yak?'~':''}</span>`;
     html+=`</div>`;
   });
   html+=`</div>`;
@@ -22315,10 +22315,11 @@ function _mrK90RowHtml(d,i,filterNums,aSet){
   const nums=d.nums.map(x=>{
     const hit=aSet&&aSet.has(x);
     const known=filterNums.includes(x);
-    const color=hit?'var(--green)':known?'var(--accent)':'inherit';
-    const weight=hit||known?800:400;
+    const yak=aSet&&!hit&&(aSet.has(x-1)||aSet.has(x+1));   // ±1 yakın → turuncu ~
+    const color=hit?'var(--green)':yak?'#c2410c':known?'var(--accent)':'inherit';
+    const weight=hit||known||yak?800:400;
     const deco=known&&!hit?'text-decoration:underline':'';
-    return `<span style="color:${color};font-weight:${weight};${deco}">${x}${hit?'✓':''}</span>`;
+    return `<span style="color:${color};font-weight:${weight};${deco}">${x}${hit?'✓':yak?'~':''}</span>`;
   }).join(' ');
   return `<div style="padding:4px 7px;border-radius:5px;color:${strong?'var(--green)':'var(--text)'};font-weight:${strong?700:400}">${String(i+1).padStart(3,' ')}. ${nums}${aSet?` <span style="font-size:.72rem;color:var(--muted)">(${d.net} net)</span>`:''}</div>`;
 }
@@ -28155,10 +28156,13 @@ function _soNihaiTableRender(rowsInfo,game,candSet,nextSet,copyVar,copyFn,noteHt
       h+=`<div style="display:flex;gap:5px;flex-wrap:wrap">`;
       found.forEach(target=>{
         const hit=!!(nextSet&&nextSet.has(target));
+        const yak=!hit&&!!(nextSet&&(nextSet.has(target-1)||nextSet.has(target+1)));   // ±1 yakın → turuncu ~ (renk standardı)
         const style=hit
           ?'background:rgba(0,230,118,.28);border:2px solid rgba(0,230,118,.85);color:var(--green);font-weight:800'
+          :yak
+          ?'background:rgba(244,114,63,.15);border:2px solid rgba(244,114,63,.7);color:#c2410c;font-weight:800'
           :'background:rgba(37,99,235,.1);border:2px solid #2563eb;color:#2563eb;font-weight:800';
-        h+=`<span data-num="${target}" style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:7px;font-size:.64rem;font-family:monospace;${style}">${target}${hit?'✓':''}</span>`;
+        h+=`<span data-num="${target}" style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 3px;border-radius:7px;font-size:.64rem;font-family:monospace;${style}">${target}${hit?'✓':yak?'~':''}</span>`;
       });
       h+=`</div>`;
     }
@@ -28229,10 +28233,13 @@ function _soIlkHaneTableRender(rowsInfo,game,candSet,nextSet,copyVar,copyFn,note
       h+=`<div style="display:flex;gap:5px;flex-wrap:wrap">`;
       found.forEach(target=>{
         const hit=!!(nextSet&&nextSet.has(target));
+        const yak=!hit&&!!(nextSet&&(nextSet.has(target-1)||nextSet.has(target+1)));   // ±1 yakın → turuncu ~ (renk standardı)
         const style=hit
           ?'background:rgba(0,230,118,.28);border:2px solid rgba(0,230,118,.85);color:var(--green);font-weight:800'
+          :yak
+          ?'background:rgba(244,114,63,.15);border:2px solid rgba(244,114,63,.7);color:#c2410c;font-weight:800'
           :'background:rgba(124,58,237,.1);border:2px solid #7c3aed;color:#7c3aed;font-weight:800';
-        h+=`<span data-num="${target}" style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:7px;font-size:.64rem;font-family:monospace;${style}">${target}${hit?'✓':''}</span>`;
+        h+=`<span data-num="${target}" style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 3px;border-radius:7px;font-size:.64rem;font-family:monospace;${style}">${target}${hit?'✓':yak?'~':''}</span>`;
       });
       h+=`</div>`;
     }
