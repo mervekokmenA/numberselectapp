@@ -19703,7 +19703,9 @@ setTimeout(()=>{_autoUpdateAllGames().then(_scheduleAutoUpdateRetryIfNeeded);},8
 // ══════════════════════════════════════════════════════════════
 // PREDICTION NOTES (Geçmiş Denemeler)
 // ══════════════════════════════════════════════════════════════
-let _predNotes=JSON.parse(localStorage.getItem('_predNotes')||'[]');
+// Güvenli yerel depo okuyucu (kullanıcı kuralı 2026-12-07: veri modeli doğrulaması + hata yönetimi): bozuk/elle değiştirilmiş JSON ya da beklenen türde olmayan değer uygulamanın açılışını DURDURMAZ, varsayılana döner.
+function _lsOku(key,varsayilan){try{const v=JSON.parse(localStorage.getItem(key)||'null');if(v===null)return varsayilan;if(Array.isArray(varsayilan)?!Array.isArray(v):(typeof v!=='object'||Array.isArray(v)))return varsayilan;return v;}catch(e){return varsayilan;}}
+let _predNotes=_lsOku('_predNotes',[]);
 function _predSave(){try{localStorage.setItem('_predNotes',JSON.stringify(_predNotes));}catch(e){}}
 function _predNextDrawDate(gameId){
   const sch={sayisal:[1,3,6],super:[2,4,0],sans:[3,0],onnumara:[1,5]};
@@ -20197,7 +20199,7 @@ function _kznFmtTL(v){
 let _kazananGame=null;
 let _kazananCtx=0;
 let _kazananShowAll=false;
-let _kazananMarks=JSON.parse(localStorage.getItem('_kazananMarks')||'{}');
+let _kazananMarks=_lsOku('_kazananMarks',{});
 function _kazananSaveMarks(){try{localStorage.setItem('_kazananMarks',JSON.stringify(_kazananMarks));}catch(e){}}
 function _kazananToggleAll(){
   _kazananShowAll=!_kazananShowAll;
@@ -31719,7 +31721,19 @@ function _patSecenek(sifirla){
   const h='<option value="">— geçmiş test seç —</option>'+draws.slice(0,85).map(d=>`<option value="${d.date}">${d.date}</option>`).join('');
   ['patDateSel','patDateSel2','patDateSel3'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
 }
-function _patElle(){let u=[];try{u=JSON.parse(localStorage.getItem('_patmaGonderi')||'[]');}catch(e){}return Array.isArray(u)?u:[];}
+// Patma gönderisi veri modeli: {t:'YYYY-AA-GG', s:'SS:DD', g:'sans'|'super'|'sayisal'|'onnumara', k:[[tamsayı…]…], b?:[tamsayı…]} — depodan okurken HER alan doğrulanır, geçersiz kayıt sessizce atlanır (bozuk/elle değiştirilmiş veri sayfayı çökertmez, HTML'e hiç ham metin girmez).
+const _PAT_OYUN={sans:{n:5,M:34},super:{n:6,M:60},sayisal:{n:6,M:90},onnumara:{n:10,M:80}};
+function _patGecerli(p){
+  if(!p||typeof p!=='object'||!/^\d{4}-\d{2}-\d{2}$/.test(p.t||'')||!/^\d{2}:\d{2}$/.test(p.s||'00:00'))return null;
+  const g=_PAT_OYUN[p.g]?p.g:'';
+  if(!Array.isArray(p.k)||!p.k.length||p.k.length>500)return null;
+  const k=p.k.filter(m=>Array.isArray(m)&&m.length>=1&&m.length<=30&&m.every(x=>Number.isInteger(x)&&x>=1&&x<=100));
+  if(!k.length)return null;
+  const o={t:p.t,s:p.s||'00:00',k};if(g)o.g=g;
+  if(Array.isArray(p.b)&&p.b.length===k.length&&p.b.every(x=>Number.isInteger(x)&&x>=0&&x<=100))o.b=p.b;
+  return o;
+}
+function _patElle(){return _lsOku('_patmaGonderi',[]).map(_patGecerli).filter(Boolean);}
 function _patOyunBul(kolonlar,bonuslu,tarih){
   if(bonuslu)return 'sans';
   if(Math.max(...kolonlar.flat())>60)return 'sayisal';
@@ -31768,16 +31782,20 @@ function _patRender(){
   sut.forEach((c,i)=>setTimeout(()=>{const e=document.getElementById('patPa'+i);if(e)try{e.innerHTML=_patmaHtml(gid,g,c,K,'patpa');}catch(er){e.innerHTML='';}},20+i*10));
 }
 function _patEkle(){
-  const t=(document.getElementById('patYTarih')||{}).value,sa=(document.getElementById('patYSaat')||{}).value||'00:00',oy=(document.getElementById('patYOyun')||{}).value,m=(document.getElementById('patYMetin')||{}).value||'';
-  if(!t){showToast('⚠️ Tarih seçin');return;}
-  const satirlar=m.split('\n').map(x=>x.trim()).filter(Boolean),kol=[],bon=[];let bonuslu=false,atla=0;
+  let sa;const t=(document.getElementById('patYTarih')||{}).value;sa=(document.getElementById('patYSaat')||{}).value||'00:00',oy=(document.getElementById('patYOyun')||{}).value,m=(document.getElementById('patYMetin')||{}).value||'';
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(t||'')){showToast('⚠️ Geçerli bir tarih seçin');return;}
+  if(!/^\d{2}:\d{2}$/.test(sa))sa='00:00';
+  if(oy&&!_PAT_OYUN[oy]){showToast('⚠️ Geçersiz oyun');return;}
+  if(m.length>20000){showToast('⚠️ Metin çok uzun (en çok 20.000 karakter)');return;}
+  const satirlar=m.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,500),kol=[],bon=[];let bonuslu=false,atla=0;
   satirlar.forEach(l=>{const pl=l.includes('+');const n=(l.match(/\d+/g)||[]).map(Number);bonuslu=bonuslu||pl;
     const ana=pl?n.slice(0,-1):n;kol.push(ana);bon.push(pl?n[n.length-1]:0);});
   const gid=oy||_patOyunBul(kol.filter(x=>x.length),bonuslu,t),say=gid==='sans'?5:6,M=gid==='sans'?34:gid==='super'?60:90;
   const iyi=[],iyiB=[];kol.forEach((k,j)=>{if(k.length===say&&new Set(k).size===say&&k.every(x=>x>=1&&x<=M)){iyi.push(k);iyiB.push(bon[j]);}else atla++;});
   if(!iyi.length){showToast('⚠️ Geçerli kolon yok ('+say+' farklı sayı, 1–'+M+')');return;}
   const u=_patElle();const p={t,s:sa,g:gid,k:iyi};if(gid==='sans')p.b=iyiB;u.push(p);
-  try{localStorage.setItem('_patmaGonderi',JSON.stringify(u));}catch(e){}
+  if(u.length>300){showToast('⚠️ En çok 300 gönderi saklanır; eskileri silin');return;}
+  try{localStorage.setItem('_patmaGonderi',JSON.stringify(u));}catch(e){showToast('⚠️ Kaydedilemedi (depo dolu ya da kapalı)');return;}
   showToast('✅ '+iyi.length+' kolon eklendi'+(atla?(' · '+atla+' satır atlandı'):''));
   if(gid!==_patGame&&typeof selectGame==='function'){try{selectGame(gid);}catch(e){}}
   _patRender();
@@ -31850,7 +31868,7 @@ function _hsRender(){
     +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsYarimHtml(gid,getGame(gid),c)}</div>`).join('')
     +`</div></section>`
     +(gid==='super'?`<section class="hs-sec"><div class="hs-sec-h">✖️ TARİH ÇARPIMI <select id="hsCarpan" onchange="_hsCarpanSec(this.value)" style="margin-left:8px;font-size:.62rem;letter-spacing:0;padding:2px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text)"><option value="hedef"${_hsCarpanKip()==='hedef'?' selected':''}>çarpan: çekiliş günü</option><option value="son"${_hsCarpanKip()==='son'?' selected':''}>çarpan: son çekiliş günü</option></select></div><div style="${sab}"${_knGrid('cr',gid)}>`
-      +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsCarpimHtml(gid,getGame(gid),c)}</div>`).join('')+`</div></section>`:'')
+      +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${(()=>{try{return _hsCarpimHtml(gid,getGame(gid),c);}catch(er){console.warn('tarih çarpımı',er);return '<div style="font-size:.62rem;color:var(--muted);padding:8px">Hesaplanamadı.</div>';}})()}</div>`).join('')+`</div></section>`:'')
     +`<section class="hs-sec"><div class="hs-sec-h">📐 ÖZEL HESAPLAMA</div>`
     +`<div id="hsGrid" style="${sab}">`+sut.map(c=>`<div style="min-width:0">${_hsBlok(gid,c)}</div>`).join('')+`</div></section>`;
   sut.forEach((c,i)=>{const e=document.getElementById('hsPa'+i);if(e)try{e.innerHTML=_patmaHtml(gid,getGame(gid),c,parseInt((document.getElementById('hsAdet')||{}).value)||10,'hspa');}catch(er){e.innerHTML='';}});
