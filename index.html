@@ -1529,6 +1529,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
    <select id="kqDateSel" onchange="_kqRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:1;min-width:0"></select>
    <select id="kqDateSel2" onchange="_kqRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:1;min-width:0"></select>
    <select id="kqDateSel3" onchange="_kqRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:1;min-width:0"></select>
+   <select id="kqDateSel4" onchange="_kqRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:1;min-width:0"></select>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
    <button onclick="_tsOk('kqAlgo',-1)" title="Önceki" style="font-size:.8rem;line-height:1;padding:3px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer">◀</button><select id="kqAlgo" onchange="_kqRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;max-width:100%"></select><button onclick="_tsOk('kqAlgo',1)" title="Sonraki" style="font-size:.8rem;line-height:1;padding:3px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer">▶</button>
@@ -18673,7 +18674,7 @@ function _t3Doldur(){
     // en yeni → en eski (tarih dizgileri sıralanabilir)
     const sirali=[...new Set(kendi)].sort().reverse();
     let dolduruldu=false;
-    g.slice(0,3).forEach((e,i)=>{   // son 3 çekiliş (kullanıcı isteği 2026-12-06; önce 2'ydi)
+    g.slice(0,4).forEach((e,i)=>{   // son 3 çekiliş (kullanıcı isteği 2026-12-06; önce 2'ydi); 4. seçici olan sayfada (⚛️ Kuantum, 2026-12-08) 4 çekiliş
       const v=sirali[i];if(!v)return;
       if(![...e.options].some(o=>o.value===v))return;
       e.value=v;
@@ -32360,7 +32361,7 @@ function _kqSecenek(sifirla){
   const gid=(state&&state.selectedGame)||GAMES[0].id;_kqGame=gid;
   const draws=_kbGetDraws(gid)||[];
   const h='<option value="">— geçmiş test seç —</option>'+draws.slice(0,85).map(d=>`<option value="${d.date}">${d.date}</option>`).join('');
-  ['kqDateSel','kqDateSel2','kqDateSel3'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
+  ['kqDateSel','kqDateSel2','kqDateSel3','kqDateSel4'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
 }
 function _kqRender(){
   const el=document.getElementById('kqOut');if(!el)return;
@@ -32369,13 +32370,13 @@ function _kqRender(){
   const bas=document.getElementById('kqBaslik');if(bas)bas.textContent='⚛️ Kuantum — '+g.emoji+' '+g.name;
   if(draws.length<80){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok.</div>';return;}
   const sut=[{prior:draws,hedef:_dxSonraki(gid),actual:null,son:draws[0],s:0}];
-  ['kqDateSel','kqDateSel2','kqDateSel3'].forEach(id=>{
+  ['kqDateSel','kqDateSel2','kqDateSel3','kqDateSel4'].forEach(id=>{
     const v=(document.getElementById(id)||{}).value;if(!v)return;
     const ix=draws.findIndex(d=>d.date===v);if(ix<0||draws.length-ix-1<60)return;
     sut.push({prior:draws.slice(ix+1),hedef:v,actual:draws[ix],son:draws[ix+1],s:ix+1});
   });
   const adet=parseInt((document.getElementById('kqAdet')||{}).value)||10,N=parseInt((document.getElementById('kqN')||{}).value)||20,an=_kqAnaliz(),oto=an.id==='q_oto';
-  const sab=`display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start`;
+  const sab=`display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;align-items:start`;
   const bolum=(id,bas,tur)=>`<section class="hs-sec"><div class="hs-sec-h">${bas}</div><div style="${sab}"${tur?_knGrid(tur,gid):''}>`+sut.map((c,i)=>`<div id="kq${id}${i}" style="min-width:0" data-ex-atla="1"${_knSut(c)}><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ hazırlanıyor…</div></div>`).join('')+'</div></section>';
   el.innerHTML=bolum('T','🏆 KUANTUM TARAMA · son '+N+' çekilişte en iyiler + teyit <span id="kqDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span>')+bolum('A','⚛️ KUANTUM FORMÜLLERİ · '+(oto?'🏆 Otomatik':an.ad))+bolum('S','↕️ SPİN ±1 · SON ÇEKİLİŞ')+bolum('Y','➗ 2/ + 1','yr');
   const tok=++_kqToken;
