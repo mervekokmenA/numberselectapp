@@ -21597,18 +21597,27 @@ function _astroRealRunBacktest(){
 // çekilişlerdeki sayılar BENZERSİZ ve sıralı yazılır ('🔜 Sonrasında çıkan sayılar — benzersiz'). Satırın gerçek sonucu belliyse sayılar ✓ yeşil / ~ turuncu boyanır.
 const _KRON_ILK={sayisal:3,onnumara:4,super:3,sans:3};
 // İKİ AYRI SÜTUN (kullanıcı 2026-12-05): 2'li filtre (ilk 2 sayı) ve 3'lü filtre (ilk 3 sayı; On Numara'da 4'lü) — artık 3'lü→2'li düşme (fallback) YOK, her sütun kendi filtresiyle
-function _kronIlkHane(gid,pIdx,kk){
+// 🔎 3'LÜ SÜTUN = ÖNCEKİ ÇEKİLİŞİN TÜM 3'LÜ KOMBİNASYONLARI (kullanıcı 2026-12-10: 'sadece ilk 3 sayıya bakmasın; a b c d e f için a b f gibi tüm 3'lü kombinasyonlara baksın'): `tum=true` iken filtre, P'nin sayılarından alınabilecek HER kk'lı
+// alt küme (6 sayıda C(6,3)=20, Şans 10, Sayısal 7 sayıda 35); bir eski çekiliş bu kombinasyonlardan EN AZ BİRİNİ içeriyorsa (⇔ P ile en az kk ortak sayısı var) eşleşir ve sonrasındaki çekilişlerin sayıları birleştirilir.
+// On Numara/büyük çekilişlerde (>8 sayı) kombinasyon sayısı yüzbinlere çıkar ve hemen her çekiliş eşleşir (sütun anlamsızlaşır) → orada eski 'ilk kk sayı' filtresi kalır.
+function _kronIlkHane(gid,pIdx,kk,tum){
   const arr=_kbGetDraws(gid)||[],P=arr[pIdx];if(!P)return null;
-  const ctx=Math.max(1,_kronCtx),f=(P.nums||[]).slice(0,kk),es=[];
-  for(let m=pIdx+1;m<arr.length;m++){const ns=arr[m].nums||[];if(f.every(v=>ns.indexOf(v)>=0))es.push(m);}
+  const pn=P.nums||[],hepsi=!!tum&&pn.length<=8&&pn.length>=kk;
+  const ctx=Math.max(1,_kronCtx),f=pn.slice(0,kk),es=[];
+  if(hepsi){const ps=new Set(pn);for(let m=pIdx+1;m<arr.length;m++){let c=0;for(const v of (arr[m].nums||[]))if(ps.has(v)&&++c>=kk)break;if(c>=kk)es.push(m);}}
+  else for(let m=pIdx+1;m<arr.length;m++){const ns=arr[m].nums||[];if(f.every(v=>ns.indexOf(v)>=0))es.push(m);}
   const set=new Set();
   es.forEach(m=>{for(let j=1;j<=ctx;j++){const i=m-j;if(i>=pIdx&&arr[i])(arr[i].nums||[]).forEach(n=>set.add(n));}});
-  return {f,say:es.length,kk,nums:[...set].sort((a,b)=>a-b)};
+  const comb=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return Math.round(r);};
+  return {f,say:es.length,kk,hepsi,kombSay:hepsi?comb(pn.length,kk):0,pn,nums:[...set].sort((a,b)=>a-b)};
 }
-function _kronIlkHaneHtml(gid,pIdx,target,kk){
-  const r=_kronIlkHane(gid,pIdx,kk);if(!r)return '-';
-  const bas=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:2px">🔎 ${r.f.join(' · ')} → ${r.say} eşleşme</div>`;
-  return bas+(r.nums.length?r.nums.map(n=>_kronNumSpan(n,target||[])).join(', '):'<span style="color:var(--muted)">— sonrasında çıkan yok</span>');
+function _kronIlkHaneHtml(gid,pIdx,target,kk,tum){
+  const r=_kronIlkHane(gid,pIdx,kk,tum);if(!r)return '-';
+  const bas=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:2px">🔎 ${r.hepsi?`${r.pn.join(' · ')} → tüm ${kk}'lü kombinasyonlar (${r.kombSay}) → ${r.say} eşleşme`:`${r.f.join(' · ')} → ${r.say} eşleşme`}</div>`;
+  // her hücrede toplam sayı + (sonuç belliyse) kaç net ✓ / kaç yakın ~ (kullanıcı 2026-12-10: 'diğer ekranlarımız gibi')
+  const tg=target||[],net=r.nums.filter(n=>tg.includes(n)).length,yk=r.nums.filter(n=>!tg.includes(n)&&tg.some(t=>Math.abs(t-n)===1)).length;
+  const oz=`<div data-ny-yok="1" style="font-size:.62rem;font-weight:700;margin:0 0 3px;font-family:Manrope,Arial,sans-serif"><span style="color:var(--text)">${r.nums.length} sayı</span>${tg.length?` · <span style="color:var(--green)">✓ ${net} net</span> · <span style="color:#c2410c">~ ${yk} yakın</span>`:''}</div>`;
+  return bas+oz+(r.nums.length?r.nums.map(n=>_kronNumSpan(n,target||[])).join(', '):'<span style="color:var(--muted)">— sonrasında çıkan yok</span>');
 }
 const _KRON_GAME_PRIORITY={'super':0,'sayisal':1,'sans':2,'onnumara':3};
 let _kronGameFilter=null,_kronSyncGid=null;
@@ -21805,7 +21814,7 @@ function _kronRenderInner(){
     +`<th style="${kronCell};text-align:left;color:var(--muted)">Oyun</th>`
     +`<th style="${kronCell};text-align:left;color:var(--muted)">Sonuç</th>`
     +`<th style="${kronCell};text-align:left;color:#7c3aed">🔎 2'li filtre (ilk 2 sayı) → 🔜 sonrasında çıkanlar</th>`
-    +`<th style="${kronCell};text-align:left;color:#7c3aed">🔎 3'lü filtre (ilk 3 sayı; On Numara 4'lü) → 🔜 sonrasında çıkanlar</th>`
+    +`<th style="${kronCell};text-align:left;color:#7c3aed">🔎 3'lü filtre (önceki çekilişin TÜM 3'lü kombinasyonları; On Numara ilk 4 sayı) → 🔜 sonrasında çıkanlar</th>`
     +`</tr></thead><tbody>`;
   const predRows=_kronPredictionRows();
   if(predRows.length){
@@ -21816,7 +21825,7 @@ function _kronRenderInner(){
       html+=`<td style="${kronCell};white-space:nowrap;font-weight:700;color:var(--text)">${r.gameEmoji} ${r.gameName}</td>`;
       html+=`<td style="${kronCell};white-space:nowrap;color:var(--muted);font-style:italic">— henüz çekilmedi</td>`;
       html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${_kronIlkHaneHtml(r.gameId,0,[],2)}</td>`;
-      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${_kronIlkHaneHtml(r.gameId,0,[],_KRON_ILK[r.gameId]||3)}</td>`;
+      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${_kronIlkHaneHtml(r.gameId,0,[],_KRON_ILK[r.gameId]||3,true)}</td>`;
       html+=`</tr>`;
     });
   }
@@ -21836,7 +21845,7 @@ function _kronRenderInner(){
       _kronPrevDraw(d);const ipx=_kronPrevDrawIdx[d.gameId],pi=ipx&&ipx.idx[d.date]!=null?ipx.idx[d.date]+1:-1;
       const ok=pi>0&&pi<ipx.arr.length;
       html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${ok?_kronIlkHaneHtml(d.gameId,pi,target,2):'-'}</td>`;
-      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${ok?_kronIlkHaneHtml(d.gameId,pi,target,_KRON_ILK[d.gameId]||3):'-'}</td>`;
+      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${ok?_kronIlkHaneHtml(d.gameId,pi,target,_KRON_ILK[d.gameId]||3,true):'-'}</td>`;
       html+=`</tr>`;
     });
   });
