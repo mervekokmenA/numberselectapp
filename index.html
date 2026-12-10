@@ -7424,6 +7424,17 @@ const state = {
   allDatedDraws:[], allPastDraws:[], excludeLastDraw:false,
   algoPerf:(()=>{const p={};try{['sans','super','sayisal','onnumara'].forEach(id=>{const v=localStorage.getItem('algoPerf_'+id);if(v)p[id]=JSON.parse(v);});}catch(e){}return p;})(),
 };
+// 🪟 BÖLÜNMÜŞ EKRANDA PENCERE BAŞINA OYUN (kullanıcı 2026-12-10: 'bölünmüş ekranda sol ve sağ için ayrı oyunlar seçebileyim'):
+// `state.selectedGame` bölünmüş ekranda erişimci olur — içinde bulunulan pencerenin ('L'/'R', `_SPLG.ctx`) oyununu döndürür; bağlam yoksa SOL pencerenin oyununu. Bölünmüş ekran kapalıyken eskisi gibi düz değerdir.
+// Bağlam (`_SPLG.ctx`): sayfa başlatılırken/oyun değişirken ve pencere İÇİNDEKİ kullanıcı olayları (tıklama/değişim/girdi) sırasında kurulur (`_splitBaglamKur`).
+const _SPLG={on:false,L:null,R:null,ctx:null};
+(function(){
+  let gercek=state.selectedGame;
+  Object.defineProperty(state,'selectedGame',{configurable:true,enumerable:true,
+    get(){if(_SPLG.on){const k=_SPLG.ctx||'L';return _SPLG[k]||gercek;}return gercek;},
+    set(v){if(_SPLG.on){const k=_SPLG.ctx||'L';_SPLG[k]=v;if(k==='L')gercek=v;}else gercek=v;}});
+})();
+
 
 const getGame = id => GAMES.find(g=>g.id===(id||state.selectedGame))||(id==='hizlion'?_HO_GAME:undefined);   // ⚡ Hızlı On yalnızca kendi sayfasında (GAMES'e girmez)
 
@@ -15347,8 +15358,38 @@ function _splitApply(){
   if(R){pr.appendChild(R);R.style.display='block';}
   _splitBarRender();
   _PAGE_IDS.forEach(p=>document.getElementById('navBtn-'+p)?.classList.toggle('active',p===_splitL||p===_splitR));
-  [[_splitL],[_splitR]].forEach(([id])=>{_curPage=id;try{_pageInit(id);}catch(e){}});
+  [['L',_splitL],['R',_splitR]].forEach(([k,id])=>{_curPage=id;_SPLG.ctx=k;try{_pageInit(id);}catch(e){}finally{_SPLG.ctx=null;}});
   _curPage=_splitL;
+  _splitBaglamKur();
+}
+// 🪟 Pencere içi kullanıcı olayları o pencerenin oyunu bağlamında çalışır (yakalama aşaması; olay bitince — en geç bir sonraki zaman diliminde — bağlam kalkar)
+function _splitBaglamKur(){
+  const w=document.getElementById('splitWrap');if(!w||w._baglamli)return;w._baglamli=true;
+  ['pointerdown','mousedown','click','change','input','keydown','focusin','submit','touchstart'].forEach(ev=>w.addEventListener(ev,e=>{
+    const p=e.target&&e.target.closest?e.target.closest('.split-pane'):null;if(!p)return;
+    _SPLG.ctx=p.id==='splitPaneR'?'R':'L';const bu=_SPLG.ctx;
+    setTimeout(()=>{if(_SPLG.ctx===bu)_SPLG.ctx=null;},0);
+  },true));
+}
+// Sayfa → oyun değişince çağrılacak yerleşik seçici (varsa); yoksa sayfa yeniden başlatılır
+const _SPLIT_SETTER={hesaplama:'_hsSetGame',kuantum:'_kqSetGame',act:'_actSetGame',patma:'_patSetGame',riemann:'_rmSetGame',ucarti:'_ucSetGame',kimafiz:'_kfSetGame',test:'_tsSetGame',cht:'_chtSetGame',kapsamli:'_kbSetGame',haber:'_hbSetGame',nihai:'_niSetGame',formul:'_snSetGame',formul2:'_f2SetGame',soz:'_soSetGame',anlik:'_qtSetGame',basit:'_qtSetGame'};
+const _SPLIT_IZGARA={scan:['scanGameGrid'],listeler:['listelerGameGrid'],deneme:['hnGameGrid','dnGameGrid']};
+function _splitOyunSec(side,gid){
+  if(!_splitOn||!(side==='L'||side==='R')||typeof _oyunGecerli!=='function'||!_oyunGecerli(gid))return;
+  _SPLG[side]=gid;
+  const page=side==='L'?_splitL:_splitR,onceki=_curPage;
+  _SPLG.ctx=side;_curPage=page;
+  try{
+    if(page==='home'){selectGame(gid);}
+    else if(_SPLIT_IZGARA[page]){   // sayfanın kendi oyun düğmeleri: karşılık gelen düğmeye basılır (kendi değişkenini ve çizimini günceller)
+      const i=GAMES.findIndex(g=>g.id===gid);
+      _SPLIT_IZGARA[page].forEach(id=>{const b=document.getElementById(id);if(b&&b.children[i])b.children[i].click();});
+    }
+    else{const f=window[_SPLIT_SETTER[page]];if(typeof f==='function')f(gid);else _pageInit(page);}
+  }catch(e){console.warn('splitOyunSec',e);showToast('⚠️ Oyun değiştirilemedi');}
+  finally{_SPLG.ctx=null;_curPage=_splitL;}
+  try{localStorage.setItem('splitOyun',JSON.stringify({L:_SPLG.L,R:_SPLG.R}));}catch(e){}
+  _splitBarRender();try{_globalOyunRender();}catch(e){}
 }
 function _splitToggle(on,acilis){
   const app=document.querySelector('.app');if(!app)return;
@@ -15358,14 +15399,22 @@ function _splitToggle(on,acilis){
     _splitL=_curPage;
     if(_splitR===_splitL||_splitClash(_splitL,_splitR))_splitR=['formul','basit','anlik','excel'].find(p=>p!==_splitL&&!_splitClash(p,_splitL))||_PAGE_IDS.find(p=>p!==_splitL&&!_splitClash(p,_splitL));
   }
+  if(on&&!_splitOn){   // pencere oyunları: ikisi de şu anki oyun; kayıtlı ayrı seçim (geçerliyse) geri yüklenir
+    const g0=state.selectedGame;_SPLG.L=g0;_SPLG.R=g0;
+    try{const k=JSON.parse(localStorage.getItem('splitOyun')||'null');if(acilis&&k&&_oyunGecerli(k.L)&&_oyunGecerli(k.R)){_SPLG.L=k.L;_SPLG.R=k.R;}}catch(e){}
+    _SPLG.on=true;try{state.selectedGame=_SPLG.L;}catch(e){}
+  }
   _splitOn=on;
   if(on){_splitApply();}
   else{
+    const solOyun=_SPLG.L||state.selectedGame;
+    _SPLG.on=false;_SPLG.ctx=null;try{state.selectedGame=solOyun;}catch(e){}
     const wrap=document.getElementById('splitWrap');
     if(wrap)wrap.remove();
     if(_splitOrder)_splitOrder.forEach(el=>app.appendChild(el));   // özgün sıra geri
     _splitBarRender();
     showMainPage(_splitL);
+    try{if(_SPLG.R&&_SPLG.R!==solOyun)_oyunYay(solOyun,null);}catch(e){}   // tek ekrana dönünce tüm sayfalar tek oyunda yeniden eşitlenir
   }
   try{localStorage.setItem('splitOn',on?'1':'0');}catch(e){}
 }
@@ -15377,10 +15426,12 @@ function _splitBarRender(){
   const sira=[...navB.map(x=>x.id).filter(i=>_PAGE_IDS.includes(i)),..._PAGE_IDS.filter(i=>!navB.some(x=>x.id===i)&&_pas.indexOf(i)<0)];
   const ad=i=>(navB.find(x=>x.id===i)||{}).t||_PAGE_LABELS[i]||i;
   const opts=(sel,side)=>sira.map(p=>`<option value="${p}"${p===sel?' selected':''}${(p===(side==='L'?_splitR:_splitL)||_splitClash(p,side==='L'?_splitR:_splitL))?' disabled':''}>${ad(p)}</option>`).join('');
+  // 🎮 pencere başına oyun seçici (kullanıcı 2026-12-10): sol ve sağ pencere ayrı oyunlarda çalışabilir
+  const gsel=side=>`<select onchange="_splitOyunSec('${side}',this.value)" title="${side==='L'?'Sol':'Sağ'} pencerenin oyunu" style="font-size:.68rem;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.5);color:var(--text);border-radius:7px;padding:5px 6px;max-width:130px;font-weight:700">${GAMES.map(g=>`<option value="${g.id}"${g.id===_SPLG[side]?' selected':''}>${g.emoji||''} ${g.name}</option>`).join('')}</select>`;
   bar.innerHTML=`<button onclick="_splitToggle(${!_splitOn})" style="font-size:.7rem;padding:5px 11px;border-radius:8px;border:1px solid ${_splitOn?'rgba(129,140,248,.7)':'var(--border)'};background:${_splitOn?'rgba(129,140,248,.15)':'var(--surface2)'};color:${_splitOn?'var(--accent)':'var(--muted)'};cursor:pointer;font-weight:700">⬒ Bölünmüş Ekran${_splitOn?' ✓':''}</button>`
-   +(_splitOn?`<select onchange="_splitSet('L',this.value)" style="font-size:.68rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:5px 8px;max-width:170px">${opts(_splitL,'L')}</select>
+   +(_splitOn?`<select onchange="_splitSet('L',this.value)" style="font-size:.68rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:5px 8px;max-width:170px">${opts(_splitL,'L')}</select>${gsel('L')}
       <span style="color:var(--muted);font-size:.7rem">|</span>
-      <select onchange="_splitSet('R',this.value)" style="font-size:.68rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:5px 8px;max-width:170px">${opts(_splitR,'R')}</select>`:'');
+      <select onchange="_splitSet('R',this.value)" style="font-size:.68rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:5px 8px;max-width:170px">${opts(_splitR,'R')}</select>${gsel('R')}`:'');
 }
 // Anasayfa bölümlerini tek bir kaba sar (bölünmüş ekranda tek parça taşınabilsin diye).
 function _splitInit(){
@@ -34211,7 +34262,7 @@ const _OYUN_SETTERS=['selectGame','_chtSetGame','_kbSetGame','_hbSetGame','_niSe
 // ── Menü altı global oyun çubuğu ──
 function _globalOyunRender(){
   const row=document.getElementById('globalOyunRow');if(!row)return;
-  const gid=(state&&state.selectedGame)||GAMES[0].id;
+  const gid=(_SPLG.on&&_SPLG.L!==_SPLG.R)?null:((state&&state.selectedGame)||GAMES[0].id);   // bölünmüş ekranda pencereler farklı oyundaysa çubukta vurgu yok
   row.innerHTML=GAMES.map(g=>{const a=g.id===gid;
     return `<button onclick="_globalOyunSec('${g.id}')" style="font-size:.7rem;padding:4px 11px;border-radius:8px;border:1px solid ${a?'rgba(16,185,129,.7)':'var(--border)'};background:${a?'rgba(16,185,129,.14)':'var(--surface2)'};color:${a?'#0a9a6a':'var(--muted)'};cursor:pointer;font-weight:${a?700:400}">${g.emoji} ${g.name}</button>`;}).join('');
 }
@@ -34228,6 +34279,9 @@ let _oyunYayilim=false,_oyunToken=0;
 function _oyunGecerli(gid){return !!(gid&&typeof GAMES!=='undefined'&&GAMES.some(g=>g.id===gid));}
 function _oyunYay(gid,kaynak){
   if(_oyunYayilim||!_oyunGecerli(gid))return;
+  // 🪟 Bölünmüş ekran: pencere İÇİNDEN yapılan oyun değişikliği yalnız o pencereyi etkiler (yayılmaz); global çubuktan/dışarıdan gelen ikisini de aynı oyuna getirir
+  if(_SPLG.on&&_SPLG.ctx){_SPLG[_SPLG.ctx]=gid;try{localStorage.setItem('splitOyun',JSON.stringify({L:_SPLG.L,R:_SPLG.R}));}catch(e){}try{_splitBarRender();_globalOyunRender();}catch(e){}return;}
+  if(_SPLG.on){_SPLG.L=gid;_SPLG.R=gid;try{localStorage.setItem('splitOyun',JSON.stringify({L:gid,R:gid}));}catch(e){}}
   _oyunYayilim=true;
   const tk=++_oyunToken;
   try{state.selectedGame=gid;}catch(e){}
@@ -34237,7 +34291,11 @@ function _oyunYay(gid,kaynak){
   // 25 ms'lik dilimler halinde, sırayla çalıştırılır.
   const isler=[];
   _OYUN_SETTERS.forEach(ad=>{if(ad===kaynak)return;
-    isler.push(()=>{const f=window[ad];if(typeof f==='function')f(gid);});});
+    isler.push(()=>{const f=window[ad];if(typeof f!=='function')return;
+      // 🪟 bölünmüş ekranda bir pencerenin sayfasının seçicisi o pencerenin bağlamında (ve sayfası açıkmış gibi) çalışır → sağ pencere de yeniden çizilir, başka oyuna ait eski yayılım onu ezmez
+      let k=null;if(_SPLG.on){if(_SPLIT_SETTER[_splitR]===ad)k='R';else if(_SPLIT_SETTER[_splitL]===ad)k='L';}
+      if(k){const oc=_SPLG.ctx,op=_curPage;_SPLG.ctx=k;_curPage=k==='R'?_splitR:_splitL;try{f(_SPLG[k]||gid);}finally{_SPLG.ctx=oc;_curPage=op;}}
+      else f(gid);});});
   try{Object.keys(_A3_BLOKLAR||{}).forEach(pfx=>{
     if(_A3_BLOKLAR[pfx].oyunSec===false)return;
     isler.push(()=>{if(!_a3Data[pfx]||_a3Data[pfx].oyun!==gid)_a3SetOyunTemel(pfx,gid);});});}catch(e){}
