@@ -31594,12 +31594,14 @@ function _hsBlok(gid,c,ho){   // ho=true: ⚡ Hızlı On'un 📐 Hesaplama kart�
     const x=o.t==='t'?`<span${pop(`📅 <b>${o.x}</b> = hedef çekilişin (${c.hedef}) ayın günü`)}>${o.x}</span>`
       :o.t==='e'?`<span${pop(`➕ Ek sayı <b>${o.x}</b> = sondan 2. sayı (${V.ana[V.ana.length-2]}) − sondan 3. sayı (${V.ana[V.ana.length-3]})`)}>${o.x}</span>`
       :`<span class="df-x">${o.x}</span>`;
-    return `<div class="df-k"><span class="df-p">${P}</span>${x}<span class="df-r${kls(d)}">${o.r}${isar(d)}</span></div>`;};
+    return `<div class="df-k" data-kn-satir="k${_kb}.${_kn++}"><span class="df-p">${P}</span>${x}<span class="df-r${kls(d)}" data-kn-id="r">${o.r}${isar(d)}</span></div>`;};
+  let _kb=0,_kn=0;   // 📍 konum ortakları: satır kimlikleri (blok.sıra) — Yeni ve geçmiş sütunlarda aynı konum aynı kimliği taşır
   const blokHtml=b=>{
+    _kb=b.bi;_kn=0;
     b.satir.forEach((row,ri)=>row.forEach((v,ci)=>{deger[b.bi+'.'+ri+'.'+ci]=v;uniq.add(v);}));
-    const zin=b.satir.map((row,ri)=>`<div class="df-z">`+row.map((v,ci)=>{const k=b.bi+'.'+ri+'.'+ci,d=dur(v);
-      return `<span class="df-c${kls(d)}${sec.includes(k)?' df-sec':''}" onclick="${tik}('${k}')">${v}${isar(d)}</span>`+(ci<row.length-1?'<i class="df-s">-</i>':'');}).join('')+`</div>`).join('');
-    const dis=b.dis.length?`<div class="df-ara"></div><div class="df-kutu"><div class="df-kk">${b.dis.map(o=>{const d=dur(o.r);uniq.add(o.r);return `<div class="df-k"><span class="df-p">${b.P}</span><span class="df-x">${o.x}</span><span class="df-r${kls(d)}">${o.r}${isar(d)}</span></div>`;}).join('')}</div><div class="df-et">${ekAd}</div></div>`:'';
+    const zin=b.satir.map((row,ri)=>`<div class="df-z" data-kn-satir="z${b.bi}.${ri}">`+row.map((v,ci)=>{const k=b.bi+'.'+ri+'.'+ci,d=dur(v);
+      return `<span class="df-c${kls(d)}${sec.includes(k)?' df-sec':''}" data-kn-id="${ci+1}" onclick="${tik}('${k}')">${v}${isar(d)}</span>`+(ci<row.length-1?'<i class="df-s">-</i>':'');}).join('')+`</div>`).join('');
+    const dis=b.dis.length?`<div class="df-ara"></div><div class="df-kutu"><div class="df-kk">${b.dis.map(o=>{const d=dur(o.r);uniq.add(o.r);return `<div class="df-k" data-kn-satir="k${_kb}.${_kn++}"><span class="df-p">${b.P}</span><span class="df-x">${o.x}</span><span class="df-r${kls(d)}" data-kn-id="r">${o.r}${isar(d)}</span></div>`;}).join('')}</div><div class="df-et">${ekAd}</div></div>`:'';
     return `<div class="df-blok"><div class="df-sat">${b.kol.map(o=>kolHtml(b.P,o)).join('')}${dis}</div><div class="df-zinc">${zin}</div></div>`;};
   const govde=V.bloklar.map(blokHtml).join('');
   let ozet='';
@@ -32017,7 +32019,7 @@ function _hsRender(){
   const tok=++_hsTok,sab=`display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,${sut.length>1?300:700}px),1fr));gap:14px;align-items:start`;
   const zs=document.getElementById('hsZincir');if(zs)zs.value=_dfZincirSay()?String(_dfZincirSay()):'';
   // 📓 DEFTER (kullanıcı 2026-12-10): el yazısı nottaki düzen sayfanın EN ÜSTÜNDE — 📐 dikey çıkarma sütunları + yatay +1 zincir satırları, hemen altında ➗ Çift Sayılar
-  const defter=`<section class="hs-sec"><div class="hs-sec-h">📐 ÖZEL HESAPLAMA · DEFTER</div><div id="hsGrid" style="${sab}">`+sut.map(c=>`<div style="min-width:0">${_hsBlok(gid,c)}</div>`).join('')+`</div></section>`
+  const defter=`<section class="hs-sec"><div class="hs-sec-h">📐 ÖZEL HESAPLAMA · DEFTER</div><div id="hsGrid" style="${sab}"${_knGrid('df',gid)}>`+sut.map(c=>`<div style="min-width:0"${_knSut(c)}>${_hsBlok(gid,c)}</div>`).join('')+`</div></section>`
     +`<section class="hs-sec"><div class="hs-sec-h">➗ ÇİFT SAYILAR</div><div style="${sab}"${_knGrid('yr',gid)}>`
     +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsYarimHtml(gid,getGame(gid),c)}</div>`).join('')+`</div></section>`;
   el.innerHTML=defter+``
@@ -33438,7 +33440,7 @@ function _hoHesRender(){
   window._hoKumeHazir=false;const tok=++_hoHesTok,K=parseInt((document.getElementById('hoHesAdet')||{}).value)||10,sab=`display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,${sut.length>1?300:700}px),1fr));gap:14px;align-items:start`;
   const bek=t=>`<div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ ${t}</div>`;
   const hzs=document.getElementById('hoHesZincir');if(hzs)hzs.value=_dfZincirSay()?String(_dfZincirSay()):'';
-  const hdefter=`<section class="hs-sec"><div class="hs-sec-h">📐 ÖZEL HESAPLAMA · DEFTER</div><div style="${sab}">`+sut.map(c=>`<div style="min-width:0">${_hsBlok('hizlion',c,true)}</div>`).join('')+`</div></section>`
+  const hdefter=`<section class="hs-sec"><div class="hs-sec-h">📐 ÖZEL HESAPLAMA · DEFTER</div><div style="${sab}"${_knGrid('df','hizlion')}>`+sut.map(c=>`<div style="min-width:0"${_knSut(c)}>${_hsBlok('hizlion',c,true)}</div>`).join('')+`</div></section>`
     +`<section class="hs-sec"><div class="hs-sec-h">➗ ÇİFT SAYILAR</div><div style="${sab}"${_knGrid('yr','hizlion')}>`
     +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsYarimHtml('hizlion',_HO_GAME,c)}</div>`).join('')+`</div></section>`;
   el.innerHTML=hdefter
@@ -34466,12 +34468,12 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
      imza:()=>{const d=_soGetDraws()||[];return ['so',_soGame,d.length,(d[0]||{}).date].join('|');},
      onceki:(T)=>{const d=_soGetDraws()||[],ix=d.findIndex(x=>x.date===T);if(ix<0)return null;const r=[];for(let i=1;i<=2;i++){const a=d[ix+i];if(!a||d.length-(ix+i)-1<2)return null;r.push(a.date);}return r;},
      kolon:(T)=>{const d=_soGetDraws()||[],sc=window._soCopy;try{return '<div>'+_soKolonHtml(d,_soGetGame(),T,98)+'</div>';}finally{window._soCopy=sc;}}},
-    {ad:'İlişki / 2/ + 1',uygun:p=>!!(p.dataset&&(p.dataset.knSag==='il'||p.dataset.knSag==='yr'||p.dataset.knSag==='cr')),
+    {ad:'İlişki / 2/ + 1',uygun:p=>!!(p.dataset&&(p.dataset.knSag==='il'||p.dataset.knSag==='yr'||p.dataset.knSag==='cr'||p.dataset.knSag==='df')),
      bagla:p=>{const gid=p.dataset.knGid,tur=p.dataset.knSag,D=()=>(gid==='hizlion'?_hoDraws:_kbGetDraws(gid))||[];
        return {imza:()=>['ilyr',tur,gid,D().length,(D()[0]||{}).date].join('|'),
         onceki:(T)=>{const d=D(),ix=d.findIndex(x=>x.date===T);if(ix<0)return null;const r=[];for(let i=1;i<=2;i++){const a=d[ix+i];if(!a||!d[ix+i+1])return null;r.push(a.date);}return r;},
         kolon:(T)=>{const d=D(),ix=d.findIndex(x=>x.date===T),g=gid==='hizlion'?_HO_GAME:getGame(gid),c={hedef:T,son:d[ix+1],actual:d[ix],prior:d.slice(ix+1)};
-          return `<div data-kn-sut="gecmis" data-kn-tarih="${T}">`+(tur==='il'?_hsIliskiHtml(gid,g,c):tur==='cr'?_hsCarpimHtml(gid,g,c):_hsYarimHtml(gid,g,c))+'</div>';}};}}
+          return `<div data-kn-sut="gecmis" data-kn-tarih="${T}">`+(tur==='il'?_hsIliskiHtml(gid,g,c):tur==='cr'?_hsCarpimHtml(gid,g,c):tur==='df'?_hsBlok(gid,c,gid==='hizlion'):_hsYarimHtml(gid,g,c))+'</div>';}};}}
     ,{ad:'Excel',uygun:p=>!!p.closest('#exGrid'),
      imza:()=>['ex',window._exRenderNo].join('|'),
      onceki:(T)=>{const d=_kbGetDraws(_exGame)||[],ix=d.findIndex(x=>x.date===T);if(ix<0)return null;const r=[];for(let i=1;i<=2;i++){const a=d[ix+i];if(!a)return null;r.push(a.date);}return r;},
