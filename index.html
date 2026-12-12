@@ -1602,7 +1602,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
    <select id="occDateSel3" onchange="_occRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;flex:1;min-width:0"></select>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
-   <select id="occAdet" onchange="_occRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="5">5 bilet</option><option value="10" selected>10 bilet</option><option value="15">15 bilet</option><option value="20">20 bilet</option></select>
+   <select id="occHavuz" onchange="_occAyarDegis()" title="Havuz büyüklüğü (filtrenin bıraktığı en çok sayı)" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"></select><select id="occMinOy" onchange="_occAyarDegis()" title="Filtre: bir sayının havuza girmesi için en az kaç kaynağın onu seçmesi gerekir" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="1">filtre: ≥1 kaynak</option><option value="2" selected>filtre: ≥2 kaynak</option><option value="3">filtre: ≥3 kaynak</option></select><select id="occMod" onchange="_occAyarDegis()" title="Bilet yapısı" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="dag" selected>🧩 Dağınık bilet (en yüksek ≥3 şansı)</option><option value="k43">🎯 Kapsama: havuzdan 4 çıkarsa ≥3</option><option value="k33">🎯 Kapsama: havuzdan 3 çıkarsa ≥3</option><option value="k54">🎯 Kapsama: havuzdan 5 çıkarsa ≥4</option></select><select id="occAdet" title="Bilet adedi (dağınık modda)" onchange="_occAyarDegis()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="5">5 bilet</option><option value="10" selected>10 bilet</option><option value="15">15 bilet</option><option value="20">20 bilet</option></select>
   </div>
   <div id="occOut" data-ny-yok="1"></div>
  </div>
@@ -32662,43 +32662,136 @@ function _occHacHtml(g,c){
     ozet=`<div style="font-size:.6rem;margin:0 0 4px;text-align:center" data-ny-yok="1">havuz (${havuz.size}): <strong style="color:var(--green)">✓ ${hn} net</strong> · <strong style="color:#c2410c">~ ${hy} yakın</strong></div>`;}
   return _actBas(c)+ozet+h+`<div style="font-size:.54rem;color:var(--muted);line-height:1.5;margin-bottom:4px">son çekiliş (${c.son?String(c.son.date).slice(0,10):'—'}): ${[...S].join(' ')}</div>`;
 }
+// ═══ 🎯 OCC V4 — OYUNA ÖZEL TAHMİN TABLOSU + FİLTRE + KAPSAMA (kullanıcı 2026-12-12: 'yeni/geçmiş aynı görünüyor; gerçek bir filtre görmeliyim; CHT'yi, kuantumu, AI tahmini ne gerekiyorsa kullan, oyuna özel tahmin yazan tablolar; en az 3, 4-5 net'; hedef oyunlar Süper Loto, Şans Topu, sonra Sayısal, On Numara).
+// Her sütun (🔮 Yeni + geçmiş testler) KENDİ tarihinden ÖNCEKİ çekilişlerle (ileriye bakmaz) 6 kaynağı çalıştırır; her kaynak P sayılık listesini verir (P = havuz büyüklüğü):
+//  🎫 CHT havuzu (_chtHesapla) · ⚛️ Kuantum süperpozisyon (_kqSkor q_super) · 🧠 AI birleşik (_qtCombinedBundle biletlerinde sıklık) · ⛓️ Markov-2 · ⏳ Hazard (_TS_TIP) · 🔯 Occ çizgi analizi (_occPuan).
+// Oy = sayıyı seçen kaynak adedi; FİLTRE = en az N kaynak (#occMinOy); havuz = filtreden geçenlerin en yüksek oylu P'si (eşitlikte kaynak sıralarının toplamı).
+// Biletler: 🎯 KAPSAMA (lotto tasarımı, açgözlü küme örtüsü `_occTekerlek(v,k,m,t)`): havuzdaki v sayıdan m'si çekilişte çıkarsa en az bir bilet ≥t net — MATEMATİKSEL KOŞULLU GARANTİ (koşulun gerçekleşme olasılığı havuzun isabetine bağlı);
+//  ya da 🧩 Dağınık (_tsBiletler paketi; 'en az bir bilet ≥3' olasılığının tavanı). On Numara'da yalnız dağınık. Ayar şeması `_occAyar` {havuz:int 4..30, minOy:1..3, mod:'k43'|'k33'|'k54'|'dag'} doğrulanır (bozuk → varsayılan).
+const _OCC_KAY=[{id:'cht',e:'🎫',ad:'CHT havuzu'},{id:'kq',e:'⚛️',ad:'Kuantum süperpozisyon'},{id:'ai',e:'🧠',ad:'AI birleşik'},{id:'mk',e:'⛓️',ad:'Markov-2'},{id:'hz',e:'⏳',ad:'Hazard'},{id:'occ',e:'🔯',ad:'Occ çizgi analizi'}];
+const _OCC_MODLAR={k43:{m:4,t:3},k33:{m:3,t:3},k54:{m:5,t:4}};
+function _occK(g){return g.id==='sayisal'?6:g.count;}   // Sayısal 6 ana sayı oynanır
+function _occAyarOku(){const v=_lsOku('_occAyar',{});const o={};
+  if(v&&typeof v==='object'){const h=parseInt(v.havuz);if(h>=4&&h<=30)o.havuz=h;const m=parseInt(v.minOy);if(m>=1&&m<=3)o.minOy=m;if(['k43','k33','k54','dag'].includes(v.mod))o.mod=v.mod;}return o;}
+function _occAyarDegis(){try{const o={havuz:parseInt((document.getElementById('occHavuz')||{}).value)||0,minOy:parseInt((document.getElementById('occMinOy')||{}).value)||2,mod:(document.getElementById('occMod')||{}).value||'dag'};localStorage.setItem('_occAyar',JSON.stringify(o));}catch(e){}_occRender();}
+function _occHavuzSec(g){const k=_occK(g);return g.id==='onnumara'?[16,20,24,28]:[k*2-2,k*2,k*2+2,k*2+4].filter(x=>x>k&&x<=16);}
+// Kaynaklar (her sütun için bir kez; c._kay önbelleği)
+function _occKaynak(gid,g,c,P){
+  if(c._kay&&c._kay.P===P)return c._kay;
+  const M=g.max,L={},top=(sk)=>{const a=[];for(let n=1;n<=M;n++)a.push(n);a.sort((x,y)=>(sk[y]||0)-(sk[x]||0)||x-y);return a.slice(0,P);};
+  const dene=(id,f)=>{try{const r=f();if(r&&r.length)L[id]=r.slice(0,P);}catch(e){console.warn('occ kaynak',id,e);}};
+  dene('cht',()=>{const D=_chtHesapla(c.prior,g);if(!D)return null;const h=D.havuz.slice();const sira=(D.sirali||[]).slice().sort((a,b)=>((b&&b.lift)||0)-((a&&a.lift)||0)).map(x=>x&&x.n).filter(n=>typeof n==='number'&&!h.includes(n));return h.concat(sira).filter(n=>n>=1&&n<=M);});
+  dene('kq',()=>{const Hs=c.prior.slice(0,300).map(d=>[...(d.nums||[])].sort((a,b)=>a-b));return top(_kqSkor('q_super',Hs,M,{}));});
+  dene('ai',()=>{const tk=_qtCombinedBundle(g,c.prior,10)||[];const f={};tk.forEach((t,i)=>((t&&t.main)||t||[]).forEach(n=>{f[n]=(f[n]||0)+1+0.001*(10-i);}));return top(f);});
+  const SF=_kqSF(gid,c.prior,c.hedef);
+  ['mk','hz'].forEach(id=>dene(id,()=>{const t=_tsTipBul(id);const sk={};for(let n=1;n<=M;n++)sk[n]=t.puan(SF.F,n,SF.S);return top(sk);}));
+  dene('occ',()=>top(_occPuan(gid,M,c.prior,c.hedef)));
+  const oy={},rs={};
+  _OCC_KAY.forEach(s=>{(L[s.id]||[]).forEach((n,i)=>{oy[n]=(oy[n]||0)+1;rs[n]=(rs[n]||0)+(P-i);});});
+  const sira=Object.keys(oy).map(Number).sort((a,b)=>oy[b]-oy[a]||rs[b]-rs[a]||a-b);
+  return c._kay={P,L,oy,rs,sira,SF};
+}
+// 🎯 Kapsama tasarımı: v sayılık havuz, k'lık biletler; her m'li alt küme bir bilette ≥t elemanla bulunur. Açgözlü (tembel) küme örtüsü, indeks düzeyinde → (v,k,m,t) başına bir kez hesaplanır.
+const _OCC_TK={};
+function _occKombi(arr,r){const out=[],cur=[];(function rec(s){if(cur.length===r){out.push(cur.slice());return;}for(let i=s;i<=arr.length-(r-cur.length);i++){cur.push(arr[i]);rec(i+1);cur.pop();}})(0);return out;}
+function _occTekerlek(v,k,m,t){
+  const kk=v+'|'+k+'|'+m+'|'+t;if(_OCC_TK[kk])return _OCC_TK[kk];
+  if(v>16||k>=v||m>v||t>k||t>m)return null;
+  const idx=[];for(let i=0;i<v;i++)idx.push(i);
+  const altK=_occKombi(idx,m),sid=new Int32Array(1<<v).fill(-1);altK.forEach((c,i)=>{let b=0;c.forEach(x=>b|=1<<x);sid[b]=i;});
+  const adaylar=_occKombi(idx,k),kap=[];
+  adaylar.forEach(T=>{const ic=T,dis=idx.filter(x=>!T.includes(x)),l=[];
+    for(let j=t;j<=Math.min(m,k);j++){if(m-j>dis.length)continue;const A=_occKombi(ic,j),B=_occKombi(dis,m-j);A.forEach(a=>B.forEach(bb=>{let b=0;a.forEach(x=>b|=1<<x);bb.forEach(x=>b|=1<<x);l.push(sid[b]);}));}
+    kap.push(Int32Array.from(l));});
+  const acik=new Uint8Array(altK.length).fill(1);let kalan=altK.length;
+  const H=adaylar.map((T,i)=>[kap[i].length,i]);H.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+  const sec=[];
+  while(kalan>0&&H.length){
+    let enI=-1,enG=-1,enP=-1;
+    for(let p=0;p<H.length;p++){const it=H[p];if(it[0]<=enG)break;let g0=0;const l=kap[it[1]];for(let q=0;q<l.length;q++)if(acik[l[q]])g0++;it[0]=g0;if(g0>enG||(g0===enG&&it[1]<enI)){enG=g0;enI=it[1];enP=p;}}
+    if(enG<=0)break;
+    sec.push(adaylar[enI]);kap[enI].forEach(q=>{if(acik[q]){acik[q]=0;kalan--;}});H.splice(enP,1);H.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+  }
+  return _OCC_TK[kk]=sec;
+}
+function _occHavuz(g,K,minOy){const P=K.P;let h=K.sira.filter(n=>K.oy[n]>=minOy).slice(0,P);return h;}
+function _occTabloHtml(g,c,K,havuz,minOy){
+  const aSet=c.actual?new Set([...(c.actual.nums||[]),...(c.actual.bonus||[])]):null,yS=aSet?_fadYakinSet(aSet,g.max):null;
+  const hv=new Set(havuz),goster=K.sira.slice(0,Math.max(havuz.length+6,K.P));
+  const hc='padding:1px 3px;text-align:center;font-size:.6rem;border-bottom:1px solid var(--border)';
+  const satir=n=>{const net=aSet&&aSet.has(n),yk=aSet&&!net&&yS.has(n),ic=hv.has(n);
+    const nb=`<span style="display:inline-block;min-width:22px;padding:1px 4px;border-radius:5px;font-weight:800;${net?'background:#bbf7d0;color:#14532d':yk?'background:#fed7aa;color:#9a3412':'background:'+(ic?'#eef2ff':'transparent')+';color:'+(ic?'#1e1b4b':'#94a3b8')}">${n}${net?'✓':yk?'~':''}</span>`;
+    return `<tr style="${ic?'':'opacity:.55'}"><td style="${hc}">${nb}</td>`+_OCC_KAY.map(s=>`<td style="${hc}">${(K.L[s.id]||[]).includes(n)?'●':''}</td>`).join('')+`<td style="${hc};font-weight:800;color:${K.oy[n]>=3?'#15803d':K.oy[n]>=2?'#a16207':'#94a3b8'}">${K.oy[n]}</td></tr>`;};
+  let ust=`<tr><th style="${hc}">sayı</th>`+_OCC_KAY.map(s=>`<th style="${hc}" title="${s.ad}">${s.e}</th>`).join('')+`<th style="${hc}">oy</th></tr>`;
+  let alt='';
+  if(aSet)alt=`<tr><td style="${hc};font-weight:700">✓</td>`+_OCC_KAY.map(s=>`<td style="${hc};font-weight:800;color:#15803d">${(K.L[s.id]||[]).filter(n=>aSet.has(n)).length}</td>`).join('')+`<td style="${hc}"></td></tr>`;
+  const hn=aSet?havuz.filter(n=>aSet.has(n)).length:0,hy=aSet?havuz.filter(n=>!aSet.has(n)&&yS.has(n)).length:0;
+  const idk='occHv'+Math.abs(_qtHash(g.id+c.hedef+havuz.join(',')));
+  window['_actCp_'+idk]=`🎯 Occ havuzu (filtre ≥${minOy} kaynak) — ${g.name} (${c.hedef}) — ${havuz.length} sayı\n${havuz.slice().sort((a,b)=>a-b).join(' ')}`;
+  const kop=c.actual?'':`<button onclick="_caCopy(window['_actCp_${idk}']);showToast('📋 Havuz kopyalandı')" class="copy-btn" style="font-size:.56rem;padding:2px 8px">📋</button>`;
+  return `<div data-kn-atla="1" style="border:1px solid var(--border);border-radius:10px;padding:5px 7px;background:var(--surface);margin-bottom:6px">`
+    +`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:.64rem;font-weight:800;color:#1e40af">🎯 Havuz (${havuz.length}) · filtre ≥${minOy} kaynak${aSet?` · <span style="color:var(--green)">✓ ${hn} net</span> · <span style="color:#c2410c">~ ${hy} yakın</span>`:''}</span>${kop}</div>`
+    +`<div data-lp="${havuz.slice().sort((a,b)=>a-b).join(' ')}" style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:5px">${havuz.slice().sort((a,b)=>a-b).map(n=>_fadRozet(n,aSet?_fadDurum(n,aSet,yS):'')).join('')}</div>`
+    +`<details><summary style="font-size:.58rem;color:var(--muted);cursor:pointer">📊 Kaynak tablosu (${goster.length} aday · ● = kaynak seçti)</summary><table style="border-collapse:collapse;width:100%;margin-top:3px">${ust}${goster.map(satir).join('')}${alt}</table></details></div>`;
+}
+function _occBiletHtml(gid,g,c,K,havuz,mod,adet){
+  const k=_occK(g),aSet=c.actual?new Set([...(c.actual.nums||[]),...(c.actual.bonus||[])]):null;
+  const mm=_OCC_MODLAR[mod];
+  if(!mm||g.id==='onnumara'||havuz.length<=k){
+    const sk={};K.sira.forEach((n,i)=>{sk[n]=K.oy[n]*1000+(K.rs[n]||0);});
+    const bil=_tsBiletler(gid,K.SF.S,K.SF.F,{id:'occ',ad:'🎯 Occ',puan:(FF,n)=>sk[n]||0},adet).map(t=>t.slice(0,k));
+    return _actKart('🧩 Dağınık biletler (oy sırasıyla)',bil.map(t=>({main:t,bonus:[]})),g,c,'occd','#a16207');
+  }
+  const v=Math.min(16,havuz.length),hv=havuz.slice(0,v),W=_occTekerlek(v,k,mm.m,mm.t);
+  if(!W||!W.length)return '<div style="font-size:.62rem;color:var(--muted)">Kapsama kurulamadı.</div>';
+  const bil=W.map(T=>T.map(i=>hv[i]).sort((a,b)=>a-b));
+  let kosul=`<div style="font-size:.6rem;margin:0 0 3px;color:#1e40af;font-weight:700">🎯 Havuzdaki ${v} sayıdan ${mm.m}'${mm.m===3?'ü':mm.m===4?'ü':'i'} çıkarsa en az bir bilet ≥${mm.t} net · ${bil.length} bilet</div>`;
+  if(aSet){const ana=new Set((c.actual.nums||[]).slice(0,g.id==='sayisal'?7:k));const ic=hv.filter(n=>ana.has(n)).length,ok=ic>=mm.m;
+    kosul+=`<div style="font-size:.6rem;margin:0 0 3px;font-weight:700;color:${ok?'#15803d':'#94a3b8'}">havuzdan çıkan: ${ic} → ${ok?'koşul sağlandı ✓':'koşul sağlanmadı'}</div>`;}
+  return kosul+_actKart('🎯 Kapsama biletleri',bil.map(t=>({main:t,bonus:[]})),g,c,'occk'+mod,'#1e40af');
+}
 function _occKolon(gid,g,c,adet){
-  if(!c.prior||c.prior.length<30)return _actBas(c)+'<div style="font-size:.62rem;color:var(--muted)">Yeterli geçmiş çekiliş yok.</div>';
-  const p=_occPuan(gid,g.max,c.prior,c.hedef),SF=_kqSF(gid,c.prior,c.hedef);
-  const bil=_tsBiletler(gid,SF.S,SF.F,{id:'occ',ad:'🔯 Occ',ac:'Oyuna özel haç: son 3 çekilişin sayıları uzun/kısa çizgilerde işaretlenir, çizgiyi tamamlayan ve komşu sayılar puan alır',puan:(FF,n)=>p[n]||0},adet);
-  return _actBas(c)+_actKart('🔯 Occ biletleri',bil.map(t=>({main:t,bonus:[]})),g,c,'occ','#a16207');
+  if(!c.prior||c.prior.length<60)return _actBas(c)+'<div style="font-size:.62rem;color:var(--muted)">Yeterli geçmiş çekiliş yok.</div>';
+  const A=_occAyarOku(),sec=_occHavuzSec(g),P=sec.includes(A.havuz)?A.havuz:sec[1]||sec[0],minOy=A.minOy||2,mod=A.mod||'dag';
+  const K=_occKaynak(gid,g,c,P),hv=_occHavuz(g,K,minOy);
+  return _actBas(c)+_occTabloHtml(g,c,K,hv,minOy)+_occBiletHtml(gid,g,c,K,hv,mod,adet);
 }
 let _occGame=null,_occToken=0;
 function _occSetGame(){const yeni=(state&&state.selectedGame)||GAMES[0].id,ayni=(_occGame===yeni);_occGame=yeni;if(_curPage==='occ'){_occSecenek(!ayni);_occRender();}}   // aynı oyun yeniden bildirilirse (otomatik veri güncellemesi) geçmiş test seçimleri korunur
 function _occSecenek(sifirla){
   let gid=(state&&state.selectedGame)||GAMES[0].id;if(!getGame(gid)||gid==='hizlion')gid=GAMES[0].id;_occGame=gid;
-  const draws=_kbGetDraws(gid)||[];
+  const g=getGame(gid),draws=_kbGetDraws(gid)||[];
   const h='<option value="">— geçmiş test seç —</option>'+draws.slice(0,85).map(d=>`<option value="${d.date}">${d.date}</option>`).join('');
   ['occDateSel','occDateSel2','occDateSel3'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
+  const A=_occAyarOku(),sec=_occHavuzSec(g),hz=document.getElementById('occHavuz');
+  if(hz){hz.innerHTML=sec.map(x=>`<option value="${x}">havuz: ${x} sayı</option>`).join('');hz.value=String(sec.includes(A.havuz)?A.havuz:(sec[1]||sec[0]));}
+  const mo=document.getElementById('occMinOy');if(mo&&A.minOy)mo.value=String(A.minOy);
+  const md=document.getElementById('occMod');if(md){if(A.mod)md.value=A.mod;[...md.options].forEach(o=>{o.disabled=(g.id==='onnumara'&&o.value!=='dag');});if(g.id==='onnumara')md.value='dag';}
 }
 function _occRender(){
   const el=document.getElementById('occOut');if(!el)return;
   let gid=_occGame||(state&&state.selectedGame)||GAMES[0].id;if(!getGame(gid)||gid==='hizlion')gid=GAMES[0].id;_occGame=gid;
   const g=getGame(gid),draws=_kbGetDraws(gid)||[];
   const bas=document.getElementById('occBaslik');if(bas)bas.textContent='🔯 Occ — '+g.emoji+' '+g.name;
-  if(draws.length<60){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok.</div>';return;}
+  if(draws.length<80){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok.</div>';return;}
   const sut=[{prior:draws,hedef:_dxSonraki(gid),actual:null,son:draws[0],s:0}];
   ['occDateSel','occDateSel2','occDateSel3'].forEach(id=>{
     const v=(document.getElementById(id)||{}).value;if(!v)return;
-    const ix=draws.findIndex(d=>d.date===v);if(ix<0||draws.length-ix-1<40)return;
+    const ix=draws.findIndex(d=>d.date===v);if(ix<0||draws.length-ix-1<60)return;
     sut.push({prior:draws.slice(ix+1),hedef:v,actual:draws[ix],son:draws[ix+1],s:ix+1});
   });
   const adet=parseInt((document.getElementById('occAdet')||{}).value)||10;
   const sab='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start';
-  const bolum=(id,bs,atla)=>`<section class="hs-sec"><div class="hs-sec-h">${bs}</div><div style="${sab}">`+sut.map((c,i)=>`<div id="occ${id}${i}" style="min-width:0" data-ex-atla="1"${atla?' data-kn-atla="1"':_knSut(c)}><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ hazırlanıyor…</div></div>`).join('')+'</div></section>';
-  el.innerHTML=bolum('H','🔯 MAGIC CROSS · yerleştirme <span style="font-weight:600;color:var(--muted);letter-spacing:0;font-size:.58rem">⚪ beyaz = çıkmadı · 🟩 çıkan (✓ net) · 🟧 ±1 yakın (~) · ⬛ kalın çerçeve = havuz (en yüksek puanlı sayılar) · ● son çekilişin sayısı</span>',true)+bolum('B','🎫 OCC BİLETLERİ');
+  const kol=(id,atla)=>`<div style="${sab}">`+sut.map((c,i)=>`<div id="occ${id}${i}" style="min-width:0" data-ex-atla="1"${atla?' data-kn-atla="1"':_knSut(c)}><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ hazırlanıyor…</div></div>`).join('')+'</div>';
+  el.innerHTML=`<section class="hs-sec"><div class="hs-sec-h">🎯 OYUNA ÖZEL TAHMİN · ${g.name} <span style="font-weight:600;color:var(--muted);letter-spacing:0;font-size:.58rem">🎫 CHT · ⚛️ Kuantum · 🧠 AI · ⛓️ Markov-2 · ⏳ Hazard · 🔯 Occ → oy · filtre → havuz → biletler</span></div>${kol('B')}</section>`
+    +`<details class="hs-sec" style="padding-top:6px"><summary class="hs-sec-h" style="cursor:pointer">🔯 MAGIC CROSS görünümü <span style="font-weight:600;color:var(--muted);letter-spacing:0;font-size:.58rem">⚪ çıkmadı · 🟩 çıkan (✓) · 🟧 ±1 yakın (~) · ⬛ kalın çerçeve = Occ havuzu · ● son çekiliş</span></summary>${kol('H',true)}</details>`;
   const tok=++_occToken;
   const put=(id,i,f)=>{const e=document.getElementById('occ'+id+i);if(!e)return;try{e.innerHTML=f();}catch(er){console.warn('occ',er);e.innerHTML='<div style="color:#cc2222;font-size:.7rem">⚠️ Bu bölüm hesaplanamadı.</div>';}};
   sut.forEach((c,i)=>setTimeout(()=>{
     if(tok!==_occToken)return;
-    put('H',i,()=>_occHacHtml(g,c));
-    setTimeout(()=>{if(tok!==_occToken)return;put('B',i,()=>_occKolon(gid,g,c,adet));},20);
-  },20+i*50));
+    put('B',i,()=>_occKolon(gid,g,c,adet));
+    setTimeout(()=>{if(tok!==_occToken)return;put('H',i,()=>_occHacHtml(g,c));},20);
+  },30+i*80));
 }
 function _occInit(){_occGame=(state&&state.selectedGame)||GAMES[0].id;_occSecenek(false);_occRender();}
 // ⚡ Hızlı On kartı (kullanıcı 2026-12-07): aynı Kuantum motoru, veri YALNIZCA `_hoDraws` (izolasyon). Ayar şeması (`_hoAyar`): kqAlgo ∈ {_KQ_OTO.id}∪_KQ_AN ids, kqN ∈ {10,20,40}; geçersiz/bozuk değer sessizce atılır.
