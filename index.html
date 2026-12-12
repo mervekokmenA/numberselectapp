@@ -32626,11 +32626,23 @@ function _occGeo(gid,M){
 function _occSet(d,M){const F=new Set();((d&&d.nums)||[]).slice(0,40).forEach(n=>{n=+n;if(n>=1&&n<=M)F.add(n);});return F;}
 const _OCC_AGIRLIK=[1,.55,.3];
 // mod: 'cizgi' yalnız çizgi tamamlama, 'komsu' yalnız komşuluk yayılımı, 'her' (varsayılan) ikisi birlikte
+// V3.1 (kullanıcı 2026-12-12: 'burası aynı görünüyor'): ham puan YAPISAL YANLILIK taşır — orta şeritteki (1–15) sayılar iki uzun çizgide birden yer aldığı için çekiliş ne olursa olsun daha çok puan toplar ve havuz hep aynı yerde (1 2 3 4 5 11 …) kümelenirdi.
+// Düzeltme: puandan, AYNI geometri ve aynı çekiliş büyüklüğünde RASTGELE çekilişlerde beklenen puan (300 sabit tohumlu çekiliş, önbellekli) çıkarılır → yalnız çekilişin gerçek sapması kalır. `_OCC_MERKEZ=false` eski davranışı verir (ölçüm için).
+let _OCC_MERKEZ=true;
+function _occKatki(geo,F,m0,s,w){
+  if(m0!=='komsu')geo.lines.forEach(cz=>{const m=cz.filter(v=>F.has(v)).length;if(!m)return;cz.forEach(v=>{const o=m-(F.has(v)?1:0);s[v]+=w*o*o;});});
+  if(m0!=='cizgi')F.forEach(n=>{(geo.nb[n]||[]).forEach(v=>{s[v]+=w*0.5;});});}
+const _OCC_EK={};
+function _occBeklenen(gid,M,K,mod){
+  const kk=gid+'|'+M+'|'+K+'|'+(mod||'her');if(_OCC_EK[kk])return _OCC_EK[kk];
+  const geo=_occGeo(gid,M),E=new Array(M+2).fill(0),N=300;let sd=12345;
+  const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
+  for(let t=0;t<N;t++){const F=new Set();while(F.size<K)F.add(1+Math.floor(rnd()*M));_occKatki(geo,F,mod||'her',E,1/N);}
+  return _OCC_EK[kk]=E;}
 function _occSkor(gid,M,prior,mod){
-  const geo=_occGeo(gid,M),s=new Array(M+2).fill(0),m0=mod||'her';
-  (prior||[]).slice(0,3).forEach((d,i)=>{const F=_occSet(d,M),w=_OCC_AGIRLIK[i];
-    if(m0!=='komsu')geo.lines.forEach(cz=>{const m=cz.filter(v=>F.has(v)).length;if(!m)return;cz.forEach(v=>{const o=m-(F.has(v)?1:0);s[v]+=w*o*o;});});
-    if(m0!=='cizgi')F.forEach(n=>{(geo.nb[n]||[]).forEach(v=>{s[v]+=w*0.5;});});});
+  const geo=_occGeo(gid,M),s=new Array(M+2).fill(0),m0=mod||'her',kul=(prior||[]).slice(0,3);
+  let tw=0;kul.forEach((d,i)=>{_occKatki(geo,_occSet(d,M),m0,s,_OCC_AGIRLIK[i]);tw+=_OCC_AGIRLIK[i];});
+  if(_OCC_MERKEZ&&kul.length){const K=Math.max(1,Math.min(M-1,((kul[0]||{}).nums||[]).length||5)),E=_occBeklenen(gid,M,K,m0);for(let n=1;n<=M;n++)s[n]-=tw*E[n];}
   return s;}
 function _occPuan(gid,M,prior,hedef,mod){const s=_occSkor(gid,M,prior,mod),mt=/(\d{4})-(\d{2})-(\d{2})/.exec(hedef||''),gun=mt?(+mt[1]*372+(+mt[2])*31+(+mt[3])):0,p=new Array(M+1).fill(0);
   for(let n=1;n<=M;n++)p[n]=s[n]+((((n*2654435761)^(gun*40503))>>>0)%997)/997*0.01;return p;}
