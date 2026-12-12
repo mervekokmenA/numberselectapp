@@ -1587,7 +1587,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
    <button onclick="_tsOk('kqAlgo',-1)" title="Önceki" style="font-size:.8rem;line-height:1;padding:3px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer">◀</button><select id="kqAlgo" onchange="_kqRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;max-width:100%"></select><button onclick="_tsOk('kqAlgo',1)" title="Sonraki" style="font-size:.8rem;line-height:1;padding:3px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer">▶</button>
    <select id="kqN" onchange="_kqRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="10">son 10 çekiliş</option><option value="20" selected>son 20 çekiliş</option><option value="30">son 30 çekiliş</option></select>
    <select id="kqAdet" onchange="_kqRender()" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="5">5 bilet</option><option value="10" selected>10 bilet</option><option value="15">15 bilet</option><option value="20">20 bilet</option></select>
-   <select id="kqYapi" onchange="_kqYapiDegis()" title="Bilet yapısı: Agresif = en yüksek puanlı havuzdan birbirine çok benzeyen biletler (havuz tutarsa MANY bilet birden ≥eşik net); Paketli = biletler birbirinden ayrık (en az bir bilet ≥eşik olasılığı en yüksek)" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="yogun" selected>🔥 Agresif (yoğun havuz)</option><option value="paket">🧩 Paketli (dağıtık)</option></select>
+   <select id="kqYapi" onchange="_kqYapiDegis()" title="Bilet yapısı: Agresif = en yüksek puanlı havuzdan birbirine çok benzeyen biletler (havuz tutarsa MANY bilet birden ≥eşik net); Paketli = biletler birbirinden ayrık (en az bir bilet ≥eşik olasılığı en yüksek)" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="paket" selected>🧩 Paketli (en yüksek ≥3 şansı)</option><option value="yogun">🔥 Agresif (yoğun havuz)</option></select>
   </div>
   <div id="kqOut" data-ny-yok="1"></div>
  </div>
@@ -10432,7 +10432,16 @@ function _btColGoster(){
     const bas=document.getElementById('btColBas'+k);if(bas)bas.textContent='📊 Geçmiş Test'+(on?' · '+sel.value:'');
     if(!on){const rs=document.getElementById('btResultSection'+k),rc=document.getElementById('btResultContent'+k);if(rs)rs.style.display='none';if(rc)rc.innerHTML='';}
   });
+  _homeTb();
 }
+// 🎯 Ana Sayfa: oyuna özel tahmin tablosu (`#homeColsTB`, 🔮 Yeni + 📊 Geçmiş Test sütunlarının üstü); btDate/btDate2/btDate3'ten kurulur, yalnız Ana Sayfa görünürken (300 ms gecikmeli)
+let _homeTbZ=null;
+function _homeTb(){clearTimeout(_homeTbZ);_homeTbZ=setTimeout(()=>{try{
+  const el=document.getElementById('homeCols');if(!el||!el.offsetParent)return;
+  const gid=(state&&state.selectedGame)||GAMES[0].id;if(!getGame(gid))return;const draws=_kbGetDraws(gid)||[];if(draws.length<80)return;
+  const sut=[{prior:draws,hedef:(typeof _dxSonraki==='function'?_dxSonraki(gid):''),actual:null}];
+  ['','2','3'].forEach(k=>{const v=(document.getElementById('btDate'+k)||{}).value;if(!v)return;const ix=draws.findIndex(d=>d.date===v);if(ix<0||draws.length-ix-1<60)return;sut.push({prior:draws.slice(ix+1),hedef:v,actual:draws[ix]});});
+  _tbCiz(el,gid,sut);}catch(e){console.warn('homeTb',e);}},300);}
 function _btTarihDegisti(k){
   _btColGoster();
   try{updateAlgoScores();}catch(e){}
@@ -15313,7 +15322,7 @@ function _pageInit(id){
 }
 function showMainPage(id){
   if(_splitOn){_splitSet('L',id);return;}   // bölünmüş ekranda nav sol pencereyi değiştirir
-  const home=id==='home';
+  const home=id==='home';if(home)setTimeout(()=>{try{_homeTb();}catch(e){}},50);
   _curPage=id;
   _HOME_IDS.forEach(sid=>{
     const el=document.getElementById(sid);
@@ -31118,7 +31127,7 @@ function _tsRender(){
     sut.push({prior:draws.slice(ix+1),tarih:v,actual:draws[ix]});
   });
   const tok=++_tsToken;let bitti=0;window._tsSonKol={};
-  el.innerHTML=`<div id="tfGrid" style="display:grid;grid-template-columns:repeat(${sut.length},minmax(0,1fr));gap:14px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))">${sut.map(()=>'<div style="padding:14px;font-size:.7rem;color:var(--muted)">⏳ Kuruluyor…</div>').join('')}</div>`;
+  _tbCiz(el,gid,sut);el.innerHTML=`<div id="tfGrid" style="display:grid;grid-template-columns:repeat(${sut.length},minmax(0,1fr));gap:14px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))">${sut.map(()=>'<div style="padding:14px;font-size:.7rem;color:var(--muted)">⏳ Kuruluyor…</div>').join('')}</div>`;
   const grid=document.getElementById('tfGrid');
   sut.forEach((c,i)=>setTimeout(()=>{
     if(tok!==_tsToken)return;
@@ -31971,7 +31980,7 @@ function _patRender(){
   if(bekleyen.length)kolonlar.push({bas:'🔮 Yeni Tahmin · bekleyen gönderiler',liste:bekleyen});
   sut.slice(1).forEach(c=>kolonlar.push({bas:'📊 Geçmiş Test · '+c.hedef,liste:oyunluk.filter(x=>hedefTarih(x.p)===c.hedef)}));
   const bugun=new Date().toISOString().slice(0,10);
-  el.innerHTML=`<section class="hs-sec"><div class="hs-sec-h">🧵 PATMA${PATMA_LINK}</div><div style="${sab}">`
+  _tbCiz(el,gid,sut);el.innerHTML=`<section class="hs-sec"><div class="hs-sec-h">🧵 PATMA${PATMA_LINK}</div><div style="${sab}">`
     +sut.map((c,i)=>`<div id="patPa${i}" style="min-width:0" data-ex-atla="1"></div>`).join('')+`</div></section>`
     +(kolonlar.length?`<section class="hs-sec"><div class="hs-sec-h">📒 PATMA'NIN GÖNDERİLERİ · ${g.name}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start">`
       +kolonlar.map(k=>`<div style="min-width:0" data-ex-atla="1"><div style="font-size:.66rem;font-weight:800;color:var(--muted);margin-bottom:3px">${k.bas}</div>${k.liste.length?k.liste.map(x=>_patGonderiHtml(g,x.p,x.i)).join(''):'<div style="font-size:.62rem;color:var(--muted);padding:6px">Bu çekiliş için Patma gönderisi yok.</div>'}</div>`).join('')+`</div></section>`:'')
@@ -32064,7 +32073,7 @@ function _hsRender(){
   const defter=`<section class="hs-sec"><div class="hs-sec-h">📐 ÖZEL HESAPLAMA · DEFTER</div><div id="hsGrid" style="${sab}"${_knGrid('df',gid)}>`+sut.map(c=>`<div style="min-width:0"${_knSut(c)}>${_hsBlok(gid,c)}</div>`).join('')+`</div></section>`
     +`<section class="hs-sec"><div class="hs-sec-h">➗ ÇİFT SAYILAR</div><div style="${sab}"${_knGrid('yr',gid)}>`
     +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsYarimHtml(gid,getGame(gid),c)}</div>`).join('')+`</div></section>`;
-  el.innerHTML=defter+``
+  _tbCiz(el,gid,sut);el.innerHTML=defter+``
     +`<section class="hs-sec"><div class="hs-sec-h">🎯 OLASI SAYI KÜMELERİ <span id="hsKumeDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span></div><div id="hsKumeGrid" style="${sab}">`
     +sut.map((c,i)=>`<div id="hsKume${i}" style="min-width:0" data-ex-atla="1"><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ Olası sayı kümeleri kuruluyor…</div></div>`).join('')
     +`</div></section><section class="hs-sec"><div class="hs-sec-h">🧠 AI BİLET TAHMİNİ</div><div id="hsAiGrid" style="${sab}">`
@@ -32195,7 +32204,7 @@ function _actCiz(cfg){
   const gz=new Set(cfg.gizli||[]);
   const bolum=(id,bas,ek)=>`<section class="hs-sec"${gz.has(id)?' style="display:none"':''}><div class="hs-sec-h">${bas}${ek||''}</div><div style="${sab}"${id==='Il'?_knGrid('il',gid):id==='Yr'?_knGrid('yr',gid):''}>`+sut.map((c,i)=>`<div id="${pre}${id}${i}" style="min-width:0" data-ex-atla="1"${id==='Il'||id==='Yr'?_knSut(c):''}><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ hazırlanıyor…</div></div>`).join('')+`</div></section>`;
   const topBar=`<div data-ex-atla="1" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 8px"><button class="copy-btn" onclick="_actTopluKopya('${pre}')" style="font-size:.66rem;padding:5px 12px;font-weight:800">📋 Tümünü Kopyala (🔮 Yeni Tahmin)</button></div>`;
-  el.innerHTML=topBar+bolum('T','🤝 ACT TEYİT · 🎯 '+_yeniEsik(gid,g.count)+'+ NET PAKETİ')+bolum('Pa','🧵 PATMA',PATMA_LINK)+bolum('Ai','🧠 AI BİLET TAHMİNİ')+bolum('Au','🤖 AI BİLET ÜRETİCİ')+bolum('Cht','🎫 CHT KOLONLARI')
+  if(gid!=='hizlion')_tbCiz(el,gid,sut);el.innerHTML=topBar+bolum('T','🤝 ACT TEYİT · 🎯 '+_yeniEsik(gid,g.count)+'+ NET PAKETİ')+bolum('Pa','🧵 PATMA',PATMA_LINK)+bolum('Ai','🧠 AI BİLET TAHMİNİ')+bolum('Au','🤖 AI BİLET ÜRETİCİ')+bolum('Cht','🎫 CHT KOLONLARI')
     +bolum('Kume','🎯 OLASI SAYI KÜMELERİ',` <span id="${pre}KumeDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span>`)+bolum('Il','🔗 İLİŞKİ ANALİZLERİ')+bolum('Yr','➗ ÇİFT SAYILAR');
   const V=sut.map(()=>({kumeBekle:true,K})),N=Math.min(40,Math.round(g.count*2)),NS=_ilNS(g);
   const put=(id,i,h)=>{const e=document.getElementById(pre+id+i);if(e)e.innerHTML=_actBas(sut[i])+h;};
@@ -32292,7 +32301,7 @@ function _rmRender(){
     sut.push({prior:draws.slice(ix+1),tarih:v,actual:draws[ix]});
   });
   const tok=++_rmToken;
-  el.innerHTML=`<div id="rmGrid" style="display:grid;gap:14px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))">${sut.map(()=>'<div style="padding:14px;font-size:.7rem;color:var(--muted)">⏳ Hesaplanıyor…</div>').join('')}</div>`;
+  _tbCiz(el,gid,sut);el.innerHTML=`<div id="rmGrid" style="display:grid;gap:14px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))">${sut.map(()=>'<div style="padding:14px;font-size:.7rem;color:var(--muted)">⏳ Hesaplanıyor…</div>').join('')}</div>`;
   const grid=document.getElementById('rmGrid');
   sut.forEach((c,i)=>setTimeout(()=>{
     if(tok!==_rmToken)return;
@@ -32444,7 +32453,7 @@ function _kqSF(gid,prior,hedef,cachesiz){const S=gid==='hizlion'?_hoKaynak(prior
 // Yeniden çizimde sayfa YUKARI KAYMASIN (kullanıcı 2026-12-09: 'analiz değiştirme butonlarına basınca sayfayı yukarı kaydırmasın'): çıktı kabının yüksekliği kaynaklar dolana kadar korunur (minHeight) ve kaydırma konumu geri konur.
 function _kqKonum(el){const y=window.scrollY||window.pageYOffset||0;try{el.style.minHeight=el.offsetHeight+'px';}catch(e){}return {geri:()=>{try{window.scrollTo(0,y);}catch(e){}},birak:()=>{try{el.style.minHeight='';}catch(e){}}};}
 let _kqYapiDeger='yogun';
-function _kqYapiOku(){try{const v=localStorage.getItem('_kqYapi');return v==='paket'||v==='yogun'?v:'yogun';}catch(e){return 'yogun';}}
+function _kqYapiOku(){try{const v=localStorage.getItem('_kqYapi');return v==='paket'||v==='yogun'?v:'paket';}catch(e){return 'paket';}}   // varsayılan Paketli (kullanıcı 2026-12-12: en az 3 net hedefi; Agresif ≥3 olasılığını düşürür)
 function _kqYapiDegis(){const e=document.getElementById('kqYapi');if(!e)return;_kqYapiDeger=e.value==='paket'?'paket':'yogun';try{localStorage.setItem('_kqYapi',_kqYapiDeger);}catch(er){}_kqRender();}
 function _kqYogunBilet(gid,SF,tip,adet){
   const g=getGame(gid),K=g.count,M=g.max;
@@ -32562,7 +32571,7 @@ function _kqRender(){
   const sab=`display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;align-items:start`;
   const bolum=(id,bas,tur)=>`<section class="hs-sec"><div class="hs-sec-h">${bas}</div><div style="${sab}"${tur?_knGrid(tur,gid):''}>`+sut.map((c,i)=>`<div id="kq${id}${i}" style="min-width:0" data-ex-atla="1"${_knSut(c)}><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ hazırlanıyor…</div></div>`).join('')+'</div></section>';
   const _kn=_kqKonum(el);
-  el.innerHTML=bolum('T','🏆 KUANTUM TARAMA · son '+N+' çekilişte en iyiler + teyit <span id="kqDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span>')+bolum('A','⚛️ KUANTUM FORMÜLLERİ · '+(oto?'🏆 Otomatik':an.ad)+'<button onclick="_tsOk(\'kqAlgo\',-1)" title="Önceki formül" style="font-size:.8rem;line-height:1;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;margin-left:6px">◀</button><button onclick="_tsOk(\'kqAlgo\',1)" title="Sonraki formül" style="font-size:.8rem;line-height:1;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;margin-left:3px">▶</button>')+bolum('S','↕️ SPİN ±1 · SON ÇEKİLİŞ')+bolum('Y','➗ ÇİFT SAYILAR','yr');
+  _tbCiz(el,gid,sut);el.innerHTML=bolum('T','🏆 KUANTUM TARAMA · son '+N+' çekilişte en iyiler + teyit <span id="kqDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span>')+bolum('A','⚛️ KUANTUM FORMÜLLERİ · '+(oto?'🏆 Otomatik':an.ad)+'<button onclick="_tsOk(\'kqAlgo\',-1)" title="Önceki formül" style="font-size:.8rem;line-height:1;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;margin-left:6px">◀</button><button onclick="_tsOk(\'kqAlgo\',1)" title="Sonraki formül" style="font-size:.8rem;line-height:1;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;margin-left:3px">▶</button>')+bolum('S','↕️ SPİN ±1 · SON ÇEKİLİŞ')+bolum('Y','➗ ÇİFT SAYILAR','yr');
   _kn.geri();
   const tok=++_kqToken;
   setTimeout(()=>{if(tok===_kqToken)_kn.birak();},60000);
@@ -32686,11 +32695,12 @@ function _occHacHtml(g,c){
 //  ya da 🧩 Dağınık (_tsBiletler paketi; 'en az bir bilet ≥3' olasılığının tavanı). On Numara'da yalnız dağınık. Ayar şeması `_occAyar` {havuz:int 4..30, minOy:1..3, mod:'k43'|'k33'|'k54'|'dag'} doğrulanır (bozuk → varsayılan).
 const _OCC_KAY=[{id:'cht',e:'🎫',ad:'CHT havuzu'},{id:'kq',e:'⚛️',ad:'Kuantum süperpozisyon'},{id:'ai',e:'🧠',ad:'AI birleşik'},{id:'mk',e:'⛓️',ad:'Markov-2'},{id:'hz',e:'⏳',ad:'Hazard'},{id:'occ',e:'🔯',ad:'Occ çizgi analizi'}];
 const _OCC_MODLAR={k43:{m:4,t:3},k33:{m:3,t:3},k54:{m:5,t:4}};
-function _occK(g){return g.id==='sayisal'?6:g.count;}   // Sayısal 6 ana sayı oynanır
+function _occK(g){return g.id==='sayisal'?6:g.count;}
+function _occTek(g){return g.id==='onnumara'||g.id==='hizlion';}   // Sayısal 6 ana sayı oynanır
 function _occAyarOku(){const v=_lsOku('_occAyar',{});const o={};
   if(v&&typeof v==='object'){const h=parseInt(v.havuz);if(h>=4&&h<=30)o.havuz=h;const m=parseInt(v.minOy);if(m>=1&&m<=3)o.minOy=m;if(['k43','k33','k54','dag'].includes(v.mod))o.mod=v.mod;}return o;}
 function _occAyarDegis(){try{const o={havuz:parseInt((document.getElementById('occHavuz')||{}).value)||0,minOy:parseInt((document.getElementById('occMinOy')||{}).value)||2,mod:(document.getElementById('occMod')||{}).value||'dag'};localStorage.setItem('_occAyar',JSON.stringify(o));}catch(e){}_occRender();}
-function _occHavuzSec(g){const k=_occK(g);return g.id==='onnumara'?[16,20,24,28]:[k*2-2,k*2,k*2+2,k*2+4].filter(x=>x>k&&x<=16);}
+function _occHavuzSec(g){const k=_occK(g);return _occTek(g)?[16,20,24,28]:[k*2-2,k*2,k*2+2,k*2+4].filter(x=>x>k&&x<=16);}
 // Kaynaklar (her sütun için bir kez; c._kay önbelleği)
 function _occKaynak(gid,g,c,P){
   if(c._kay&&c._kay.P===P)return c._kay;
@@ -32753,7 +32763,7 @@ function _occTabloHtml(g,c,K,havuz,minOy){
 function _occBiletHtml(gid,g,c,K,havuz,mod,adet){
   const k=_occK(g),aSet=c.actual?new Set([...(c.actual.nums||[]),...(c.actual.bonus||[])]):null;
   const mm=_OCC_MODLAR[mod];
-  if(!mm||g.id==='onnumara'||havuz.length<=k){
+  if(!mm||_occTek(g)||havuz.length<=k){
     const sk={};K.sira.forEach((n,i)=>{sk[n]=K.oy[n]*1000+(K.rs[n]||0);});
     const bil=_tsBiletler(gid,K.SF.S,K.SF.F,{id:'occ',ad:'🎯 Occ',puan:(FF,n)=>sk[n]||0},adet).map(t=>t.slice(0,k));
     return _actKart('🧩 Dağınık biletler (oy sırasıyla)',bil.map(t=>({main:t,bonus:[]})),g,c,'occd','#a16207');
@@ -32808,6 +32818,40 @@ function _occRender(){
     put('B',i,()=>_occKolon(gid,g,c,adet));
     setTimeout(()=>{if(tok!==_occToken)return;put('H',i,()=>_occHacHtml(g,c));},20);
   },30+i*80));
+}
+// ═══ 🎯 TÜM UYGULAMADA OYUNA ÖZEL TAHMİN TABLOSU (kullanıcı 2026-12-12: 'sadece occ değil tüm uygulama için isteğimi yap'): Occ V4 bileşeni (6 kaynak oyu → filtre → havuz → dağınık/kapsama biletleri) her analiz
+// sayfasının ÇIKTI kabının hemen üstüne kendi kabında (`<el.id>TB`) çizilir; ayarlar ortak (`_occAyar`: havuz, minOy, mod, adet) ve bölümün kendi seçicilerinden değişir (`_tbAyar`), yalnız bu bölümler yeniden çizilir.
+// Sütunlar sayfanın 🔮 Yeni + geçmiş test sütunlarıdır ({prior, hedef|tarih, actual}); ileriye bakmaz. Bölüm hatası sayfayı düşürmez (try/catch, '⚠️ hesaplanamadı').
+const _TB_KAY={};let _tbTok={};
+function _tbSecHtml(g,A,tid){
+  const sel='font-size:.64rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 6px;margin:2px';
+  const hs=_occHavuzSec(g),hv=hs.includes(A.havuz)?A.havuz:(hs[1]||hs[0]),mod=(g.id==='onnumara'||g.id==='hizlion')?'dag':(A.mod||'dag'),ad=A.adet||10;
+  const o=(v,t,cur,dis)=>`<option value="${v}"${String(v)===String(cur)?' selected':''}${dis?' disabled':''}>${t}</option>`;
+  const tek=(g.id==='onnumara'||g.id==='hizlion');
+  return `<select style="${sel}" onchange="_tbAyar('havuz',this.value)">${hs.map(x=>o(x,'havuz: '+x+' sayı',hv)).join('')}</select>`
+   +`<select style="${sel}" onchange="_tbAyar('minOy',this.value)">${[1,2,3].map(x=>o(x,'filtre: ≥'+x+' kaynak',A.minOy||2)).join('')}</select>`
+   +`<select style="${sel}" onchange="_tbAyar('mod',this.value)">${o('dag','🧩 Dağınık bilet (en yüksek ≥3 şansı)',mod)}${o('k43','🎯 Kapsama: havuzdan 4 çıkarsa ≥3',mod,tek)}${o('k33','🎯 Kapsama: havuzdan 3 çıkarsa ≥3',mod,tek)}${o('k54','🎯 Kapsama: havuzdan 5 çıkarsa ≥4',mod,tek)}</select>`
+   +`<select style="${sel}" onchange="_tbAyar('adet',this.value)">${[5,10,15,20].map(x=>o(x,x+' bilet',ad)).join('')}</select>`;
+}
+function _tbAyar(k,v){try{const A=_occAyarOku();if(k==='mod'){if(['k43','k33','k54','dag'].includes(v))A.mod=v;}else{const n=parseInt(v);if(k==='havuz'&&n>=4&&n<=30)A.havuz=n;if(k==='minOy'&&n>=1&&n<=3)A.minOy=n;if(k==='adet'&&n>=1&&n<=30)A.adet=n;}
+  localStorage.setItem('_occAyar',JSON.stringify(A));}catch(e){showToast('⚠️ Ayar kaydedilemedi');}
+  Object.keys(_TB_KAY).forEach(id=>{const r=_TB_KAY[id];if(document.getElementById(id))_tbCizKutu(id,r.gid,r.sut);});
+  if(typeof _curPage!=='undefined'&&_curPage==='occ')_occSecenek(false),_occRender();}
+function _tbCiz(el,gid,sut){
+  try{if(!el||!el.parentNode||!sut||!sut.length)return;const id=el.id+'TB';let box=document.getElementById(id);
+    if(!box){box=document.createElement('div');box.id=id;box.setAttribute('data-ny-yok','1');el.parentNode.insertBefore(box,el);}
+    const ss=sut.map(c=>({prior:c.prior,hedef:c.hedef||c.tarih,actual:c.actual||null}));
+    _TB_KAY[id]={gid,sut:ss};_tbCizKutu(id,gid,ss);}catch(e){console.warn('tb',e);}}
+function _tbCizKutu(id,gid,sut){
+  const box=document.getElementById(id);if(!box)return;const g=getGame(gid);if(!g){box.innerHTML='';return;}
+  sut=sut.map(c=>({prior:c.prior,hedef:c.hedef,actual:c.actual}));   // c._kay önbelleği ayar değişince temiz başlasın
+  const A=_occAyarOku(),ad=A.adet||10;
+  const sab='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start';
+  box.innerHTML=`<section class="hs-sec" style="margin-bottom:12px"><div class="hs-sec-h" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">🎯 OYUNA ÖZEL TAHMİN · ${g.name} <span style="font-weight:600;color:var(--muted);letter-spacing:0;font-size:.58rem;margin:0 6px">🎫 CHT · ⚛️ Kuantum · 🧠 AI · ⛓️ Markov-2 · ⏳ Hazard · 🔯 Occ → oy · filtre → havuz → biletler</span><span style="display:flex;flex-wrap:wrap;gap:2px">${_tbSecHtml(g,A)}</span></div><div style="${sab}">`
+    +sut.map((c,i)=>`<div id="${id}${i}" style="min-width:0" data-ex-atla="1"${_knSut(c)}><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ hazırlanıyor…</div></div>`).join('')+'</div></section>';
+  const tok=_tbTok[id]=(_tbTok[id]||0)+1;
+  sut.forEach((c,i)=>setTimeout(()=>{if(_tbTok[id]!==tok)return;const e=document.getElementById(id+i);if(!e)return;
+    try{e.innerHTML=_occKolon(gid,g,c,ad);}catch(er){console.warn('tb',er);e.innerHTML='<div style="color:#cc2222;font-size:.7rem">⚠️ Bu bölüm hesaplanamadı.</div>';}},60+i*120));
 }
 function _occInit(){_occGame=(state&&state.selectedGame)||GAMES[0].id;_occSecenek(false);_occRender();}
 // ⚡ Hızlı On kartı (kullanıcı 2026-12-07): aynı Kuantum motoru, veri YALNIZCA `_hoDraws` (izolasyon). Ayar şeması (`_hoAyar`): kqAlgo ∈ {_KQ_OTO.id}∪_KQ_AN ids, kqN ∈ {10,20,40}; geçersiz/bozuk değer sessizce atılır.
@@ -33128,7 +33172,7 @@ function _ucRender(){
   ['ucDateSel','ucDateSel2','ucDateSel3'].forEach(id=>{const v=(document.getElementById(id)||{}).value;if(!v)return;const ix=draws.findIndex(d=>d.date===v);if(ix>=0&&draws.length-ix-1>=150&&!secili.some(s=>s.j===ix))secili.push({j:ix,tarih:v,actual:draws[ix]});});
   const idxler=[-1];for(let i=0;i<N;i++)idxler.push(i);
   secili.forEach(s=>{for(let i=s.j;i<=s.j+N;i++)if(draws.length-i-1>=150&&idxler.indexOf(i)<0)idxler.push(i);});
-  const tok=++_ucTok;
+  _tbCiz(el,gid,[{prior:draws,hedef:_dxSonraki(gid),actual:null}].concat(secili.map(x=>({prior:draws.slice(x.j+1),hedef:x.tarih,actual:x.actual}))));const tok=++_ucTok;
   const durum=document.getElementById('ucDurum');
   const ciz=()=>{
     if(tok!==_ucTok)return;
@@ -33220,7 +33264,7 @@ function _kfRender(){
     sut.push({prior:draws.slice(ix+1),tarih:v,actual:draws[ix]});
   });
   const tok=++_kfToken;let bitti=0;
-  el.innerHTML=`<div id="kfGrid" style="display:grid;gap:14px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))">${sut.map(()=>'<div style="padding:14px;font-size:.7rem;color:var(--muted)">⏳ Formüller hesaplanıyor…</div>').join('')}</div>`;
+  _tbCiz(el,gid,sut);el.innerHTML=`<div id="kfGrid" style="display:grid;gap:14px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))">${sut.map(()=>'<div style="padding:14px;font-size:.7rem;color:var(--muted)">⏳ Formüller hesaplanıyor…</div>').join('')}</div>`;
   const grid=document.getElementById('kfGrid');
   sut.forEach((c,i)=>setTimeout(()=>{
     if(tok!==_kfToken)return;
@@ -33697,7 +33741,7 @@ function _hoHesRender(){
   const hdefter=`<section class="hs-sec"><div class="hs-sec-h">📐 ÖZEL HESAPLAMA · DEFTER</div><div style="${sab}"${_knGrid('df','hizlion')}>`+sut.map(c=>`<div style="min-width:0"${_knSut(c)}>${_hsBlok('hizlion',c,true)}</div>`).join('')+`</div></section>`
     +`<section class="hs-sec"><div class="hs-sec-h">➗ ÇİFT SAYILAR</div><div style="${sab}"${_knGrid('yr','hizlion')}>`
     +sut.map(c=>`<div style="min-width:0" data-ex-atla="1"${_knSut(c)}>${_hsYarimHtml('hizlion',_HO_GAME,c)}</div>`).join('')+`</div></section>`;
-  el.innerHTML=hdefter
+  _tbCiz(el,'hizlion',sut);el.innerHTML=hdefter
     +`<section class="hs-sec"><div class="hs-sec-h">🎯 OLASI SAYI KÜMELERİ <span id="hoKumeDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span></div><div style="${sab}">`
     +sut.map((c,i)=>`<div id="hoKume${i}" style="min-width:0" data-ex-atla="1">${bek('Olası sayı kümeleri kuruluyor…')}</div>`).join('')
     +`</div></section><section class="hs-sec"><div class="hs-sec-h">🧠 AI BİLET TAHMİNİ</div><div style="${sab}">`
