@@ -1628,6 +1628,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
    <select id="hoSecim" onchange="_bsayYaz('ho',this.value);_hoRender()" title="Bir biletteki sayı adedi" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="10" selected>10 sayılı bilet</option><option value="9">9 sayılı</option><option value="8">8 sayılı</option><option value="7">7 sayılı</option><option value="6">6 sayılı</option><option value="5">5 sayılı (5/5)</option><option value="4">4 sayılı (4/4)</option></select>
    <select id="hoYapi" onchange="_hoAyarYaz('yapi',this.value);_hoRender()" title="Bilet yapısı: çeşitlendirilmiş = biletler birbirinden ayrık sayılarla kurulur (en iyi bilet neti ortalamada yükselir); yoğun = eski yöntem (biletler aynı yüksek puanlı sayıları tekrar eder)" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px"><option value="cesit" selected>🧩 Çeşitlendirilmiş bilet</option><option value="yogun">🎯 Yoğun (eski)</option></select>
    <span style="font-size:.56rem;color:var(--muted)">Bilet adedi / bilet başına sayı / bilet yapısı aşağıdaki ⚛️ Kuantum ve 📐 Hesaplama analizlerinin biletlerine uygulanır. Çıkan sayılar 20 olduğundan şans beklentisi yüksektir; analizlerin şansı geçtiği ölçülmedi.</span>
+   <details style="flex-basis:100%"><summary style="font-size:.62rem;font-weight:800;color:#7c3aed;cursor:pointer">💰 Kat tablosu — hangi oyun boyunda ne kadar kazanç</summary><div id="hoKatTablo" style="overflow-x:auto;margin-top:5px"></div></details>
   </div>
  </div>
  <div class="card" id="hoKqKart" style="border:2px solid rgba(15,118,110,.4)">
@@ -19333,6 +19334,7 @@ function _nnRenderTickets(game,tickets,aSet,opts){
     h+=`<span style="font-size:.58rem;color:var(--muted);font-weight:700;min-width:26px">#${i+1}</span>`;
     h+=`<span style="display:flex;gap:${kp?4:5}px;flex-wrap:wrap;flex:1">${t.main.map(n=>{const m=_nnMark(n,aSet);return `<span style="font-family:monospace;font-size:${kp?'.74rem':'.82rem'};font-weight:${m?800:600};color:${m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--muted)'}">${n}${m==='net'?'✓':m==='near'?'~'+yon(n):''}</span>`;}).join('')}${t.bonus&&t.bonus.length?(bnMk?`<span style="color:var(--muted);font-size:.7rem">|</span>`+t.bonus.map(n=>{const m=_nnMark(n,aSet);return `<span style="font-family:monospace;font-size:${kp?'.74rem':'.82rem'};font-weight:${m?800:600};text-decoration:underline;text-underline-offset:2px;color:${m==='net'?'var(--green)':m==='near'?'#c2410c':'var(--muted)'}">${n}${m==='net'?'✓':m==='near'?'~':''}</span>`;}).join(''):`<span style="color:var(--muted);font-size:.7rem">| ${t.bonus.join(' ')}</span>`):''}</span>`;
     if(aSet)h+=`<span style="font-size:.62rem;font-weight:800;color:${ok?'var(--green)':bt==='t'?'#c2410c':'var(--muted)'};flex-shrink:0">${tot} (${net} net · ${near} yakın)</span>`;
+    if(aSet&&game&&game.id==='hizlion'){const kt=_hoKat(t.main.length,net);if(kt>0)h+=`<span title="Bu kolonun sabit kat kazancı" style="font-size:.62rem;font-weight:800;flex-shrink:0;padding:0 5px;border-radius:5px;${kt>=_HO_ANLAMLI?'background:rgba(16,185,129,.18);color:var(--green)':'color:var(--muted)'}">💰 ${kt}×</span>`;}
     h+=`</div>`;
   });
   return h;
@@ -30589,7 +30591,7 @@ function _tsAlgo2Doldur(){
 // puan[id]={ort:ortalama en iyi bilet neti, ort2:ortalama bilet başına net}; sırasız liste: puan yok
 const _YENI_SIRA_N=40;
 // 'iyi çekiliş' eşiği (10 biletin EN İYİSİ bu kadar net bulduysa sayılır): Şans/Süper/Sayısal ödülü 3 netten başlar → 3; Hızlı On (80'den 20) ve On Numara'da 3 net sıradan olduğundan bilet boyuna göre yükselir
-function _yeniEsik(gid,tk){if(gid==='hizlion'||gid==='onnumara')return Math.max(3,Math.min(7,tk||7));return 3;}
+function _yeniEsik(gid,tk){if(gid==='hizlion')return _hoEsik(tk||10);if(gid==='onnumara')return Math.max(3,Math.min(7,tk||7));return 3;}   // Hızlı On: eşik = ≥10× kat öden en küçük net (kullanıcı 2026-12-12: 1–2× kazanç işe yaramaz)
 function _yeniAlgoDoldur(elId,puan,bas,zorla){
   const t=document.getElementById(elId);if(!t||typeof _HO_TIP_YENI==='undefined')return;
   if(!puan&&!zorla&&t.options.length>1)return;   // sıralı liste varsa sırasız olanla ezme
@@ -31637,6 +31639,7 @@ function _hsAiHtml(gid,c,kOvr,yon){   // kOvr: bilet adedi (Hızlı On kartı ke
     let en=0,enYk=0,uc=0;
     tk.forEach(t=>{const n=t.main.filter(x=>aSet.has(x)).length,yk=t.main.filter(x=>!aSet.has(x)&&yS.has(x)).length;if(n>en||(n===en&&yk>enYk)){en=n;enYk=yk;}if(n>=esik)uc++;});
     sonucHtml+=`<div style="font-size:.6rem;margin-top:3px"><strong style="color:var(--green)">✓ en iyi bilet ${en} net</strong> · <strong style="color:#c2410c">~ ${enYk} yakın</strong> · <strong style="color:#7c3aed">${esik}+ net: ${uc}/${tk.length} bilet</strong></div>`;
+    if(g.id==='hizlion')sonucHtml+=_hoKazancHtml(tk.map(t=>t.main),aSet);
   }
   sonucHtml+='</div>';
   // KOMPAKT kart (kullanıcı 2026-12-01: 'çok yer kaplıyor, daha az alan alsın'): tek satır başlık + sıkı bilet satırları (renderTicket yerine _nnRenderTickets kompakt)
@@ -32060,7 +32063,7 @@ function _actKart(bas,tk,g,c,idp,renk,etiket){
   const aSet=c.actual?new Set([...(c.actual.nums||[]),...(c.actual.bonus||[])]):null,yS=aSet?_fadYakinSet(aSet,g.max):null,esik=_yeniEsik(g.id,g.count);
   let ozet='';
   if(aSet){let en=0,enYk=0,uc=0;tk.forEach(t=>{const n=t.main.filter(x=>aSet.has(x)).length,yk=t.main.filter(x=>!aSet.has(x)&&yS.has(x)).length;if(n>en||(n===en&&yk>enYk)){en=n;enYk=yk;}if(n>=esik)uc++;});
-    ozet=`<div style="font-size:.6rem;margin:2px 0 4px"><strong style="color:var(--green)">✓ en iyi bilet ${en} net</strong> · <strong style="color:#c2410c">~ ${enYk} yakın</strong> · <strong style="color:#7c3aed">${esik}+ net: ${uc}/${tk.length} bilet</strong></div>`;}
+    ozet=`<div style="font-size:.6rem;margin:2px 0 4px"><strong style="color:var(--green)">✓ en iyi bilet ${en} net</strong> · <strong style="color:#c2410c">~ ${enYk} yakın</strong> · <strong style="color:#7c3aed">${esik}+ net: ${uc}/${tk.length} bilet</strong></div>`+(g.id==='hizlion'?_hoKazancHtml(tk.map(t=>t.main),aSet):'');}
   const idk='act'+idp+Math.abs(_qtHash(bas+c.hedef+(etiket||'')))+(aSet?'t':'');
   window['_actCp_'+idk]=`${bas}${etiket?' · '+etiket:''} — ${g.name} (${c.hedef}) — ${tk.length} bilet\n`+tk.map((t,i)=>`#${i+1}  ${t.main.join(' ')}${t.bonus&&t.bonus.length?' | '+t.bonus.join(' '):''}`).join('\n');
   const grp=c.actual?'':_qtGroupCopyBtn(tk,bas,g.name,idk).replace('padding:3px 9px','padding:2px 7px').replace('font-size:.62rem','font-size:.56rem');
@@ -33353,7 +33356,7 @@ function _hoAktifTip(){
   const v=(document.getElementById('hoAlgo')||{}).value;
   return _hoTip(v)||_hoTip(_HO_TIPS[0]);
 }
-function _hoSecimBuyuklugu(){const v=parseInt((document.getElementById('hoSecim')||{}).value)||10;_HO_GAME.count=v;return v;}
+function _hoSecimBuyuklugu(){try{_hoSecimEtiket();}catch(e){}const v=parseInt((document.getElementById('hoSecim')||{}).value)||10;_HO_GAME.count=v;return v;}
 // ── Kaynaklar (yalnızca geçmiş çekilişlerden; Excel/Gülay/Nihai yok) ──
 function _hoKaynak(prior,tarih,cachesiz){
   const key=prior.length?prior[0].no+'|'+prior.length:'0';
@@ -33530,8 +33533,18 @@ function _hoYeniSirala(){
 const _HO_KAT={1:{1:2},2:{2:10},3:{3:25,2:2},4:{4:70,3:5,2:1},5:{5:250,4:25,3:2},6:{6:500,5:55,4:5,3:2},7:{7:3000,6:80,5:20,4:3,3:1},8:{8:20000,7:200,6:60,5:12,4:2},9:{9:150000,8:2500,7:130,6:25,5:3,0:2},10:{10:500000,9:5000,8:250,7:30,6:15,5:3,0:3}};
 function _hoKat(k,h){return ((_HO_KAT[k]||{})[h])||0;}
 function _hoGetiri(k){const C=(a,b)=>{if(b<0||b>a)return 0;let r=1;for(let q=1;q<=b;q++)r=r*(a-b+q)/q;return r;},T=_HO_KAT[k]||{};let rtp=0,pw=0;Object.keys(T).forEach(h=>{const p=C(20,+h)*C(60,k-h)/C(80,k);rtp+=p*T[h];pw+=p;});return {rtp,pw};}
-function _hoKazanc(bil,aS){let top=0,kaz=0,enK=0;bil.forEach(t=>{const m=_hoKat(t.length,t.filter(x=>aS.has(x)).length);top+=m;if(m>0)kaz++;if(m>enK)enK=m;});return {top,kaz,enK,n:bil.length};}
-function _hoKazancHtml(bil,aS){const z=_hoKazanc(bil,aS),net=z.top-z.n;return `<div style="font-size:.58rem;margin:0 0 4px">💰 Gerçek kazanç (sabit kat, kolon başı 1 birim): <strong>${z.kaz}/${z.n} kolon kazandı</strong> · toplam <strong>${z.top}×</strong> (yatırılan ${z.n}×) → <strong style="color:${net>=0?'var(--green)':'#c0392b'}">${net>=0?'+':''}${net}</strong>${z.enK?` · en büyük ${z.enK}×`:''}</div>`;}
+// 🎯 ANLAMLI KAZANÇ (kullanıcı 2026-12-12: '2 katı ya da 1 katı hiçbir işe yaramıyor'): kat ≥ _HO_ANLAMLI olan kazanç 'anlamlı' sayılır; daha azı teselli (gri).
+const _HO_ANLAMLI=10;
+function _hoEsik(k){const T=_HO_KAT[k]||{};let mn=0;Object.keys(T).forEach(h=>{if(+h>0&&T[h]>=_HO_ANLAMLI&&(!mn||+h<mn))mn=+h;});return mn||Math.max(1,Math.min(k||10,10));}
+function _hoAnlamliOran(k){const C=(a,b)=>{if(b<0||b>a)return 0;let r=1;for(let q=1;q<=b;q++)r=r*(a-b+q)/q;return r;},T=_HO_KAT[k]||{};let pb=0,rb=0;Object.keys(T).forEach(h=>{if(T[h]>=_HO_ANLAMLI){const p=C(20,+h)*C(60,k-h)/C(80,k);pb+=p;rb+=p*T[h];}});return {p:pb,rtp:rb};}
+function _hoKazanc(bil,aS){let top=0,kaz=0,buy=0,enK=0,bTop=0;bil.forEach(t=>{const m=_hoKat(t.length,t.filter(x=>aS.has(x)).length);top+=m;if(m>0)kaz++;if(m>=_HO_ANLAMLI){buy++;bTop+=m;}if(m>enK)enK=m;});return {top,kaz,buy,bTop,enK,n:bil.length};}
+function _hoKazancHtml(bil,aS){const z=_hoKazanc(bil,aS),net=z.top-z.n,ts=z.kaz-z.buy;return `<div style="font-size:.58rem;margin:0 0 4px">💰 <strong style="color:${z.buy?'var(--green)':'var(--muted)'}">≥${_HO_ANLAMLI}× kazanç: ${z.buy}/${z.n} kolon${z.buy?' · '+z.bTop+'×':''}</strong>${ts?` · <span style="color:var(--muted)">${ts} teselli (&lt;${_HO_ANLAMLI}×)</span>`:''} · toplam <strong>${z.top}×</strong> (yatırılan ${z.n}×) → <strong style="color:${net>=0?'var(--green)':'#c0392b'}">${net>=0?'+':''}${net}</strong>${z.enK?` · en büyük ${z.enK}×`:''}</div>`;}
+// Her oyun boyu için kat tablosu (kullanıcı 2026-12-12: 'tüm oynamaların hangisinde ne kadar katta kazanç getirdiğini'): ≥10× kalın, altı gri; sağda ≥10× kazanma olasılığı ve beklenen geri ödeme.
+function _hoKatTabloHtml(){let h='<table style="border-collapse:collapse;font-size:.58rem;width:100%"><tr style="color:var(--muted);text-align:left"><th style="padding:2px 4px">Oyun</th><th style="padding:2px 4px">Kat tablosu (bilme → kat)</th><th style="padding:2px 4px">≥'+_HO_ANLAMLI+'× olasılığı</th><th style="padding:2px 4px">Geri ödeme</th></tr>';
+  for(let k=1;k<=10;k++){const T=_HO_KAT[k]||{},hs=Object.keys(T).map(Number).sort((a,b)=>b-a),r=_hoAnlamliOran(k),g=_hoGetiri(k);
+    h+=`<tr style="border-top:1px solid var(--border)"><td style="padding:2px 4px;font-weight:800">${k} sayılı</td><td style="padding:2px 4px">${hs.map(x=>{const m=T[x];return `<span style="${m>=_HO_ANLAMLI?'font-weight:800;color:var(--text)':'color:var(--muted)'}">${x===0?'0':x}→${m}×</span>`;}).join(' · ')}</td><td style="padding:2px 4px;white-space:nowrap">${r.p>0?'1/'+Math.round(1/r.p)+' (%'+(r.p*100).toFixed(2)+')':'—'}</td><td style="padding:2px 4px">%${(g.rtp*100).toFixed(1)}</td></tr>`;}
+  return h+'</table>';}
+function _hoSecimEtiket(){const e=document.getElementById('hoSecim');if(!e)return;[...e.options].forEach(o=>{const k=+o.value,r=_hoAnlamliOran(k);o.textContent=k+' sayılı · ≥'+_HO_ANLAMLI+'×: '+(r.p>0?'1/'+Math.round(1/r.p)+' kolon':'yok')+' · '+_hoEsik(k)+'+ net';});const t=document.getElementById('hoKatTablo');if(t&&!t.dataset.d){t.dataset.d='1';t.innerHTML=_hoKatTabloHtml();}}
 function _hoGetiriHtml(k){const r=_hoGetiri(k);return `<div style="font-size:.56rem;color:var(--muted);margin:0 0 5px">💰 ${k} sayılı oyun (resmî kat tablosu): kolon başı kazanma <strong style="color:var(--text)">%${(r.pw*100).toFixed(1)}</strong> (≈ ${(1/r.pw).toFixed(1)} kolonda bir) · beklenen geri ödeme <strong style="color:var(--text)">%${(r.rtp*100).toFixed(1)}</strong>. En yüksek getiri 4 sayılı (%64.3, her ≈3.9 kolonda bir kazanç) ve 8 sayılı (%64.4) oyunda; 1 sayılı en düşük (%50). Sayı seçimi bu oranı değiştirmez.</div>`;}
 // Hızlı On ana bilet üretimi: puan tabanlı analizlerde 'çeşitlendirilmiş' yapı (kullanıcı isteği 2026-11-27: daha fazla net) — bilet çifti başına ortak sayı ≈0;
 // ölçüm: 1.200 çekiliş walk-forward, ortalama EN İYİ bilet neti 5 sayılıda 2.697→2.821, 10 sayılıda 4.513→4.694 (Sıklık Durumlu Markov); bilet başına ortalama net DEĞİŞMEZ.
