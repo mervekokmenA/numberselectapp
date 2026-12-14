@@ -140,6 +140,8 @@ Kapsam dışı kalan sayfalar (🎯 bölüm yok, sütun yapısı farklı): Anlı
 ## 8b. 2026-12-14 oturumu
 
 - Büyük temizlik: 22 sayfa + tüm analizler silindi, yalnız Hesaplama Defteri ve CHT dokunulmadan kaldı; yeni 🎫 Bilet Üret (komşu çiftli / paketli + popülerlik kaçınma). Ayrıntı ve ölçüm: CLAUDE.md "BÜYÜK TEMİZLİK". Bölüm 5'teki fonksiyon listesinde artık olmayanlar olabilir (`_tsBiletler`, `_actKart`, `_qtCombinedBundle`, `_kqSkor`, `_occPuan` silindi).
+- Hızlı On baştan kuruldu (sayaç, oyun boyu kartları, bilet üret, son çekilişler, Defter).
+- Kareleme artık yalnız 📓 Defter sayılarına göre (`_dfKare`); 🔬 11 araştırma kaynaklı analiz seçicisi (`_BU_AN`) Ana Sayfa + Hızlı On Bilet Üret'te; Ana Sayfa'ya 📜 Son çekiliş sonuçları kartı; çekiliş getirme sistemi denetlendi (değişmemiş, çalışıyor); silinmiş algoritmaları sınayan iki iş akışı silindi. Ayrıntı: CLAUDE.md 'DEFTER KARELEMESİ'.
 
 ---
 

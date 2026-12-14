@@ -43,16 +43,13 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .lcell.l-yakin{background:#fb8c00;color:#fff;border-color:#e65100}
 /* ⭐ Excel yıldızı — sayının soluna * koyar, metni DEĞİŞTİRMEZ */
 [data-ex-yildiz]::before{content:attr(data-ex-yildiz);font-weight:800;opacity:.85;margin-right:1px}
-/* 🖤 Kesişim tekrarı — 🧩 Sabit Sayılarla Kesişim'de de geçen sayılar, yeni tahminlerde
-   siyah çizgili çerçeveye alınır. Mevcut renkleri (yeşil net / turuncu yakın) BOZMAZ:
-   sadece dışına bir çerçeve çizer, böylece iki bilgi aynı anda okunabilir. */
-[data-sk-tekrar]{outline:2px solid #111;outline-offset:1px;border-radius:5px}
-/* 📍 Konum ortakları: açık geçmiş testlerin HEPSİNDE aynı satır+aynı sırada tutan (parlak yeşil) / yakın çıkan (turuncu) konumun yeni tahmindeki sayısı.
-   Siyah kareleme (outline) ile birlikte görünür: ikisi aynı sayıdaysa siyah çerçeve dışta kalır. */
+/* ⬛ Defter karelemesi (kullanıcı 2026-12-14): bir sütundaki sayı, AYNI oyunun AYNI hedef çekilişi için 📓 Defter'in bulduğu sayılardansa
+   siyah çerçeve alır (`_dfKare`). Renkleri (yeşil net / turuncu yakın) bozmaz. */
+[data-df-kare]{outline:2px solid #111;outline-offset:1px;border-radius:5px}
+/* 📍 Konum ortakları (yalnız 📓 Defter sütunları): açık geçmiş testlerin HEPSİNDE aynı satır+aynı sırada tutan (yeşil) / yakın çıkan (turuncu) konum. */
 [data-kn="net"]{box-shadow:0 0 0 2.5px #00e676,0 0 10px 2px rgba(0,230,118,.8)!important;border-radius:6px}
 [data-kn="yakin"]{box-shadow:0 0 0 2.5px #ff9800,0 0 8px 1px rgba(255,152,0,.65)!important;border-radius:6px}
 [data-kn="karisik"]{box-shadow:0 0 0 2.5px #facc15,0 0 9px 2px rgba(250,204,21,.75)!important;border-radius:6px}
-[data-kn][data-sk-tekrar]{outline-offset:5px}
 /* 📐 Hesaplama sayfası: Excel 'hesaplama' sayfasının görünümü (dolgusuz 10 pt tablo, eşleşme #57BB8A) */
 /* 📓 Defter düzeni (kullanıcı 2026-12-10: el yazısı 'Sayısal' notu): kareli kâğıt, mavi mürekkep, dikey çıkarma sütunları, yatay +1 zincir satırları */
 .df{background-color:#fff;background-image:linear-gradient(#d9e0f0 1px,transparent 1px),linear-gradient(90deg,#d9e0f0 1px,transparent 1px);background-size:18px 18px;border:1px solid var(--border);border-radius:8px;padding:8px 10px 6px;color:#1c2a99;font-family:'Caveat','Segoe Print','Bradley Hand',cursive;font-size:1.12rem;line-height:1.2;font-weight:600;max-width:100%;overflow-x:auto}
@@ -109,7 +106,10 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .ho-son{display:flex;flex-direction:column;gap:3px}
 .ho-son-r{display:flex;gap:8px;align-items:center;font-size:.62rem;padding:3px 6px;border-radius:8px;background:var(--surface2)}
 .ho-son-r .t{font-weight:800;white-space:nowrap;min-width:84px}.ho-son-r .n{flex:1;min-width:0;font-family:monospace;letter-spacing:.02em;word-break:break-word}
+.ho-son-r .n b{display:inline-block;min-width:20px;padding:1px 3px;margin:0 3px 2px 0;text-align:center;border-radius:6px;background:var(--surface)}
 .ho-son-r button{font-size:.58rem;border:1px solid var(--border);background:transparent;border-radius:8px;cursor:pointer;padding:1px 6px}
+#buAnaliz,#hoAnaliz{max-width:min(300px,58vw);min-width:0}
+.bu-ok{font-size:.62rem;padding:3px 6px;border-radius:7px;border:1px solid var(--border);background:var(--surface);cursor:pointer;line-height:1}
 .hs-bar{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(135deg,rgba(129,140,248,.08),rgba(124,58,237,.04))}
 .hs-bar .hs-yeni{align-self:center;font-size:.7rem;font-weight:800;color:var(--accent);padding:6px 12px;border-radius:999px;background:rgba(129,140,248,.14);border:1px solid rgba(129,140,248,.35);white-space:nowrap}
 .hs-bar label{display:flex;flex-direction:column;gap:3px;flex:1 1 150px;min-width:0;font-size:.58rem;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
@@ -594,12 +594,17 @@ input.counter-val{background:rgba(0,0,0,.04)}
 <!-- ═══════════ PAGE: GENERATOR ═══════════ -->
 <div class="col-left" id="page-generator" style="grid-column:1/-1;min-width:0">
  <div class="card">
+  <div class="ho-ust"><div class="hs-sec-h" style="margin:0">📜 SON ÇEKİLİŞ SONUÇLARI</div><button class="ho-btn" onclick="_globalVeriKontrol()" title="Seçili oyunun eksik çekilişlerini kaynaktan getir">🔄 Sonuçları güncelle</button></div>
+  <div id="sonCekOut" class="ho-son" data-kn-atla="1" data-ny-yok="1" data-ex-atla="1"></div>
+ </div>
+ <div class="card">
   <div class="hs-bar">
    <span class="hs-yeni">🎫 Bilet Üret</span>
    <label>📊 Geçmiş test 1<select id="buDateSel" onchange="_buRender()"></select></label>
    <label>📊 Geçmiş test 2<select id="buDateSel2" onchange="_buRender()"></select></label>
    <label>📊 Geçmiş test 3<select id="buDateSel3" onchange="_buRender()"></select></label>
    <label class="hs-k">Bilet<select id="buAdet" onchange="_buAyarYaz('adet',this.value);_buRender()"><option value="5">5 bilet</option><option value="10" selected>10 bilet</option><option value="15">15 bilet</option><option value="20">20 bilet</option><option value="30">30 bilet</option></select></label>
+   <label class="hs-k">🔬 Analiz<span style="display:flex;gap:3px;align-items:center"><button type="button" class="bu-ok" onclick="_buOk('buAnaliz',-1)" title="önceki analiz">◀</button><select id="buAnaliz" onchange="_buAyarYaz('analiz',this.value);_buRender()"></select><button type="button" class="bu-ok" onclick="_buOk('buAnaliz',1)" title="sonraki analiz">▶</button></span></label>
    <label class="hs-k">Yapı<select id="buYapi" onchange="_buAyarYaz('yapi',this.value);_buRender()"><option value="komsu" selected>🧲 Komşu çiftli</option><option value="paket">🧩 Paketli (ayrık)</option></select></label>
    <button class="parse-btn" onclick="_buUret()" style="font-size:.7rem;padding:5px 14px">🎰 Üret</button>
   </div>
@@ -625,21 +630,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
   </div>
 </div><!-- /page-backtest -->
 
-
-
 <!-- ⬛ Kutuların Kökeni — siyah çerçeveyi hangi sayılar tetikliyor -->
-
-
-
-
-
-
-
-
-
-
-
-
 
 <!-- ═══════════ PAGE: GEÇMİŞ KAZANAN + KRONOLOJİ ═══════════ -->
 <div style="grid-column:1/-1;display:none" id="page-kazanan">
@@ -690,10 +681,6 @@ input.counter-val{background:rgba(0,0,0,.04)}
  </div>
 </div>
 
-
-
-
-
 <!-- ═══════════ PAGE: VERİTABANI ═══════════ -->
 <div style="grid-column:1/-1;display:none" id="page-db">
  <div class="card">
@@ -738,7 +725,6 @@ input.counter-val{background:rgba(0,0,0,.04)}
  </div>
 </div>
 
-
 <!-- ═══════════ PAGE: HESAPLAMA ═══════════ -->
 <div style="grid-column:1/-1;display:none;min-width:0;max-width:100%" id="page-hesaplama">
  <div class="card">
@@ -748,22 +734,11 @@ input.counter-val{background:rgba(0,0,0,.04)}
    <label>📊 Geçmiş test 2<select id="hsDateSel2" onchange="_hsRender()"></select></label>
    <label>📊 Geçmiş test 3<select id="hsDateSel3" onchange="_hsRender()"></select></label>
    <label class="hs-k">📓 Zincir<select id="hsZincir" onchange="_dfZincirSec(this.value)" title="Defterde her bloğun +1 zincir satırı sayısı"><option value="">otomatik (4/3)</option><option value="3">3 satır</option><option value="4">4 satır</option><option value="5">5 satır</option><option value="6">6 satır</option><option value="10">10 satır</option></select></label>
+   <label class="hs-k">⬛ Kareleme<select id="dfKareSel" onchange="_dfKareSec(this.value)" title="Bilet/analiz sütunlarındaki siyah çerçeve: Defter'in hangi sayılarına göre"><option value="oto">seçtiklerim, yoksa sonuç satırı</option><option value="sonuc">sonuç satırı</option><option value="tum">tüm defter</option><option value="kapali">kapalı</option></select></label>
   </div>
   <div id="hsOut" data-ny-yok="1" data-ex-atla="1"></div>
  </div>
 </div>
-
-
-
-
-
-
-
-
-
-
-
-
 
 <!-- ═══════════ PAGE: HIZLI ON (yalnızca bu sayfada yaşar; diğer sayfalarla veri/oyun seçimi paylaşmaz) ═══════════ -->
 <div style="grid-column:1/-1;display:none;min-width:0;max-width:100%" id="page-hizlion">
@@ -796,6 +771,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
    <label>📊 Geçmiş test 2<select id="hoDateSel2" onchange="_hoRender()"></select></label>
    <label>📊 Geçmiş test 3<select id="hoDateSel3" onchange="_hoRender()"></select></label>
    <label>Bilet<select id="hoAdet" onchange="_hoAyarYaz('adet',this.value);_hoRender()"><option value="1">1 bilet</option><option value="3">3 bilet</option><option value="5">5 bilet</option><option value="10" selected>10 bilet</option><option value="15">15 bilet</option><option value="20">20 bilet</option></select></label>
+   <label>🔬 Analiz<span style="display:flex;gap:3px;align-items:center"><button type="button" class="bu-ok" onclick="_buOk('hoAnaliz',-1)" title="önceki analiz">◀</button><select id="hoAnaliz" onchange="_hoAyarYaz('analiz',this.value);_hoRender()"></select><button type="button" class="bu-ok" onclick="_buOk('hoAnaliz',1)" title="sonraki analiz">▶</button></span></label>
    <label>Yapı<select id="hoYapi" onchange="_hoAyarYaz('yapi',this.value);_hoRender()"><option value="komsu" selected>🧲 Komşu çiftli</option><option value="paket">🧩 Paketli (ayrık)</option></select></label>
    <button class="parse-btn" onclick="_buHoUret()" style="font-size:.7rem;padding:7px 14px;text-transform:none;letter-spacing:0;align-self:flex-end">🎰 Üret</button>
   </div>
@@ -806,11 +782,10 @@ input.counter-val{background:rgba(0,0,0,.04)}
   <div id="hoSon" data-ny-yok="1" data-ex-atla="1" data-kn-atla="1"></div>
  </div>
  <div class="card ho-kart">
-  <div class="hs-sec-h" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">📐 HESAPLAMA · DEFTER <label class="hs-k" style="text-transform:none;letter-spacing:0">📓 Zincir<select id="hoHesZincir" onchange="_dfZincirSec(this.value)" title="Defterde her bloğun +1 zincir satırı sayısı"><option value="">otomatik (4/3)</option><option value="3">3 satır</option><option value="4">4 satır</option><option value="5">5 satır</option><option value="6">6 satır</option><option value="10">10 satır</option></select></label></div>
+  <div class="hs-sec-h" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">📐 HESAPLAMA · DEFTER <label class="hs-k" style="text-transform:none;letter-spacing:0">📓 Zincir<select id="hoHesZincir" onchange="_dfZincirSec(this.value)" title="Defterde her bloğun +1 zincir satırı sayısı"><option value="">otomatik (4/3)</option><option value="3">3 satır</option><option value="4">4 satır</option><option value="5">5 satır</option><option value="6">6 satır</option><option value="10">10 satır</option></select></label><label class="hs-k" style="text-transform:none;letter-spacing:0">⬛ Kareleme<select id="hoDfKareSel" onchange="_dfKareSec(this.value)" title="Bilet/analiz sütunlarındaki siyah çerçeve: Defter'in hangi sayılarına göre"><option value="oto">seçtiklerim, yoksa sonuç satırı</option><option value="sonuc">sonuç satırı</option><option value="tum">tüm defter</option><option value="kapali">kapalı</option></select></label></div>
   <div id="hoHesOut" data-ny-yok="1" data-ex-atla="1"></div>
  </div>
 </div>
-
 
 <!-- ═══════════ PAGE: BASİT TAHMİN ═══════════ -->
 <!-- Hızlı Tahmin ile AYNI motoru ve aynı üretimi kullanır; yalnızca 9 analiz gösterilir.
@@ -821,14 +796,9 @@ input.counter-val{background:rgba(0,0,0,.04)}
      🏁 Nihai, 🔗 Nihai × 3+ Kesişim ve 🎰 Aday Sayılar. Motor ve kontroller Detaylı Tahmin'in
      (#btsCore buraya taşınır). -->
 
-
 <!-- ═══════════ PAGE: YÖNTEM ARAŞTIRMA ═══════════ -->
 <!-- /page-formul -->
 <!-- /page-formul2 -->
-
-
-
-
 
 <!-- ═══════════ PAGE: CHT ═══════════ -->
 <div style="grid-column:1/-1;display:none" id="page-cht">
@@ -847,7 +817,6 @@ input.counter-val{background:rgba(0,0,0,.04)}
  <div id="chtList"></div>
 </div>
 
-
 </div><!-- /app -->
 <div id="toast"></div>
 
@@ -859,32 +828,6 @@ const GAMES = [
   { id:'sayisal',  name:'Sayısal Loto', emoji:'🔵', count:7,  max:90, bonusCount:1, bonusMax:90, mainColor:'blue',  bonusColor:'red',  range:'7/90 + Süperstar', drawCount:8  },
   { id:'onnumara', name:'On Numara',    emoji:'🟢', count:10, max:80, bonusCount:0, bonusMax:0,  mainColor:'white', bonusColor:'',     range:'10 / 80',      drawCount:22 },
 ];
-// ═══════════════════════════════════════════════════════════════════════════
-// 🎯 Oyun hedefleri — ödül sınırı ve hedeflenen net
-//   On Numara: 6 net ödül verir, HEDEF 8 net ve üstü
-//   Şans Topu: joker sayı mutlaka tahmin edilir (bonus zorunlu)
-//   Sayısal Loto: süperstar da tahmin edilir
-// ═══════════════════════════════════════════════════════════════════════════
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 🧠 ÇEKİRDEK MOTOR — uygulamanın "sıfırdan yazılsaydı" tasarımı
-//
-// Tek motor, oyun başına kendi kendini ölçer:
-//   1) 13 sinyal (sıcaklık, gecikme, tekrar, Markov, komşu, uzun vade, …) her
-//      çekiliş için yüzdelik sıraya çevrilir.
-//   2) Ağırlıklar EĞİTİM penceresinde (eski çekilişler) ileriye bakışsız
-//      öğrenilir. Bir sinyal ancak eğitim penceresinin İKİ yarısında da şansın
-//      üstündeyse kullanılır (kararlılık şartı); ağırlık = ortalama kat − 1.
-//   3) Öğrenilen model, modelin HİÇ görmediği en yeni pencerede (Karne)
-//      şansa, tek tek sinyallere ve mevcut varsayılan motora karşı ölçülür.
-//   4) Geçmiş test tarihleri yalnızca bu görülmemiş pencereden seçilebilir;
-//      yani ekranda gördüğün her geçmiş test gerçekten ileriye bakışsızdır.
-//   5) Yeni çekiliş geldikçe model kendini yeniden öğrenir.
-// Dürüstlük notu: piyango bağımsız rastgele çekiliştir; ölçülen üstünlükler
-// %3–6 seviyesinde ve gürültüye yakındır. Motor bunu saklamaz, Karne'de gösterir.
-// ═══════════════════════════════════════════════════════════════════════════
-
-
 
 // ── Real historical draw data ────────────────────────────────
 // Source: Milli Piyango / lotobil.com archive (Sep 2025 – May 2026). Sayısal Loto: 6 main + Joker merged into 7 main, with Süperstar bonus.
@@ -5869,7 +5812,6 @@ const _SPLG={on:false,L:null,R:null,ctx:null};
     set(v){if(_SPLG.on){const k=_SPLG.ctx||'L';_SPLG[k]=v;if(k==='L')gercek=v;}else gercek=v;}});
 })();
 
-
 const getGame = id => GAMES.find(g=>g.id===(id||state.selectedGame))||(id==='hizlion'?_HO_GAME:undefined);   // ⚡ Hızlı On yalnızca kendi sayfasında (GAMES'e girmez)
 
 function selectGame(id){
@@ -5877,10 +5819,6 @@ function selectGame(id){
   try{loadBtHistory(true);}catch(e){console.warn('veri yükleme',e);}
   try{_buSetGame();}catch(e){console.warn('bilet üretici',e);}
 }
-
-
-
-
 
 // ── Draw schedule (days-of-week: 0=Sun … 6=Sat) ─────────────
 const DRAW_SCHEDULE={sayisal:[1,3,6],super:[0,2,4],sans:[3,0],onnumara:[1,5]};
@@ -6058,7 +5996,6 @@ function _parseLatestSingleResult(html,gameId){
   return{date,line:`${date} ${nums.join(' ')}`};
 }
 
-
 // Her oyun için günde bir kez kaynağın TÜM arşivini tarayıp var olan veriyle karşılaştırır
 // (sadece son tarihten bugüne değil — geçmişte herhangi bir yerde kalmış boşluklar da dahil).
 // Trailing tazelik sorunu varsa (bugüne kadar eksik çekiliş) bu kontrolü atlamadan her zaman dener.
@@ -6171,7 +6108,6 @@ function dataFreshnessMsg(gameId){
   return{lastDate,missing,missingDates};
 }
 
-
 function _parseDrawDataDirect(id){
   const raw=DRAW_DATA[id]||'';
   const draws=[];
@@ -6255,50 +6191,10 @@ async function loadBtHistory(forceRefresh=false){
     showToast('✅ '+getGame(id).name+' verileri yüklendi'+(fr?` (son: ${fr.lastDate})`:''));
 }
 
-
 function range(min,max){const a=[];for(let i=min;i<=max;i++)a.push(i);return a;}
-
-
-
-// ═══════════ ÖĞRENEN OPTİMİZASYON (agent tarafından güncellenir) ═══════════
-
-
-
-
-
 
 // ── Render ticket ─────────────────────────────────────────────
 let _lpTimer=null;
-
-
-
-
-
-
-
-
-
-
-
-// ══════════════════════════════════════════════════════════════
-// MATEMATIKSEL ŞABLON ANALİZİ  (gizli sayfa modülü)
-// NS  = ardışık toplam zinciri (NSA, NSAB, ..., NSABCDEF)
-// NST = NS zincirinin ardışık toplamı (NST1..NSTn)
-// XS  = bonusla birlikte sıralanmış 8'li zincir (varsa)
-// XST = XS zincirinin ardışık toplamı
-// ══════════════════════════════════════════════════════════════
-
-
-
-
-
-
-
-
-
-
-
-
 
 // ══════════════════════════════════════════════════════════════
 // BACKTESTING
@@ -6329,12 +6225,6 @@ function parseDatedDraws(){
   try{_buSecenek(false);_buRender();}catch(e){console.warn('bilet üretici',e);}
 }
 
-
-
-
-
-
-
 // Performans: draws dizisi aynı referansla (aynı prior) çok bilet üretiminde defalarca
 // geçilir (kapsama demeti, Listeler N-bilet, Aday Sayılar tüm-analizler, backtest döngüleri…).
 // buildFreq/buildEWF/_axSignals/_soGapAnalysisCompute saf fonksiyonlar olduğundan WeakMap ile
@@ -6357,30 +6247,10 @@ function buildFreq(draws){
   return freq;
 }
 
-
-
-
-
-
-
-
-
-
 function showToast(msg){
   const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
   setTimeout(()=>el.classList.remove('show'),2800);
 }
-
-// ═══════════ Tekli Sayı Bakımı ile Analiz ═══════════════════
-
-
-
-
-
-
-
-
-
 
 // ── Exclude-last filter ───────────────────────────────────────
 function applyExcludeFilter(){
@@ -6418,50 +6288,6 @@ function loadDrawCaches(){
   });
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// ── B10 UZMAN MOTORU v3 ───────────────────────────────────────
-// 7 bağımsız sinyal · z-score walk-forward kalibrasyon ·
-// çok-pencere RRF · Beta-Binomial posterior karışımı.
-// Backtest: tek kalibrasyon turu (hız) · çalışma LIFT grafiği.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // ═══════════════════════════════════════════════════════════════
 // KAPSAMLI BAKIŞ — Bütüncül Konsensüs & Banko Motoru
 // 6 bağımsız yöntemi (frekans, üstel frekans, gecikme, eş-görünüm,
@@ -6469,7 +6295,6 @@ function loadDrawCaches(){
 // tek konsensüs sıralaması + banko aday listesi üretir.
 // ═══════════════════════════════════════════════════════════════
 const _kbDrawCache={},_kbCalCache={},_kbComboCache={};
-
 
 function _kbGetDraws(gid){
   if(_kbDrawCache[gid])return _kbDrawCache[gid];
@@ -6489,16 +6314,6 @@ function _kbGetDraws(gid){
   draws.forEach(d=>{if(gorulen.has(d.date))return;gorulen.add(d.date);tekil.push(d);});
   _kbDrawCache[gid]=tekil;return tekil;
 }
-
-
-
-
-
-
-
-
-
-// ═══════════ 🧪 DENEME — Hane Hesaplama'nın farklı varyasyonlarını yan yana karşılaştırma ═══════════
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 🔠 FAD ŞABLON — kullanıcının verdiği Excel formülleri, oyunun geçmişteki her
@@ -6967,16 +6782,6 @@ function _chtRender(){
 }
 function _chtCopy(){const t=window._chtTxt;if(!t){showToast('⚠️ Veri yok');return;}_caCopy(t);showToast('📋 Kopyalandı');}
 
-
-
-// ═══ 🔢 NS Zincir Adayları — Son Çekilişten (Kapsamlı, Detaylı Tahmin, Anlık Tahmin) ═══
-
-
-
-
-
-
-
 // ═══════════ Tarama Sayfası ═══════════════════════════════
 // Anasayfa bölüm sırası — 🧾 Tespit, 🎫 Bilet Testi & Anomali Analizi'nin hemen altında.
 const _HOME_IDS=['page-generator','page-backtest'];
@@ -7165,49 +6970,6 @@ function _scanGetDraws(gameId){
   return tekil;
 }
 
-
-// ═══════════ Ortak Sayılar ═══════════════════════════════════
-
-
-
-
-
-// ═══════════ Listeler Sayfası ════════════════════════════════
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// ─── AI Analiz Merkezi ──────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-// ═══════════ ANASAYFA — BİLET TESTİ & ANOMALİ ANALİZİ ═══════════
-
-
-// ═══════════ 🏁 NİHAİ — çok-sistem ortak akıl motoru ═══════════
-
 // ═══════════ ANASAYFA — ADAY SAYILAR (analiz bazlı) ═══════════
 function _caCopy(txt){try{navigator.clipboard.writeText(txt);}catch(e){}}
 // ═══════════ GLOBAL KOPYALAMA BİÇİMİ ═══════════
@@ -7272,10 +7034,6 @@ function _cpFix(text){
   }
   return out.join('\n');
 }
-// ═══════════════════════════════════════════════════════════════════════════
-// 🔀 Ortak Sayı Bulucu — iki listeye yapıştırılan sayıların kesişimi
-// Kullanıcı isteği: hiçbir şey saklanmasın; sayfa her açıldığında iki alan da boş başlasın.
-// ═══════════════════════════════════════════════════════════════════════════
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 🔗 ÖRÜNTÜ TAHMİNİ — ardışık çekilişler arasındaki ilişkiler
@@ -7575,9 +7333,6 @@ document.addEventListener('mouseup',_lpGenEnd);
 document.addEventListener('mousemove',_lpGenMove);
 document.addEventListener('scroll',_lpGenEnd,{passive:true,capture:true});
 
-// ═══════════ 🎯 NET ODAKLI ADAY HAVUZU (Tarama sayfasının Top-N mantığı, doğru istatistikle) ═══════════
-// ═══════════ 🔑 ANAHTAR ŞABLON — anasayfa bölümü ═══════════
-
 // ═══════════ 🎯 NİHAİ TAHMİN — 3+ NET/YAKIN SİSTEMİ ═══════════
 // her sayı için: NET mi, YAKIN mı, hiçbiri mi
 // 🟧 Bilet zemin türü (kullanıcı kuralı 2026-11-28): ≥2 net → yeşil; yeşil değilse (0–1 net) ama net+yakın ≥3 ise (ör. 0 net·3 yakın, 1 net·2 yakın) → TURUNCU zemin; aksi hâlde nötr.
@@ -7605,11 +7360,6 @@ function _nnRenderTickets(game,tickets,aSet,opts){
   });
   return h;
 }
-// ═══════════ ANASAYFA — AI BİLET ÜRETİCİ (uzlaşı tabanlı kapsama demeti) ═══════════
-
-// ═══════════ ÖĞRENEN OPTİMİZASYON — TUNER (agent/panel tarafından çağrılır) ═══════════
-
-// ══════════ OYUN NO ANALİZİ (kullanıcının keşfettiği yöntem) ══════════
 
 // ── Boot ──────────────────────────────────────────────────────
 (function(){
@@ -8063,14 +7813,6 @@ function _kazananRender(){
   el.innerHTML=html||'<div style="text-align:center;padding:24px;color:var(--muted);font-size:.78rem">Gösterilecek çekiliş yok</div>';
 }
 
-// ═══════════ Sonraki Çekiliş Tahmin Grubu ═══════════════════
-
-
-
-// ═══════════ 🔮 SÜPER ÖZEL ANALİZ ════════════════════════════════════════════
-
-// ═══════════ ASTRO TAHMİN ═══════════════════════════════════
-
 // ═══════════ ASTRO TAHMİN — Gerçek Gezegen Konumları (bağımsız 2. sekme) ═══════════
 // ═══════════ KRONOLOJİ — tüm çekilişler tek tarih sırasıyla ═══════════
 const _KRON_GAME_PRIORITY={'super':0,'sayisal':1,'sans':2,'onnumara':3};
@@ -8262,11 +8004,6 @@ function _kronRenderInner(){
   el.innerHTML=html;
 }
 
-// ═══════════ HIZLI TAHMİN (özet/aggregator sayfası) ═══════════
-// ══════════ HIZLI TAHMİN — tüm yapılar bir arada + birleşik AI ══════════
-
-// ═══════════ YÖNTEM ARAŞTIRMA (internet/Reddit yöntemleri, son-30 pencere backtest) ═══════════
-
 // ══════════════════════════════════════════════════════════════
 // 🧮 FORMÜL SİSTEMİ — kullanıcının Excel dosyasındaki formülleri
 // ══════════════════════════════════════════════════════════════
@@ -8306,57 +8043,6 @@ function _qtGroupCopyBtn(tickets,label,gameName,id){
   window[gk]=_kuponKodu(tickets,gid);
   return `<button onclick="_caCopy(window['${gk}']);showToast(${JSON.stringify(_kuponKopyaMesaj(gid)).replace(/"/g,'&quot;')})" class="copy-btn" style="font-size:.62rem;padding:3px 9px" title="Kupon kodu: biletleri Milli Piyango kuponuna console ile otomatik işaretler (yalnız doldurur, oynamaz)">🧾</button>`;
 }
-// ═══════════════════════════════════════════════════════════════════════════
-// ⚡ YENİ HIZLI TAHMİN SAYFASI — kullanıcı isteğiyle SADECE 4 sabit bölüm, sırayla:
-// 1) Basit Tahmin'deki 📌 Özet Kesişimler (_ozetUstKart)
-// 2) Excel'deki 🔁 Formüllerde Tekrar Eden Sayılar (_etkSatirHesapla, Excel sayfasının
-//    _exGame/_exKol'u GEÇİCİ olarak bu sayfanın oyununa çevrilip geri alınır)
-// 3) Listeler'in 🔎 Bulunan Sayılar (🧮 Sisal-LCG Dengesi + 🔴 Kırmızı Hücreler) — PAHALI
-//    bir simülasyon olduğu için TEMBEL: kullanıcı ▶ Çalıştır'a basmadan hesaplanmaz.
-// 4) Nihai Sayı Tablosu + İlk Hane Tablosu — kaynak filtresi SADECE yukarıdaki 1-3'ün
-//    başlıklarından oluşur (_homeRenderNihaiIlkHane'in paylaşılan chip-seç mekanizması).
-// Diğer ekranlarla (Basit Tahmin, Gülay…) AYNI şekilde: 🔮 Yeni Tahmin + en fazla 3 Geçmiş
-// Test yan yana sütunlarda — her sütun kendi tarihiyle BAĞIMSIZ üretilir/işaretlenir.
-// Mod anahtarları kasıtlı olarak 'hts…' ön ekli: Basit Tahmin'in kendi 'live'/'test'/…
-// state'iyle (_qtNihaiState vb. GLOBAL haritalar) ÇAKIŞMASIN diye.
-// ═══════════════════════════════════════════════════════════════════════════
-
-// ═══════════ 🔥 AGRESİF TAHMİN — 4 bilet, tek bilette 4-5 net/yakın hedefi ═══════════
-// ═══════════ 🧨 EK AGRESİF MOTORLAR — Formül Sistemi · Formül 2 · Füzyon ═══════════
-// ═══════════ 📰 HABER YÖNTEMLERİ + YÖNTEM LABORATUVARI ═══════════
-
-
-
-
-// ═══════════ 🎯 3 BİLET AI — SEZGİSEL / İNSAN MANTIĞI KATMANI ═══════════
-// Uygulamadaki her şeyi tek yerde toplayıp SADECE 3 bilet üretir. İki katman var:
-//
-//  1) KAYNAK KATMANI — sayıların ham ağırlığı. Sayfaya göre değişir: anasayfada
-//     uygulamanın TÜMÜ (uzlaşı + Nihai + AI Bilet + son-2-çekiliş formülleri +
-//     Formül Sistemi + haber yöntemleri + gecikme/sıcaklık), formül sayfalarında
-//     o sayfanın kendi çıktısı.
-//  2) YAPI KATMANI (insan mantığı) — bir çekilişin "nasıl göründüğüne" dair
-//     kurallar. Gerçek çekilişlerin geçmişinden ölçülür, uydurulmaz:
-//       • onluk profili   — kaç sayı hangi onlukta (en sık desen)
-//       • tek/çift dengesi — en sık tek sayı adedi
-//       • toplam bandı     — tarihsel orta bant
-//       • ardışık çift     — çekilişlerin yüzde kaçında var
-//       • son çekilişten tekrar — tipik tekrar adedi
-//       • uç/orta dağılımı — alt ve üst üçlükten en az birer sayı
-//     Ağırlık sıralaması şansı geçmiyor (bu oturumda ölçüldü); yapı katmanının
-//     katkısı biletin GERÇEKÇİ görünmesi ve 3 biletin birbirini tamamlamasıdır.
-//
-// Üç bilet birbirinin kopyası değil, üç farklı bakış:
-//   #1 Uzlaşı çekirdeği · #2 Yapı/denge · #3 Gecikme & aykırı senaryo
-// Her biletin altında NEDEN öyle kurulduğu tek tek yazılır.
-//
-// DÜRÜST ÇERÇEVE: "her zaman 3 net" matematiksel olarak mümkün değil; blok bunu
-// vaat etmez, ölçülen gerçek oranı (≥1/≥2/≥3 net) ve aynı boyutta rastgele biletin
-// şansını yan yana gösterir. Kullanıcı ne aldığını görerek karar verir.
-
-
-
-
 
 // ═══════════ ANASAYFA — 🎰 Aday Sayılar / 🤖 AI Bilet Üretici altına Nihai Sayı Tablosu + İlk Hane
 // ═══════════ 🧾 Tespit — yapıştırılan "Tümünü Kopyala" metni + gerçek sonuçtan otomatik net/yakın raporu ═══════════
@@ -8377,71 +8063,12 @@ document.addEventListener('drawDataUpdated',e=>{   // yeni çekiliş gelince aç
   try{if(gid===_hsGame&&_curPage==='hesaplama'){_hsSecenek(false);_hsRender();}}catch(er){console.warn('defter',er);}
 });
 
-
-
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 🔎 Sabit sayı filtresi — Sabit Sayılarla Kesişim panelindeki (o an ekranda görünen)
-// sayılara göre, tek bir checkbox ile Nihai Sayı Tablosu / İlk Hane Tablosu panellerini
-// otomatik filtreler (kullanıcı elle sayı yazmaz — Basit Tahmin'deki "Kaynak analiz(ler)"
-// filtresiyle AYNI mantık: bir kaynağı seç, tablolar o kaynağa göre daralsın).
-// data-num="N" taşıyan chip'ler gösterilip gizlenir. Her scope kendi id'siyle bağımsız çalışır.
-// ═══════════════════════════════════════════════════════════════════════════
-// ═══════════════════════════════════════════════════════════════════════════
-// 🖤 KESİŞİM TEKRARI — 🧩 Sabit Sayılarla Kesişim'in 🔮 Yeni Tahmin sayıları, sayfanın
-// AŞAĞISINDAKİ analizlerde de geçiyorsa o sayılar siyah çizgili çerçeveye alınır.
-// Yalnızca yeni tahmin sütununda işaretlenir; geçmiş test sütunlarına dokunulmaz
-// (_exHucreTipi zaten 'yeni'/'son'/'atla' ayrımını yapıyor, Excel yıldızıyla aynı mantık).
-// ═══════════════════════════════════════════════════════════════════════════
-// ═══════════════════════════════════════════════════════════════════════════
-// ⬛ KUTULARIN KÖKENİ — uygulamadaki siyah çerçeveyi (kareleme) HANGİ sayıların
-// tetiklediğini gösteren ortak panel. Ana Sayfa, Basit Tahmin ve Hızlı Tahmin'in
-// üstünde aynı bileşen kullanılır. Listelenen sayılar 🧩 Sabit Sayılarla Kesişim'den
-// gelir ve YENİ TAHMİN için geçerli olan kümedir (geçmiş test sütunları kendi
-// tarihlerinin kümesiyle işaretlenir, onlar buraya girmez).
-// ═══════════════════════════════════════════════════════════════════════════
-
-// ═══════════ NİHAİ SAYI TABLOSU (kullanıcının kendi bulduğu sistem) ═══════════
-
-// ═══════════ İLK HANE TABLOSU — Nihai Sayı Tablosu'nun "ilk hane" analoğu ═══════════
-
-
-// ── AI Tahmin Sistemi v2 — 6 bağımsız sinyali sıra-füzyonu (RRF) ile birleştirir;
-// ağırlıklar her hesaplamada walk-forward geçmiş test ile otomatik kalibre edilir.
-// Sayısal Loto'da sadece 7 ana sayıyı (Süperstar hariç) hedefler; bonus alanı olan oyunlarda ayrıca _naJokerScores ile bonus tahmini sunar.
-// Saf hesaplama — DOM/render'dan bağımsız, hem canlı sayfa hem de geçmiş testi (_soAiBacktest) tarafından paylaşılır.
-
-
-
-
-
-
-// ═══════════ GÜLSİS — YENİ VE GEÇMİŞ TAHMİN ═══════════════════════════
-
-
-// ═══════════ GÜLSİS SIFIR — Sisal-LCG + Gülay kapsama (coverage) motoru ═══════════
-
-
-
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 🔎 EXCEL KARŞILAŞTIRMA — herhangi bir sayı listesini Excel satırıyla karşılaştırır
-// * birebir aynı · + Excel'de bir fazlası var · - bir eksiği var · ± ikisi de
-// ═══════════════════════════════════════════════════════════════════════════
-
-
 // ═══════════════════════════════════════════════════════════════════════════
 // 📊 EXCEL — kullanıcının kendi çalışma kitabının birebir kopyası
 // Satırlar yeniden eskiye. Bir satırın formülleri ALTINDAKİ (daha eski) satırların
 // sayılarını kullanır; en üstteki satır henüz oynanmamış çekiliş içindir.
 // Sütun silinebilir, formülü değiştirilebilir, yeni formül sütunu eklenebilir.
 // ═══════════════════════════════════════════════════════════════════════════
-
-
-
-
-
-
 
 const _DX_JOKER=(s=>{const o={};s.split(',').forEach(x=>{const [d,j]=x.split(':');o[d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)]=+j;});return o;})('19860928:47,20200102:74,20200803:72,20200805:48,20200808:14,20200810:6,20200812:2,20200815:30,20200817:49,20200819:86,20200822:36,20200824:33,20200826:45,20200829:13,20200831:67,20200902:86,20200905:87,20200907:24,20200909:86,20200912:48,20200914:23,20200916:55,20200919:83,20200921:35,20200923:11,20200926:38,20200930:77,20201003:52,20201005:39,20201010:59,20201012:27,20201014:21,20201017:83,20201019:26,20201021:65,20201024:28,20201026:37,20201028:74,20201031:20,20201104:60,20201107:24,20201109:28,20201111:14,20201114:22,20201116:19,20201118:18,20201121:9,20201123:49,20201125:90,20201128:18,20201130:32,20201202:45,20201205:79,20201207:63,20201209:24,20201212:7,20201214:68,20201216:56,20201219:38,20201221:71,20201223:33,20201226:89,20201228:29,20201230:23,20210102:20,20210104:18,20210106:20,20210109:43,20210111:11,20210113:58,20210116:79,20210118:85,20210120:6,20210123:40,20210125:29,20210127:18,20210130:51,20210201:11,20210203:20,20210206:81,20210208:12,20210210:10,20210212:79,20210213:32,20210215:15,20210217:25,20210219:37,20210220:45,20210222:66,20210224:63,20210227:53,20210301:1,20210303:84,20210306:62,20210308:24,20210310:22,20210313:61,20210315:71,20210317:10,20210320:74,20210322:40,20210324:43,20210327:7,20210329:23,20210331:37,20210403:11,20210405:90,20210407:42,20210410:39,20210412:5,20210414:81,20210417:23,20210419:5,20210421:46,20210424:30,20210426:28,20210428:17,20210501:88,20210503:49,20210505:5,20210508:57,20210510:53,20210512:7,20210515:9,20210517:6,20210519:77,20210522:40,20210524:8,20210526:15,20210529:63,20210531:82,20210602:80,20210605:34,20210607:32,20210609:80,20210612:88,20210614:1,20210616:57,20210619:43,20210621:48,20210623:47,20210626:33,20210628:88,20210630:13,20210703:35,20210705:87,20210707:18,20210710:84,20210712:42,20210714:55,20210717:84,20210719:83,20210721:39,20210724:10,20210726:43,20210728:68,20210731:33,20210802:49,20210804:89,20210807:55,20210809:18,20210811:16,20210814:54,20210816:5,20210818:54,20210821:43,20210823:77,20210825:57,20210827:24,20210828:55,20210830:42,20210901:20,20210904:26,20210906:85,20210908:54,20210911:28,20210913:76,20210915:20,20210918:20,20210920:54,20210922:78,20210925:32,20210929:90,20211002:86,20211004:90,20211006:34,20211009:17,20211011:12,20211013:86,20211016:13,20211018:49,20211020:46,20211023:61,20211025:61,20211027:26,20211030:48,20211101:27,20211103:37,20211106:73,20211108:4,20211110:84,20211113:29,20211115:50,20211117:16,20211120:74,20211122:23,20211124:15,20211127:41,20211129:49,20211201:48,20211204:69,20211206:36,20211208:63,20211211:6,20211213:83,20211215:58,20211218:70,20211220:10,20211222:18,20211225:64,20211227:64,20211229:85,20220101:20,20220103:86,20220105:10,20220108:13,20220110:44,20220112:55,20220115:26,20220117:54,20220119:14,20220122:4,20220124:10,20220126:15,20220129:65,20220131:90,20220202:64,20220205:27,20220207:78,20220209:56,20220214:87,20220216:19,20220221:27,20220223:41,20220226:85,20220228:46,20220302:12,20220305:73,20220307:57,20220309:29,20220312:35,20220314:61,20220316:90,20220319:2,20220321:47,20220323:51,20220326:19,20220328:15,20220330:19,20220402:76,20220404:58,20220406:26,20220409:90,20220411:84,20220413:40,20220416:23,20220418:49,20220420:12,20220423:18,20220425:52,20220427:68,20220430:37,20220502:70,20220504:67,20220505:37,20220507:77,20220511:78,20220514:25,20220515:8,20220516:2,20220518:28,20220521:86,20220523:5,20220528:72,20220530:9,20220601:40,20220604:80,20220606:77,20220608:32,20220611:24,20220613:45,20220615:17,20220618:56,20220620:60,20220622:57,20220625:39,20220627:60,20220629:65,20220702:33,20220704:90,20220706:52,20220709:16,20220711:60,20220713:57,20220716:32,20220718:18,20220720:10,20220723:39,20220725:47,20220727:11,20220730:46,20220801:39,20220803:79,20220806:77,20220808:72,20220810:88,20220813:15,20220815:39,20220817:67,20220820:68,20220822:4,20220824:56,20220827:89,20220829:86,20220831:58,20220903:6,20220905:73,20220907:46,20220910:74,20220912:31,20220914:60,20220917:4,20220919:9,20220921:62,20220924:25,20220926:47,20221001:29,20221003:32,20221005:17,20221008:28,20221010:40,20221012:86,20221015:88,20221017:18,20221019:85,20221022:33,20221024:14,20221026:88,20221029:21,20221031:59,20221102:74,20221105:65,20221107:16,20221109:64,20221112:70,20221114:90,20221116:73,20221119:11,20221121:25,20221123:14,20221126:70,20221128:36,20221130:17,20221203:57,20221205:11,20221207:11,20221210:27,20221212:57,20221214:38,20221217:45,20221219:58,20221221:9,20221224:50,20221226:54,20221228:12,20221230:51,20230102:79,20230104:46,20230107:15,20230109:12,20230111:33,20230114:6,20230116:49,20230118:81,20230121:14,20230123:33,20230125:72,20230128:51,20230130:71,20230201:29,20230203:49,20230204:29,20230206:55,20230208:43,20230211:25,20230213:75,20230215:26,20230218:64,20230220:41,20230222:46,20230225:13,20230227:38,20230301:87,20230304:42,20230306:16,20230308:10,20230311:75,20230313:62,20230315:24,20230318:17,20230320:64,20230322:42,20230325:1,20230327:16,20230329:76,20230401:13,20230403:74,20230405:51,20230408:24,20230410:81,20230412:9,20230415:87,20230417:2,20230419:7,20230422:5,20230424:76,20230426:28,20230429:63,20230501:52,20230503:60,20230506:55,20230508:86,20230510:28,20230513:55,20230515:56,20230519:19,20230520:31,20230522:58,20230524:59,20230527:66,20230529:18,20230531:46,20230603:8,20230605:1,20230607:8,20230610:34,20230612:30,20230614:86,20230617:54,20230618:28,20230619:2,20230621:61,20230624:24,20230626:42,20230701:4,20230703:46,20230705:22,20230708:68,20230710:85,20230712:54,20230715:39,20230717:79,20230719:47,20230722:15,20230724:9,20230726:7,20230729:67,20230731:71,20230802:3,20230807:33,20230812:7,20230814:64,20230816:9,20230819:24,20230821:40,20230823:71,20230826:51,20230828:67,20230830:28,20230902:46,20230904:39,20230906:27,20230909:11,20230911:35,20230913:30,20230916:89,20230918:69,20230920:44,20230923:75,20230925:83,20230927:5,20230930:16,20231002:34,20231004:66,20231007:16,20231009:57,20231011:12,20231014:38,20231016:71,20231018:31,20231021:26,20231023:28,20231025:2,20231028:26,20231030:42,20231101:85,20231104:46,20231106:83,20231108:38,20231111:34,20231113:54,20231115:26,20231118:36,20231120:62,20231122:66,20231125:80,20231127:1,20231129:21,20231202:29,20231204:78,20231206:73,20231209:58,20231211:5,20231213:50,20231216:1,20231218:77,20231220:66,20231223:61,20231225:12,20231227:5,20231230:18,20240101:37,20240103:22,20240106:77,20240108:67,20240110:60,20240113:85,20240115:48,20240117:61,20240120:18,20240122:38,20240124:59,20240127:41,20240129:1,20240131:18,20240205:61,20240207:51,20240210:33,20240212:49,20240214:76,20240217:81,20240219:78,20240221:36,20240224:54,20240226:4,20240228:69,20240302:59,20240304:24,20240306:12,20240309:79,20240311:50,20240313:25,20240316:47,20240318:26,20240320:70,20240323:81,20240325:56,20240327:46,20240330:53,20240401:34,20240403:85,20240406:67,20240408:22,20240410:15,20240413:6,20240415:65,20240417:39,20240420:79,20240422:42,20240424:62,20240427:42,20240429:67,20240501:9,20240504:41,20240506:79,20240508:8,20240511:21,20240513:43,20240515:75,20240518:83,20240520:80,20240522:57,20240525:61,20240527:49,20240529:45,20240601:8,20240603:63,20240605:56,20240608:19,20240610:69,20240612:60,20240615:75,20240617:83,20240619:44,20240622:5,20240624:34,20240626:49,20240629:12,20240701:55,20240703:16,20240706:38,20240708:4,20240710:87,20240713:27,20240715:43,20240717:50,20240720:46,20240722:33,20240724:41,20240727:35,20240729:35,20240731:18,20240803:69,20240805:69,20240807:13,20240810:80,20240812:22,20240814:79,20240817:74,20240819:11,20240821:75,20240824:14,20240826:15,20240828:75,20240831:58,20240902:11,20240904:10,20240907:78,20240909:47,20240911:81,20240914:82,20240916:46,20240918:58,20240921:30,20240923:42,20240925:24,20240928:77,20240930:28,20241002:90,20241005:86,20241007:10,20241009:52,20241011:29,20241012:80,20241014:35,20241016:80,20241019:57,20241021:5,20241023:64,20241026:40,20241028:20,20241030:68,20241102:15,20241104:55,20241106:19,20241109:85,20241113:74,20241116:38,20241118:66,20241120:71,20241123:80,20241125:9,20241127:80,20241130:37,20241202:21,20241204:3,20241207:66,20241209:32,20241211:3,20241214:39,20241216:16,20241218:52,20241221:87,20241223:54,20241225:72,20241228:43,20241230:33,20250101:86,20250104:6,20250106:90,20250108:34,20250111:29,20250113:76,20250115:65,20250118:3,20250120:63,20250122:24,20250125:62,20250127:77,20250129:80,20250201:76,20250203:23,20250205:21,20250208:40,20250210:17,20250212:71,20250215:55,20250217:5,20250219:45,20250222:35,20250224:37,20250226:45,20250301:78,20250303:55,20250305:64,20250308:90,20250310:74,20250312:87,20250315:82,20250317:74,20250319:31,20250322:63,20250324:59,20250326:35,20250329:77,20250331:29,20250402:77,20250405:31,20250407:45,20250409:13,20250412:51,20250414:43,20250416:49,20250419:2,20250421:79,20250423:85,20250426:85,20250428:28,20250430:14,20250503:37,20250505:81,20250507:74,20250510:44,20250512:67,20250514:3,20250517:27,20250519:62,20250521:59,20250524:1,20250526:12,20250528:34,20250531:22,20250602:6,20250604:25,20250607:9,20250609:77,20250611:36,20250614:19,20250616:19,20250618:55,20250621:4,20250623:34,20250625:51,20250628:30,20250630:31,20250702:86,20250705:38,20250707:10,20250709:51,20250712:83,20250716:19,20250719:46,20250721:46,20250723:7,20250726:7,20250728:3,20250730:36,20250802:42,20250804:51,20250806:21,20250809:81,20250811:23,20250813:56,20250816:54,20250818:68,20250820:14,20250823:84,20250825:89,20250827:11,20250830:12,20250901:85,20250903:69,20250906:60,20250908:29,20250910:10,20250913:4,20250915:40,20250917:68,20250920:6,20250922:23,20250924:31,20250927:29,20250929:36,20251001:14,20251004:58,20251006:60,20251008:76,20251011:32,20251013:71,20251015:36,20251018:60,20251020:90,20251022:4,20251025:53,20251027:88,20251029:75,20251101:80,20251103:81,20251105:58,20251108:14,20251110:23,20251112:80,20251115:35,20251117:26,20251119:62,20251122:85,20251124:53,20251126:22,20251129:44,20251201:60,20251203:56,20251206:29,20251208:13,20251210:74,20251213:4,20251215:29,20251217:17,20251220:44,20251222:23,20251224:47,20251227:39,20251229:18,20251231:23,20260103:37,20260105:41,20260107:39,20260110:36,20260112:88,20260114:5,20260117:34,20260119:33,20260121:4,20260124:9,20260126:57,20260128:2,20260131:35,20260202:69,20260204:64,20260207:26,20260209:37,20260211:29,20260214:1,20260216:64,20260218:90,20260221:15,20260223:70,20260225:68,20260228:42,20260302:21,20260304:21,20260307:22,20260309:87,20260311:53,20260314:17,20260316:81,20260318:89,20260321:89,20260323:24,20260325:46,20260328:86,20260330:48,20260401:12,20260404:27,20260406:62,20260411:37,20260413:74,20260415:46,20260418:89,20260420:21,20260422:84,20260425:61,20260427:29,20260429:70,20260502:47,20260504:15,20260506:40,20260509:61,20260511:74,20260513:21,20260516:47,20260518:30,20260520:67,20260523:47,20260525:25,20260527:37,20260530:25,20260601:80,20260603:77,20260606:39,20260608:87,20260610:67,20260613:40,20260615:78,20260617:31,20260620:4,20260622:61,20260624:61,20260627:86,20260629:55,20260701:77,20260704:36,20260706:51,20260708:53,20260711:83,20260713:89,20260715:41,20260718:13,20260720:75,20260722:31,20260725:26,20260727:66,20260729:43,20260801:79,20260803:78,20260805:27,20260808:53,20260810:34,20260812:7,20260815:43,20260817:11,20260819:28,20260822:66,20260824:67,20260826:63,20260829:70,20260831:58,20260902:9,20260905:61,20260907:5,20260909:13,20260912:48,20260914:9,20260916:2,20260919:86,20260921:18,20260923:51,20260926:3,20260928:3,20260930:75,20261003:20,20261005:90,20261007:9,20261010:21,20261012:46,20261014:50,20261017:84,20261019:46,20261021:45,20261024:41,20261026:17,20261028:2,20261031:89,20261102:81,20261104:18,20261107:57,20261109:7,20261111:67,20261114:56,20261116:84,20261118:87,20261121:61,20261123:86');
 
@@ -8553,18 +8180,6 @@ function _dxHesKaydet(gid,l){try{localStorage.setItem(_DX_HES_KEY(gid),JSON.stri
 // ═══════════════════════════════════════════════════════════════════════════
 // 'iyi çekiliş' eşiği (10 biletin EN İYİSİ bu kadar net bulduysa sayılır): Şans/Süper/Sayısal ödülü 3 netten başlar → 3; Hızlı On (80'den 20) ve On Numara'da 3 net sıradan olduğundan bilet boyuna göre yükselir
 function _yeniEsik(gid,tk){if(gid==='hizlion')return _hoEsik(tk||10);if(gid==='onnumara')return Math.max(3,Math.min(7,tk||7));return 3;}   // Hızlı On: eşik = ≥10× kat öden en küçük net (kullanıcı 2026-12-12: 1–2× kazanç işe yaramaz)
-// ═══ 🆕 YENİ ANALİZ TİPLERİ (keşif) — listede en altta ayrı grup. Literatürdeki bilet-yapısı yaklaşımları:
-// ═══ 🙈 AZ OYNANAN KOMBİNASYON (araştırma: ikramiyesi kazananlar arasında bölünen oyunlarda popüler kombinasyonlar
-// ═══ 🎯 4 NET / 5 NET HEDEFLİ VERSİYONLAR — mevcut analizlere DOKUNMAZ; her analizin sayı puanından havuz seçip,
-
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 🔬 KİMAFİZ — fizik · kimya · matematik · geometri formül kütüphanesi (kullanıcı isteği 2026-11-27)
-// Her formül; SON çekilişin sayılarından ve SON 3 çekilişin aynı konumlarından beslenir. Formül ÖRNEKLERİ (formül × bağlama) yalnızca son 4 çekilişin
-// (walk-forward: her biri yalnızca kendinden öncekilerle) EN AZ BİRİNDE ≥1 net verdiyse dahil edilir; dahil olanların ürettiği sayılar çoklanma sayısına göre
-// puanlanır ve standart biletler kurulur. Ölçüm sonucu CLAUDE.md'de (başarı iddiası yok).
-// ═══════════════════════════════════════════════════════════════════════════
-
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 📐 HESAPLAMA sayfası (kullanıcı isteği 2026-11-28): kullanıcının Excel'indeki 'hesaplama' sayfasının görünümü, tüm oyunlar için.
@@ -8666,32 +8281,6 @@ function _hsRender(){
     +sut.map(c=>{let h;try{h=_hsBlok(gid,c);}catch(er){console.warn('defter',er);h='<div style="font-size:.62rem;color:var(--muted);padding:8px">⚠️ Hesaplanamadı.</div>';}return `<div style="min-width:0"${_knSut(c)}>${h}</div>`;}).join('')+`</div></section>`;
 }
 function _hsInit(){_hsGame=(state&&state.selectedGame)||GAMES[0].id;_hsSecenek(false);_hsRender();}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 🅰️ ACT MERVE (kullanıcı 2026-12-02: 'anlık tahminin sağında ACT Merve isimli sayfa; Hesaplama'daki AI bilet tahmini + sayılar, Anlık Tahmin'deki AI Bilet ve CHT'nin alttaki biletleri bir arada'):
-// `page-act`, `_act*`, global oyun çubuğu (`_actSetGame` ∈ `_OYUN_SETTERS`), 🔮 Yeni + 3 geçmiş test (`actDateSel`…`3`; 📅 Son 2 ilk 2'sini doldurur), `#actAdet` (🧠 AI bilet adedi).
-// Bölümler (her biri Yeni + geçmiş testler yan yana): 🤝 ACT TEYİT (kaynakların ortak sayıları + teyit biletleri) · 🧠 AI Bilet Tahmini (Birleşik: `_qtBuildSources`+`_qtCombineWeights`+`_niGenBundle`)
-// · 🤖 AI Bilet Üretici (Anlık Tahmin) · 🎫 CHT Kolonları (+ havuz/banko) · 🎯 Olası Sayı Kümeleri (`_hsKumeDoldur`, IndexedDB önbellekli) · 🔗 İlişki Analizleri (`_hsIliskiHtml`).
-// BAĞIMLILIK (diğer sayfalar silinirse bu fonksiyonlar KALMALI): _qtBuildSources/_cbGenBundle/_niGenBundle/_niCompute/_g0GenBundle/_coverageBundle/_soGapAnalysisCompute (+_qtCombineWeights/_qtExtraSets), _chtHesapla/_chtKolonUret,
-// _hsKumeDoldur/_hsKumeHtml/_hsKumeSkor/_hsKumeBoy/_hsIliski/_hsIliskiHtml/_ucDoldur/_ucGorevler (+_UC_TIP/_RM_AN/_HO_TIP_YENI/_TS_TIP/_kfHesapla), _tsHafifS/_tsOzellik/_tsBiletler, _nnRenderTickets, _fadRozet/_fadDurum/_fadYakinSet.
-// ═══════════════════════════════════════════════════════════════════════════
-
-// ═══════════════════════════════════════════════════════════════════════════
-// ⚛️ KUANTUM SAYFASI (kullanıcı isteği 2026-12-04: 'kuantum isimli sayfa; arkadaşın notlarındaki analizler + kuantum fiziği formüllerine göre ek analiz alanı'; `page-kuantum`, `_kq*`, `_KQ_AN`;
-// global oyun çubuğu, `_kqSetGame` ∈ `_OYUN_SETTERS`; 🔮 Yeni + 3 geçmiş test `kqDateSel`…`3`, analiz `kqAlgo`, `kqAdet`). Üç bölüm: (1) ⚛️ KUANTUM FORMÜLLERİ (9 analiz, biletler), (2) ↕️ SPİN ±1 (arkadaşın
-// 'son çekilişten her sayıya (+) ya da (−) uygula' notu: yön desenleriyle biletler), (3) ➗ 2/ + 1 (çift sayıyı yarıla +1). Tüm analizler SON çekiliş/geçmişten hesaplanır (geçmişten bağımsız sabit sıralama YOK).
-// ═══════════════════════════════════════════════════════════════════════════
-// ═══ 🎯 OCC V4 — OYUNA ÖZEL TAHMİN TABLOSU + FİLTRE + KAPSAMA (kullanıcı 2026-12-12: 'yeni/geçmiş aynı görünüyor; gerçek bir filtre görmeliyim; CHT'yi, kuantumu, AI tahmini ne gerekiyorsa kullan, oyuna özel tahmin yazan tablolar; en az 3, 4-5 net'; hedef oyunlar Süper Loto, Şans Topu, sonra Sayısal, On Numara).
-// ═══ 🎯 TÜM UYGULAMADA OYUNA ÖZEL TAHMİN TABLOSU (kullanıcı 2026-12-12: 'sadece occ değil tüm uygulama için isteğimi yap'): Occ V4 bileşeni (6 kaynak oyu → filtre → havuz → dağınık/kapsama biletleri) her analiz
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 3️⃣➕ 3+ SAYFASI (kullanıcı isteği 2026-12-01: 'uygulamadaki analizleri incele, sayıları birbirinden teyit et, gerçekten 3 net ve üstü bulan analizleri ve
-// tahminlerini geçmiş testleriyle göster'; `page-ucarti`, `_uc*`; global oyun çubuğu, `_ucSetGame` ∈ `_OYUN_SETTERS`; geçmiş test seçicileri `ucDateSel`, `ucDateSel2`).
-// Her analiz son N çekilişte (walk-forward: her çekiliş yalnızca öncesindeki veriyle) 10 biletle çalıştırılır; en iyi biletin ≥eşik net (`_yeniEsik`: Şans/Süper/Sayısal 3,
-// On Numara 7) bulduğu çekiliş sayısına göre sıralanır. 🤝 Teyit: seçilen analizlerin ilk (çekirdek) biletlerinde aynı sayıyı üretenler ×N.
-// Kaynaklar: Markov-Hazard listesi (`_TS_TIP`), 🧪 yeni analizler (`_HO_TIP_YENI`), 🔭 İLERİ MATEMATİK (`_UC_TIP`, internet araştırmasından), 🧿 Riemann, 🧠 AI uzlaşı.
-// ═══════════════════════════════════════════════════════════════════════════
-
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ⚡ HIZLI ON — Milli Piyango Hızlı On Numara (5 dakikada bir, 80 sayıdan 20 sayı çekilir).
@@ -8936,6 +8525,7 @@ function _hoVarsayilanSec(){
   // son seçimler (adet, yapı) varsa varsayılanın yerine — yalnız seçenek listesinde varsa (localStorage güvenilmez)
   const y=_hoAyarOku(),var_=(e,v)=>e&&v!=null&&[...e.options].some(o=>o.value===String(v));
   if(var_(ad,y.adet))ad.value=String(y.adet);if(var_(yp,y.yapi))yp.value=String(y.yapi);
+  const an=document.getElementById('hoAnaliz');if(an){_buAnDoldur(an);an.value=_buAnGecerli(y.analiz);}
 }
 
 // ═══ ⚡ HIZLI ON YENİ DÜZEN (kullanıcı 2026-12-14: 'hızlı on sayfasının içi kötü, baştan kurgula') ═══
@@ -8994,7 +8584,6 @@ async function _hoInit(){
   await _hoYukle();_hoDurumYaz();_hoSecenek(false);_hoVarsayilanSec();_hoRender();_hoSayacBaslat();
   _hoYerImiYaz();
 }
-
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 🗄️ VERİTABANI (Neon Postgres) — sunucusuz API üzerinden
@@ -9338,19 +8927,6 @@ try{_dbAyarYukle();_dbOtoBaslat();
   });},1500);
 }catch(e){}
 
-// ═══════════════════════════════════════════════════════════════════════════
-// ⭐ EXCEL YILDIZI — Excel sayfasının "🔮 Yeni Tahmin" satırında çıkan sayılar,
-// uygulamadaki TÜM yeni tahmin alanlarında sayının soluna * konarak işaretlenir.
-// Birebir aynı ise *, Excel'de bir fazlası varsa +, bir eksiği varsa -, ikisi de
-// varsa ± konur. Geçmiş test sütunları işaretlenmez.
-// ═══════════════════════════════════════════════════════════════════════════
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 💰 Ödül / 🎯 hedef rozeti — uygulamanın TÜM ekranlarında biletlerin yanına
-// Sadece gerçek biletlere konur (satırdaki sayı adedi oyunun kolon adedine eşitse);
-// havuz/aday listelerine konmaz, orada "n net" havuzun içindeki sayı adedidir.
-// ═══════════════════════════════════════════════════════════════════════════
-
 // ═══════════ GLOBAL OYUN TİPİ SENKRONU ═══════════
 // Uygulamanın HERHANGİ bir yerinde oyun tipi değiştirilirse, tüm sayfalardaki
 // tüm oyun seçicileri aynı oyuna geçer. Her seçici fonksiyonu tek bir sarmalayıcıdan
@@ -9367,9 +8943,9 @@ try{_dbAyarYukle();_dbOtoBaslat();
 // Geçmiş test sütunları yalnız o tarihten ÖNCEKİ çekilişi (popülerlik cezası için) kullanır; tohum tarihe bağlıdır (sütun sabit kalır).
 // ═══════════════════════════════════════════════════════════════════════════
 const _BU_YAPILAR={paket:'🧩 Paketli (ayrık)',komsu:'🧲 Komşu çiftli'};
-function _buAyarGecerli(o){const r={adet:10,yapi:'komsu'};if(o&&typeof o==='object'&&!Array.isArray(o)){const a=parseInt(o.adet,10);if(Number.isInteger(a)&&a>=1&&a<=30)r.adet=a;if(typeof o.yapi==='string'&&Object.prototype.hasOwnProperty.call(_BU_YAPILAR,o.yapi))r.yapi=o.yapi;}return r;}
+function _buAyarGecerli(o){const r={adet:10,yapi:'komsu',analiz:'ens'};if(o&&typeof o==='object'&&!Array.isArray(o)){const a=parseInt(o.adet,10);if(Number.isInteger(a)&&a>=1&&a<=30)r.adet=a;if(typeof o.yapi==='string'&&Object.prototype.hasOwnProperty.call(_BU_YAPILAR,o.yapi))r.yapi=o.yapi;if(typeof _buAnGecerli==='function')r.analiz=_buAnGecerli(o.analiz);}return r;}
 function _buAyarOku(){return _buAyarGecerli(_lsOku('_buAyar',{}));}
-function _buAyarYaz(k,v){const o=_buAyarOku();if(k==='adet')o.adet=parseInt(v,10);else if(k==='yapi')o.yapi=String(v);const t=_buAyarGecerli(o);try{localStorage.setItem('_buAyar',JSON.stringify(t));}catch(e){showToast('⚠️ Ayar kaydedilemedi (tarayıcı depolaması kapalı/dolu)');}return t;}
+function _buAyarYaz(k,v){const o=_buAyarOku();if(k==='adet')o.adet=parseInt(v,10);else if(k==='yapi')o.yapi=String(v);else if(k==='analiz')o.analiz=String(v);const t=_buAyarGecerli(o);try{localStorage.setItem('_buAyar',JSON.stringify(t));}catch(e){showToast('⚠️ Ayar kaydedilemedi (tarayıcı depolaması kapalı/dolu)');}return t;}
 function _buRng(seed){let a=(seed>>>0)||1;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 function _buKar(arr,r){for(let i=arr.length-1;i>0;i--){const j=Math.floor(r()*(i+1));const x=arr[i];arr[i]=arr[j];arr[j]=x;}return arr;}
 // Popülerlik cezası: çok oynanan desenler (doğum günü ≤31 yığılması, ardışık, sabit aralık, aynı son rakam/onluk, 7'nin katları, son çekilişi tekrar)
@@ -9383,20 +8959,61 @@ function _buPop(t,M,son,komsu){
   if(son&&son.size)p+=Math.max(0,s.filter(x=>son.has(x)).length-1)*2;
   return p;
 }
-// g: oyun ({id,max}); K: bilet boyu; dönüş: sıralı sayı dizileri
-function _buBilet(g,K,adet,yapi,seed,son){
+// ═══ 🔬 TAHMİN ANALİZLERİ (kullanıcı 2026-12-14: 'yeni analizler lazım, araştırmalarına göre koy') ═══
+// Kaynak: dünyada en çok kullanılan yöntemler — 🔥 sıcak/❄️ gecikmiş sayılar (Medium, Lottery Post, Ekşi Sözlük), 📈 Bayes/EMA (LotteryCortex yöntem sayfası),
+// 🤝 çift sıklığı ve Δ delta sistemi (Lottery Post forumu), ⚖️ dengeli bilet (Gail Howard: tek/çift, düşük/yüksek, toplam aralığı), 📍 konum sıklığı ve 🔁 tekrar/komşu
+// sayılar (Çin 位置/重号/邻号 analizi), ⛓️ Markov geçişi (GitHub ML projeleri), 🗳️ topluluk (sıra ortalaması), 🎲 saf rastgele (Wizard of Odds: hızlı seçim).
+// Her analiz YALNIZ hedef çekilişten ÖNCEKİ çekilişleri kullanır (ileriye bakmaz). Biletler seçili YAPIYLA (komşu çiftli / paketli) kurulur.
+// VERİ MODELİ: P = [[sayılar] …] yeniden eskiye (Sayısal: 6 ana sayı); puan(P,M,K) → Float64Array(M+1) (büyük = önce); aday(P,M,K,r) → tek bilet önerisi.
+// ÖLÇÜM (CLAUDE.md): analizlerin sayı seçimi rastgeleden ayırt edilemedi — sayfada başarı iddiası yok.
+function _buRk(a,M){const id=[];for(let n=1;n<=M;n++)id.push(n);id.sort((x,y)=>a[y]-a[x]||x-y);const o=new Float64Array(M+1);id.forEach((n,i)=>{o[n]=1-i/Math.max(1,M-1);});return o;}
+function _buSik(P,M,W){const f=new Float64Array(M+1);P.slice(0,W).forEach(d=>d.forEach(n=>{if(n>=1&&n<=M)f[n]++;}));return f;}
+function _buGec(P,M){const g=new Float64Array(M+1).fill(P.length);for(let n=1;n<=M;n++){const i=P.findIndex(d=>d.includes(n));if(i>=0)g[n]=i;}return g;}
+const _BU_AN={
+  ens:{ad:'🗳️ Topluluk (hepsinin sıra ortalaması)'},
+  sicak:{ad:'🔥 Sıcak sayılar (son 30 çekiliş)',puan:(P,M)=>{const f=_buSik(P,M,30),u=_buSik(P,M,300);for(let n=1;n<=M;n++)f[n]+=u[n]*0.01;return f;}},
+  soguk:{ad:'❄️ Gecikmiş sayılar (en uzun süredir çıkmayan)',puan:(P,M)=>_buGec(P,M)},
+  bayes:{ad:'📈 Bayes EMA (yarı ömür 26, büzülmeli)',puan:(P,M,K)=>{const o=new Float64Array(M+1),k=K/M,a=Math.pow(0.5,1/26);let w=1,W=0;P.slice(0,400).forEach(d=>{const s=new Set(d);for(let n=1;n<=M;n++)o[n]+=w*(s.has(n)?1:0);W+=w;w*=a;});for(let n=1;n<=M;n++)o[n]=(o[n]+20*k)/(W+20);return o;}},
+  cift:{ad:'🤝 Çift sıklığı (en sık birlikte çıkanlar)',puan:(P,M)=>{const L=P.slice(0,300),f=_buSik(L,M,300),C=Array.from({length:M+1},()=>new Float64Array(M+1));L.forEach(d=>{for(const x of d)for(const y of d)if(x!==y&&x<=M&&y<=M)C[x][y]++;});const o=new Float64Array(M+1);const ust=Array.from({length:M},(_,i)=>i+1).sort((a,b)=>f[b]-f[a]).slice(0,Math.max(6,Math.round(M/6)));for(let n=1;n<=M;n++)ust.forEach(m=>{if(m!==n)o[n]+=C[n][m]/(f[m]+1);});return o;}},
+  konum:{ad:'📍 Konum sıklığı (sıralı her konumun en sık sayıları)',puan:(P,M,K)=>{const o=new Float64Array(M+1);P.slice(0,300).forEach(d=>{const s=[...d].sort((a,b)=>a-b);s.forEach((n,i)=>{if(n<=M)o[n]+=1;});});return o;},
+    aday:(P,M,K,r)=>{const L=P.slice(0,300).map(d=>[...d].sort((a,b)=>a-b)),n0=L[0]?L[0].length:K,t=[];for(let k=0;k<K;k++){const j=Math.min(n0-1,Math.floor((k+.5)*n0/K)),f={};L.forEach(s=>{const v=s[j];if(v)f[v]=(f[v]||0)+1;});const ad=Object.keys(f).map(Number).filter(v=>!t.includes(v)&&(!t.length||v>t[t.length-1])).sort((a,b)=>f[b]-f[a]).slice(0,4);if(!ad.length)continue;t.push(ad[Math.floor(r()*ad.length)]);}return t;}},
+  tekrar:{ad:'🔁 Tekrar + komşu (son çekiliş ve ±1)',puan:(P,M)=>{const o=new Float64Array(M+1);(P[0]||[]).forEach(n=>{if(n<=M)o[n]+=2;if(n>1)o[n-1]+=1.5;if(n<M)o[n+1]+=1.5;});(P[1]||[]).forEach(n=>{if(n<=M)o[n]+=0.5;});const f=_buSik(P,M,50);for(let n=1;n<=M;n++)o[n]+=f[n]*0.01;return o;}},
+  markov:{ad:'⛓️ Markov geçişi (son çekilişten sonra gelenler)',puan:(P,M)=>{const L=P.slice(0,600),T=Array.from({length:M+1},()=>new Float64Array(M+1)),f=_buSik(L,M,600);for(let t=1;t<L.length;t++)for(const x of L[t])if(x<=M)for(const y of L[t-1])if(y<=M)T[x][y]++;const o=new Float64Array(M+1);(P[0]||[]).forEach(x=>{if(x>M)return;for(let y=1;y<=M;y++)o[y]+=T[x][y]/(f[y]+1);});return o;}},
+  delta:{ad:'Δ Delta sistemi (sayılar arası fark dağılımı)',aday:(P,M,K,r)=>{const L=P.slice(0,300).map(d=>[...d].filter(n=>n<=M).sort((a,b)=>a-b)),D=[],B=[];L.forEach(s=>{if(s.length){B.push(s[0]);for(let i=1;i<s.length;i++)D.push(s[i]-s[i-1]);}});if(!D.length)return null;for(let dn=0;dn<30;dn++){let x=B[Math.floor(r()*B.length)]||1;const t=[x];while(t.length<K){x+=D[Math.floor(r()*D.length)]||1;if(x>M)break;t.push(x);}if(t.length===K)return t;}return null;}},
+  denge:{ad:'⚖️ Dengeli bilet (tek/çift · düşük/yüksek · toplam aralığı)',ceza:(t,M,ctx)=>{const K=t.length,tek=t.filter(x=>x%2).length,dus=t.filter(x=>x<=M/2).length,sum=t.reduce((a,b)=>a+b,0);let p=Math.max(0,Math.abs(tek-K/2)-1)*3+Math.max(0,Math.abs(dus-K/2)-1)*3;if(ctx&&ctx.top){if(sum<ctx.top[0])p+=(ctx.top[0]-sum)/4;if(sum>ctx.top[1])p+=(sum-ctx.top[1])/4;}return p;}},
+  rastgele:{ad:'🎲 Saf rastgele (hızlı seçim)'}
+};
+const _BU_AN_ENS=['sicak','soguk','bayes','cift','konum','tekrar','markov'];
+function _buAnGecerli(v){return typeof v==='string'&&Object.prototype.hasOwnProperty.call(_BU_AN,v)?v:'ens';}
+// P'den analiz bağlamı: puan (sıra 0–1), aday üretici, ceza
+function _buAnBaglam(an,P,M,K){
+  const A=_BU_AN[an]||_BU_AN.ens,ctx={an};
+  try{
+    if(an==='ens'){const s=new Float64Array(M+1);_BU_AN_ENS.forEach(k=>{const r=_buRk(_BU_AN[k].puan(P,M,K),M);for(let n=1;n<=M;n++)s[n]+=r[n]/_BU_AN_ENS.length;});ctx.puan=s;}
+    else if(A.puan)ctx.puan=_buRk(A.puan(P,M,K),M);
+    if(A.aday)ctx.aday=(r)=>A.aday(P,M,K,r);
+    if(A.ceza){const sm=P.slice(0,300).map(d=>d.filter(n=>n<=M).slice(0,K)).filter(d=>d.length===K).map(d=>d.reduce((a,b)=>a+b,0)).sort((a,b)=>a-b);
+      if(sm.length>20)ctx.top=[sm[Math.floor(sm.length*.25)],sm[Math.floor(sm.length*.75)]];ctx.ceza=t=>A.ceza(t,M,ctx);}
+  }catch(e){console.warn('analiz',an,e);}
+  return ctx;
+}
+// g: oyun ({id,max}); K: bilet boyu; ctx: analiz bağlamı (puan/aday/ceza; yoksa saf rastgele); dönüş: sıralı sayı dizileri
+function _buBilet(g,K,adet,yapi,seed,son,ctx){
   const M=g.max;K=Math.max(1,Math.min(K,M));adet=Math.max(1,Math.min(30,adet|0));
   const r=_buRng(seed),pari=g.id!=='hizlion',out=[],kul=new Array(M+1).fill(0),komsu=yapi==='komsu';
   const ortak=(a,b)=>{let n=0;for(const x of a)if(b.includes(x))n++;return n;};
   for(let b=0;b<adet;b++){
     let en=null,enP=Infinity;
     for(let d=0;d<(pari?40:8);d++){
-      const sir=_buKar(Array.from({length:M},(_,i)=>i+1),r).sort((x,y)=>kul[x]-kul[y]);   // en az kullanılan önce (ayrıklık), eşitlikte rastgele
-      const t=[];
-      for(const x of sir){if(t.length>=K)break;if(t.includes(x))continue;
-        if(komsu&&K-t.length>=2){const y=x<M&&!t.includes(x+1)?x+1:(x>1&&!t.includes(x-1)?x-1:0);if(y){t.push(x,y);continue;}}
+      const pu=ctx&&ctx.puan,gu=n=>pu?pu[n]+r()*0.3:r();   // analiz puanı (+ çeşitlilik gürültüsü); puan yoksa saf rastgele
+      const sir=Array.from({length:M},(_,i)=>i+1).map(n=>[n,gu(n)]).sort((x,y)=>kul[x[0]]-kul[y[0]]||y[1]-x[1]).map(x=>x[0]);   // en az kullanılan önce (ayrıklık), sonra analiz sırası
+      let t=[];
+      const ad=ctx&&ctx.aday&&d%2===0?ctx.aday(r):null;   // aday üreten analizlerde (konum, delta) denemelerin yarısı analizin kendi bileti
+      if(ad&&ad.length===K&&new Set(ad).size===K&&ad.every(x=>Number.isInteger(x)&&x>=1&&x<=M))t=ad.slice();
+      else for(const x of sir){if(t.length>=K)break;if(t.includes(x))continue;
+        if(komsu&&K-t.length>=2){const a=x<M&&!t.includes(x+1)?x+1:0,b=x>1&&!t.includes(x-1)?x-1:0;const y=a&&b?(pu?(pu[a]>=pu[b]?a:b):a):(a||b);if(y){t.push(x,y);continue;}}
         t.push(x);}
-      const pen=(pari?_buPop(t,M,son,komsu):0)+out.reduce((a,o)=>a+Math.max(0,ortak(o,t)-1)*5,0)+t.reduce((a,x)=>a+kul[x],0)*3;
+      const pen=(pari?_buPop(t,M,son,komsu):0)+out.reduce((a,o)=>a+Math.max(0,ortak(o,t)-1)*5,0)+t.reduce((a,x)=>a+kul[x],0)*3+(ctx&&ctx.ceza?ctx.ceza(t):0);
       if(pen<enP){enP=pen;en=t;}
     }
     en.sort((a,b)=>a-b);en.forEach(x=>kul[x]++);out.push(en);
@@ -9407,12 +9024,15 @@ const _BU_TOHUM={};
 function _buTohum(k){if(!_BU_TOHUM[k])_BU_TOHUM[k]=1+Math.floor(Math.random()*2147483646);return _BU_TOHUM[k];}
 function _buEsc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 // Tek sütun: c={hedef, actual|null, prior}; idp: kopyalama anahtarı
-function _buKolon(g,K,c,adet,yapi,idp){
+function _buKolon(g,K,c,adet,yapi,idp,an){
+  an=_buAnGecerli(an);
   const ana=d=>d?(g.id==='sayisal'?_anaSayilar('sayisal',d):(d.nums||[])):[];
   const son=new Set(ana(c.prior&&c.prior[0]));
   const seed=c.actual?(_qtHash(g.id+'|'+c.hedef+'|'+yapi+'|'+K+'|'+adet)>>>0):_buTohum(g.id+'|'+K);
   const br=_buRng(seed^0x5bd1e995);
-  const tk=_buBilet(g,K,adet,yapi,seed,son).map(m=>({main:m,bonus:g.id==='sans'&&g.bonusMax?[1+Math.floor(br()*g.bonusMax)]:[]}));
+  const bp=g.bonusMax?_buKar(Array.from({length:g.bonusMax},(_,i)=>i+1),br):[];   // Şans: bonus biletler arasında FARKLI (10 bilet → 10 ayrı +sayı; 'en az bir bilet +sayıyı tutar' olasılığı 10/14)
+  const P=(c.prior||[]).slice(0,600).map(ana).filter(d=>d.length),ctx=an==='rastgele'?null:_buAnBaglam(an,P,g.max,K);
+  const tk=_buBilet(g,K,adet,yapi,seed^(_qtHash(an)>>>0),son,ctx).map((m,i)=>({main:m,bonus:g.id==='sans'&&bp.length?[bp[i%bp.length]]:[]}));
   const aSet=c.actual?new Set(ana(c.actual)):null,yS=aSet?_fadYakinSet(aSet,g.max):null;
   const tarih=/^[0-9: -]{8,16}$/.test(String(c.hedef||''))?String(c.hedef):'';
   let ozet='';
@@ -9420,39 +9040,57 @@ function _buKolon(g,K,c,adet,yapi,idp){
     tk.forEach(t=>{const n=t.main.filter(x=>aSet.has(x)).length,y=t.main.filter(x=>!aSet.has(x)&&yS.has(x)).length;enN=Math.max(enN,n);if(n>=es)e3++;if(n>=1&&y>=1)ny++;});
     ozet=`<div style="font-size:.6rem;color:var(--muted);margin:2px 0 5px">✓ en iyi bilet ${enN} net · ${es}+ net: ${e3}/${tk.length} bilet · 1 net + 1 yakın: ${ny}/${tk.length} bilet</div>`;}
   let kop='';
-  if(!aSet){const txt=`🎫 Bilet Üret — ${g.name} (${tarih}) — ${tk.length} bilet\n`+tk.map((t,i)=>`#${i+1}  ${t.main.join(' ')}${t.bonus.length?' | '+t.bonus.join(' '):''}`).join('\n');
+  if(!aSet){const txt=`${_BU_AN[an].ad} — ${g.name} (${tarih}) — ${tk.length} bilet\n`+tk.map((t,i)=>`#${i+1}  ${t.main.join(' ')}${t.bonus.length?' | '+t.bonus.join(' '):''}`).join('\n');
     window['_buCp_'+idp]=txt;
     kop=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px"><button class="copy-btn" style="font-size:.62rem;padding:3px 9px" onclick="_caCopy(window['_buCp_${idp}']);showToast('📋 Tüm biletler kopyalandı')">📋 Biletleri Kopyala</button>${_qtGroupCopyBtn(tk,'',g.name,'bu_'+idp)}</div>`;}
   const bas=aSet?`📊 Geçmiş Test · ${_buEsc(tarih)}`:`🔮 Yeni Tahmin · ${_buEsc(tarih)}`;
   return `<div class="hs-sut" style="min-width:0;border:1px solid var(--border);border-radius:10px;padding:8px;background:var(--surface)"${aSet?` data-sk-gecmis="${g.id}|${_buEsc(tarih)}"`:` data-sk-yeni="${g.id}"`}>`
-    +`<div style="font-size:.68rem;font-weight:800;margin-bottom:3px">${bas}</div><div style="font-size:.56rem;color:var(--muted)">${_BU_YAPILAR[yapi]} · ${K} sayılı · ${tk.length} bilet</div>${ozet}${kop}`
+    +`<div style="font-size:.68rem;font-weight:800;margin-bottom:3px">${bas}</div><div style="font-size:.56rem;color:var(--muted)">${_buEsc(_BU_AN[an].ad)} · ${_BU_YAPILAR[yapi]} · ${K} sayılı · ${tk.length} bilet</div>${ozet}${kop}`
     +_nnRenderTickets(g,tk,aSet,{kompakt:true})+`</div>`;
 }
-function _buIzgara(g,K,sut,adet,yapi,pre){
+function _buIzgara(g,K,sut,adet,yapi,pre,an){
   const sab=`display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,${sut.length>1?270:600}px),1fr));gap:12px;align-items:start`;
-  return `<div style="${sab}">`+sut.map((c,i)=>{try{return _buKolon(g,K,c,adet,yapi,pre+i);}catch(e){console.warn('bilet üretici',e);return '<div style="font-size:.62rem;color:var(--muted);padding:8px">⚠️ Bu sütun hesaplanamadı.</div>';}}).join('')+`</div>`;
+  return `<div style="${sab}">`+sut.map((c,i)=>{try{return _buKolon(g,K,c,adet,yapi,pre+i,an);}catch(e){console.warn('bilet üretici',e);return '<div style="font-size:.62rem;color:var(--muted);padding:8px">⚠️ Bu sütun hesaplanamadı.</div>';}}).join('')+`</div>`;
 }
 function _buSutunlar(draws,ids,hedef){
   const sut=[{hedef,actual:null,prior:draws}];
   ids.forEach(id=>{const v=(document.getElementById(id)||{}).value;if(!v)return;const ix=draws.findIndex(d=>d.date===v);if(ix<0||!draws[ix+1])return;sut.push({hedef:v,actual:draws[ix],prior:draws.slice(ix+1)});});
   return sut;
 }
+function _buAnDoldur(el){if(el&&!el.options.length)el.innerHTML=Object.keys(_BU_AN).map(k=>`<option value="${k}">${_buEsc(_BU_AN[k].ad)}</option>`).join('');}
+function _buOk(id,d){const e=document.getElementById(id);if(!e||!e.options.length)return;e.selectedIndex=(e.selectedIndex+d+e.options.length)%e.options.length;e.dispatchEvent(new Event('change'));}
+// 📜 Ana Sayfa: seçili oyunun en yeni 8 çekilişi (veri `_kbGetDraws`; biçim yeniden denetlenir, kaçışlanır)
+function _sonCekRender(){
+  const el=document.getElementById('sonCekOut');if(!el)return;
+  try{
+    const gid=(state&&state.selectedGame)||GAMES[0].id,g=getGame(gid),M=g.max,bm=g.bonusMax||90;
+    const ok=d=>d&&/^\d{4}-\d{2}-\d{2}$/.test(String(d.date||''))&&Array.isArray(d.nums)&&d.nums.length>=1&&d.nums.length<=30&&d.nums.every(n=>Number.isInteger(n)&&n>=1&&n<=M);
+    const l=(_kbGetDraws(gid)||[]).filter(ok).slice(0,8);
+    if(!l.length){el.innerHTML='<div style="font-size:.64rem;color:var(--muted)">Veri yok — 🔄 Sonuçları güncelle.</div>';return;}
+    const fr=(typeof dataFreshnessMsg==='function')?dataFreshnessMsg(gid):null;
+    const uy=fr&&fr.missing>0?`<div style="font-size:.6rem;color:#c2410c;margin-bottom:4px">⚠️ ${fr.missing} çekiliş eksik görünüyor (${fr.missingDates.slice(-3).map(_buEsc).join(', ')}) — 🔄 Sonuçları güncelle.</div>`:'';
+    el.innerHTML=uy+l.map(d=>{const bon=(d.bonus||[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=bm);const txt=d.nums.join(' ')+(bon.length?' | '+bon.join(' '):'');
+      return `<div class="ho-son-r"><span class="t">${_buEsc(d.date)}</span><span class="n">${d.nums.map(n=>`<b>${n}</b>`).join('')}${bon.map(n=>`<b style="background:#fde68a">+${n}</b>`).join('')}</span><button class="copy-btn" style="font-size:.56rem;padding:2px 7px" data-txt="${_buEsc(txt)}" onclick="_caCopy(this.dataset.txt);showToast('📋 Kopyalandı')">📋</button></div>`;}).join('');
+  }catch(e){console.warn('son çekilişler',e);el.innerHTML='<div style="font-size:.64rem;color:var(--muted)">⚠️ Sonuçlar gösterilemedi.</div>';}
+}
+document.addEventListener('drawDataUpdated',()=>{try{_sonCekRender();}catch(e){}});
 // ── Ana Sayfa ──
 let _buGame=null;
 function _buSecenek(sifirla){
   const gid=(state&&state.selectedGame)||GAMES[0].id,draws=_kbGetDraws(gid)||[];
   const h='<option value="">— geçmiş test seç —</option>'+draws.slice(0,85).map(d=>`<option value="${_buEsc(d.date)}">${_buEsc(d.date)}</option>`).join('');
   ['buDateSel','buDateSel2','buDateSel3'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev&&draws.some(d=>d.date===prev))e.value=prev;});
-  const a=_buAyarOku(),ad=document.getElementById('buAdet'),yp=document.getElementById('buYapi');if(ad)ad.value=String(a.adet);if(yp)yp.value=a.yapi;
+  const a=_buAyarOku(),ad=document.getElementById('buAdet'),yp=document.getElementById('buYapi'),an=document.getElementById('buAnaliz');if(ad)ad.value=String(a.adet);if(yp)yp.value=a.yapi;if(an){_buAnDoldur(an);an.value=a.analiz;}
 }
 function _buSetGame(){const yeni=(state&&state.selectedGame)||GAMES[0].id,ayni=_buGame===yeni;_buGame=yeni;_buSecenek(!ayni);_buRender();}
 function _buRender(){
+  try{_sonCekRender();}catch(e){}
   const el=document.getElementById('buOut');if(!el)return;
   try{
     const gid=(state&&state.selectedGame)||GAMES[0].id,g=getGame(gid),draws=_kbGetDraws(gid)||[];
     if(!draws.length){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Bu oyun için çekiliş verisi yok.</div>';return;}
     const a=_buAyarOku(),K=gid==='sayisal'?6:g.count;
-    el.innerHTML=_buIzgara(g,K,_buSutunlar(draws,['buDateSel','buDateSel2','buDateSel3'],_dxSonraki(gid)||''),a.adet,a.yapi,'h');
+    el.innerHTML=_buIzgara(g,K,_buSutunlar(draws,['buDateSel','buDateSel2','buDateSel3'],_dxSonraki(gid)||''),a.adet,a.yapi,'h',a.analiz);
   }catch(e){console.warn('bilet üretici',e);el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">⚠️ Biletler üretilemedi.</div>';showToast('⚠️ Biletler üretilemedi');}
 }
 function _buUret(){const gid=(state&&state.selectedGame)||GAMES[0].id,g=getGame(gid);delete _BU_TOHUM[gid+'|'+(gid==='sayisal'?6:g.count)];_buRender();showToast('🎰 Yeni biletler üretildi');}
@@ -9461,8 +9099,8 @@ function _buHoRender(){
   const el=document.getElementById('hoBuOut');if(!el)return;
   try{
     if(!_hoDraws.length){el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">Yeterli veri yok.</div>';return;}
-    const K=_HO_GAME.count,ad=parseInt((document.getElementById('hoAdet')||{}).value,10),adet=ad>=1&&ad<=30?ad:10,yv=(document.getElementById('hoYapi')||{}).value,yapi=_BU_YAPILAR[yv]?yv:'komsu';
-    el.innerHTML=_buIzgara(_HO_GAME,K,_buSutunlar(_hoDraws,['hoDateSel','hoDateSel2','hoDateSel3'],_hoSonrakiZaman()),adet,yapi,'ho');
+    const K=_HO_GAME.count,ad=parseInt((document.getElementById('hoAdet')||{}).value,10),adet=ad>=1&&ad<=30?ad:10,yv=(document.getElementById('hoYapi')||{}).value,yapi=_BU_YAPILAR[yv]?yv:'komsu',an=_buAnGecerli((document.getElementById('hoAnaliz')||{}).value);
+    el.innerHTML=_buIzgara(_HO_GAME,K,_buSutunlar(_hoDraws,['hoDateSel','hoDateSel2','hoDateSel3'],_hoSonrakiZaman()),adet,yapi,'ho',an);
   }catch(e){console.warn('hızlı on bilet',e);el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">⚠️ Biletler üretilemedi.</div>';}
 }
 function _buHoUret(){delete _BU_TOHUM['hizlion|'+_HO_GAME.count];_buHoRender();showToast('🎰 Yeni biletler üretildi');}
@@ -9528,9 +9166,6 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
   });
 })();
 
-
-// ═══ Geçmiş test alanları 3'lü (kullanıcı 2026-12-01): tüm sayfalarda 🔮 Yeni + 3 geçmiş test seçicisi çalışır; menüdeki 📅 Son 2 YALNIZCA ilk 2 alanı doldurur (`_t3Doldur`). ═══
-
 // ═══ ✓ net · ~ yakın özeti: sayı rozetlerinin (✓ net / ~ ±1 yakın) göründüğü HER sayı grubunun üstüne
 // "✓ N net · ~ M yakın" yazar (kural: CLAUDE.md). Sayfalara tek tek bağlı değildir; çizimden sonra gözlemciyle çalışır.
 (function _netYakinOzet(){
@@ -9559,6 +9194,55 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
   let t=null;
   new MutationObserver(m=>{if(m.every(x=>[...x.addedNodes].every(n=>n.dataset&&n.dataset.nyB)&&!x.removedNodes.length))return;clearTimeout(t);t=setTimeout(tara,350);}).observe(document.body,{childList:true,subtree:true});
 })();
+
+// ═══ ⬛ DEFTER KARELEMESİ (kullanıcı 2026-12-14: 'kareleme sistemini her yerden kaldır; karelemeyi sadece Hesaplama'daki el yazısı (📓 Defter) bölümünde bulunmuş
+// sayılara göre yap, yeni ve geçmiş analizlerde uygun oyundan'). Etiketli her sütunda (`data-sk-yeni="gid"` / `data-sk-gecmis="gid|tarih"`; Ana Sayfa + Hızlı On
+// bilet sütunları, CHT sütunları) sayı çipi, AYNI oyunun AYNI hedefi için Defter'in bulduğu sayılardansa siyah çerçeve alır (`data-df-kare`).
+// Geçmiş test sütunu = o tarihten bir önceki çekilişle kurulan Defter (ileriye bakmaz); Yeni = son çekiliş + sıradaki çekiliş tarihi. Hızlı On yalnız `_hoDraws` (izolasyon).
+// VERİ MODELİ: localStorage['_dfKare'] ∈ {'oto','sonuc','tum','kapali'} (geçersiz → 'oto'). oto: Defter'de tıklayıp seçtiğin hücreler (aynı konumlar o sütunun
+// defterinden), seçim yoksa her bloğun SONUÇ satırı (dikey çıkarma sonuçları + joker/star sonuçları); tum: defterdeki tüm sayılar (sonuç + zincir satırları).
+const _DF_KARE_KIP=['oto','sonuc','tum','kapali'];
+function _dfKareKip(){let v='oto';try{v=localStorage.getItem('_dfKare');}catch(e){}return _DF_KARE_KIP.includes(v)?v:'oto';}
+function _dfKareSec(v){if(!_DF_KARE_KIP.includes(v))v='oto';try{localStorage.setItem('_dfKare',v);}catch(e){showToast('⚠️ Kareleme ayarı kaydedilemedi');}
+  ['dfKareSel','hoDfKareSel'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=v;});try{_dfKareTara();}catch(e){}}
+const _DF_KARE_ON={};
+function _dfKareKume(gid,tarih){   // tarih boşsa 🔮 Yeni
+  const kip=_dfKareKip();if(kip==='kapali')return null;
+  const ho=gid==='hizlion';if(!ho&&!(typeof GAMES!=='undefined'&&GAMES.some(x=>x.id===gid)))return null;
+  const draws=ho?(typeof _hoDraws!=='undefined'?_hoDraws:[]):(_kbGetDraws(gid)||[]);if(!draws.length)return null;
+  let son,hedef;
+  if(tarih){const ix=draws.findIndex(d=>d.date===tarih);if(ix<0||!draws[ix+1])return null;son=draws[ix+1];hedef=tarih;}
+  else{son=draws[0];hedef=ho?_hoSonrakiZaman():(_dxSonraki(gid)||'');}
+  const sec=(ho?_hoHesSecim():_dxHesSecim(gid)).filter(k=>typeof k==='string'&&/^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(k)).slice(0,500);
+  const anah=[gid,tarih||'',son.date,hedef,kip,_dfZincirSay(),sec.join(',')].join('|');
+  if(_DF_KARE_ON[anah])return _DF_KARE_ON[anah];
+  const g=getGame(gid),V=_dfVeri(gid,son,_dfZincirSay(),hedef),S=new Set(),ok=v=>Number.isInteger(v)&&v>=1&&v<=g.max;
+  if(kip==='oto'&&sec.length){sec.forEach(k=>{const [b,r,c]=k.split('.').map(Number),bl=V.bloklar[b];const v=bl&&bl.satir[r]&&bl.satir[r][c];if(ok(v))S.add(v);});}
+  else V.bloklar.forEach(b=>{(kip==='tum'?b.satir:b.satir.slice(0,1)).forEach(row=>row.forEach(v=>{if(ok(v))S.add(v);}));b.dis.forEach(o=>{if(ok(o.r))S.add(o.r);});});
+  const ks=Object.keys(_DF_KARE_ON);if(ks.length>300)ks.slice(0,150).forEach(k=>delete _DF_KARE_ON[k]);
+  return (_DF_KARE_ON[anah]=S);
+}
+function _dfKareTara(){
+  document.querySelectorAll('[data-df-kare]').forEach(e=>e.removeAttribute('data-df-kare'));
+  const CHIP=/^(\d{1,2})[✓~]?[+−±]?$/;
+  document.querySelectorAll('[data-sk-yeni],[data-sk-gecmis]').forEach(kol=>{
+    if(!kol.offsetWidth||kol.closest('.df'))return;
+    let gid,tarih='';
+    if(kol.hasAttribute('data-sk-yeni'))gid=kol.getAttribute('data-sk-yeni');
+    else{const v=kol.getAttribute('data-sk-gecmis')||'',i=v.indexOf('|');gid=v.slice(0,i);tarih=v.slice(i+1);}
+    if(!/^[a-z]{2,12}$/.test(gid||'')||(tarih&&!/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(tarih)))return;
+    let S=null;try{S=_dfKareKume(gid,tarih);}catch(e){console.warn('defter karelemesi',e);}
+    if(!S||!S.size)return;
+    kol.querySelectorAll('span,div,b,td').forEach(c=>{
+      if(c.children.length>3||c.closest('.gt-sonuc,.df,[data-kn-atla],[data-kn-kutu]'))return;
+      const m=CHIP.exec((c.textContent||'').replace(/\s+/g,''));if(!m||!S.has(+m[1]))return;
+      if(c.parentElement&&c.parentElement.hasAttribute('data-df-kare'))return;
+      c.setAttribute('data-df-kare','1');
+    });
+  });
+}
+(function(){let t=null;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{try{_dfKareTara();}catch(e){console.warn('defter karelemesi',e);}},400);}).observe(document.body,{childList:true,subtree:true});
+  setTimeout(()=>{['dfKareSel','hoDfKareSel'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=_dfKareKip();});},0);})();
 
 // ═══ 📍 KONUM ORTAKLARI (kullanıcı isteği 2026-11-27) ═══
 // Yan yana sütunlarda (🔮 Yeni Tahmin + açık 📊 geçmiş testler) bir SATIRDAKİ aynı SIRADAKİ sayı, açık geçmiş testlerin HEPSİNDE tutmuşsa (✓) yeni tahmindeki
@@ -9760,7 +9444,7 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
     try{sutunEtiketle();}catch(e){}
     document.querySelectorAll('[data-kn]').forEach(e=>e.removeAttribute('data-kn'));
     const eski=new Set(document.querySelectorAll('[data-kn-kutu]')),sayfalar=new Map();
-    for(const g of gruplar()){
+    for(const g of gruplar().filter(x=>x.par.matches('[data-kn-sag="df"]'))){   // (kullanıcı 2026-12-14) yalnız 📓 Defter sütunları
       let res;try{res=hesapla(g);}catch(e){console.warn('konumOrtak hesapla',e);continue;}
       res.yeni.forEach(s=>s.el.setAttribute('data-kn',s.tip));
       const tpl=g.par.style.gridTemplateColumns||'',html=icerik(res,g.gec.length,'Bu grupta ortak konumlar',tpl),ank=ankraj(g.par);
