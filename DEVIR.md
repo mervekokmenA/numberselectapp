@@ -159,3 +159,4 @@ Kapsam dışı kalan sayfalar (🎯 bölüm yok, sütun yapısı farklı): Anlı
 1. `git status`, `git log --oneline -5` — son commit bu belgeyi içermeli.
 2. `node scripts/dev/syn.cjs` ve sweep ile temel durum temiz mi bak.
 3. Kullanıcının isteğini CLAUDE.md'deki ilgili maddeyle karşılaştır (ör. "Kuantum", "Hesaplama", "Hızlı On", "Occ" araması); "KALDIRILDI/geri koyma" ve "GEÇERSİZ KILAR" ifadelerine dikkat — CLAUDE.md'de bazı eski maddeler sonraki maddelerle geçersiz kılınmıştır, **en yeni madde geçerlidir**.
+- 2026-12-14: 🔬 Analizler + 🎡 Kapsama sayfaları ve 5 yeni analiz (fft, knn, lr, zdon, azoy) eklendi; uygulama 8 sayfa (ayrıntı CLAUDE.md).
