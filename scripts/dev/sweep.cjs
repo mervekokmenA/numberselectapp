@@ -1,5 +1,5 @@
 // Kullanım: NODE_PATH=$(npm root -g) timeout 115 node scripts/dev/sweep.cjs
-// Tüm sayfaları (2 oyunla) gezer; beklenen son satır: "pages 28 kalıntı false ERRORS []"
+// Tüm sayfaları (2 oyunla) gezer; beklenen son satır: "pages 6 kalıntı false ERRORS []"
 const path=require('path');const { chromium } = require('playwright');
 (async()=>{const b=await chromium.launch();
 const p=await b.newPage({viewport:{width:1400,height:1000}});const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,160)));

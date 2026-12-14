@@ -8,7 +8,7 @@
 
 ## 1. Proje nedir
 
-- Türkçe arayüzlü, **tek dosyalık** piyango tahmin/analiz uygulaması: `index.html` (≈2,4 MB, vanilla HTML/JS, framework yok).
+- Türkçe arayüzlü, **tek dosyalık** piyango tahmin/analiz uygulaması: `index.html` (≈0,55 MB, vanilla HTML/JS, framework yok).
 - Oyunlar: **Şans Topu** (`sans`, 5/34 + 1/14), **Süper Loto** (`super`, 6/60), **Sayısal Loto** (`sayisal`, 6/90 + joker + süperstar; veride çoğu satırda 7 sayı sıralı gömülü), **On Numara** (`onnumara`, 80'den 22 çıkar), **Hızlı On** (`hizlion`, 5 dk'da bir, 80'den 20 — **izole**, bkz. §6).
 - Kullanıcının hedef sırası (2026-12-12): **Süper Loto ve Şans Topu**, sonra Sayısal, sonra On Numara.
 - Depo: `mervekokmena/numberselectapp`.
@@ -30,7 +30,7 @@
 
 ## 2. Dallar ve yayın
 
-- **Çalışma dalı:** `claude/agresif-container-tespit-move-xwr3f4` (her şey buraya commit edilir).
+- **Çalışma dalı:** `claude/happy-brown-62xel3` (her şey buraya commit edilir).
 - **Canlı dal:** `claude/lottery-guessing-machine-ODD1U` (ilişkisiz geçmişli olabilir). İş bitince **ikisine de** push:
   ```bash
   W=claude/agresif-container-tespit-move-xwr3f4; L=claude/lottery-guessing-machine-ODD1U
@@ -83,7 +83,7 @@ NODE_PATH=$(npm root -g) timeout 115 node scripts/dev/sweep.cjs   # → "pages 2
 
 ## 5. Sayfalar (menü sırası, `navBtn-<id>`)
 
-`home` 🏠 Ana Sayfa · `anlik` ⏱️ Anlık Tahmin · `act` 🅰️ ACT Merve · `patma` 🧵 Patma · `basit` 🔬 Detaylı Tahmin · `excel` 📊 Excel · `hesaplama` 📐 Hesaplama · `soz` 🔮 Gülay · `nihai` 🏁 Nihai · `nsa` 🔐 NSA · `formul` 🧮 Formül Sistemi · `formul2` 📅 Formül 2 · `scan` 🔍 Tarama · `listeler` 📋 Listeler · `kazanan` 🏆 Kazanan/Kronoloji · `kapsamli` 🧭 Kapsamlı · `deneme` 🧪 Deneme · `cht` 🧠 CHT · `haber` 📰 Haber Yöntemleri · `astro` 🪐 Astro · `test` 🧫 Markov ve Hazard · `hizlion` ⚡ Hızlı On · `kimafiz` 🔬 KimaFiz · `riemann` 🧿 Riemann · `kuantum` ⚛️ Kuantum · `ucarti` 3️⃣➕ 3+ · `occ` 🔯 Occ · `db` 🗄️ Veritabanı (28 sayfa).
+`home` 🏠 Ana Sayfa (🎫 Bilet Üret) · `hesaplama` 📐 Hesaplama (yalnız 📓 Defter) · `kazanan` 🏆 Kazanan/Kronoloji · `cht` 🧠 CHT · `hizlion` ⚡ Hızlı On · `db` 🗄️ Veritabanı (6 sayfa; 2026-12-14 büyük temizlikte 22 sayfa silindi — CLAUDE.md "BÜYÜK TEMİZLİK").
 
 - Menü sırası/aktif-pasif: Veritabanı sayfasının altındaki **Menü Düzeni** (`_menuSira`, `_menuPasif` localStorage). Kullanıcı ileride gereksiz sayfaları pasif yapacak/silecek — **ACT Merve'nin bağımlı olduğu fonksiyonlar** CLAUDE.md "ACT MERVE SAYFASI" maddesinde listeli, silinmemeli.
 - **Bölünmüş ekran:** sol/sağ pencere ayrı oyun (`_SPLG`, `_splitOyunSec`); sınırları CLAUDE.md'de.
@@ -137,12 +137,18 @@ Kapsam dışı kalan sayfalar (🎯 bölüm yok, sütun yapısı farklı): Anlı
 
 ---
 
+## 8b. 2026-12-14 oturumu
+
+- Büyük temizlik: 22 sayfa + tüm analizler silindi, yalnız Hesaplama Defteri ve CHT dokunulmadan kaldı; yeni 🎫 Bilet Üret (komşu çiftli / paketli + popülerlik kaçınma). Ayrıntı ve ölçüm: CLAUDE.md "BÜYÜK TEMİZLİK". Bölüm 5'teki fonksiyon listesinde artık olmayanlar olabilir (`_tsBiletler`, `_actKart`, `_qtCombinedBundle`, `_kqSkor`, `_occPuan` silindi).
+
+---
+
 ## 9. AÇIK KONULAR / bekleyenler
 
 1. **"Butonlara küçük dış boşluk (margin) her zaman"** — kullanıcı başka bir uygulamanın ekran görüntüsünü gönderdi ("New Employee" düğmesi; Full Name / Email / Department / Actions tablosu). Bu ekran **bu depoda yok**. Kullanıcıya hangi proje olduğu soruldu, cevap gelmedi. Ayrıca "bu uygulamadaki tüm düğmelere küçük dış boşluk kuralını uygulayayım mı?" diye soruldu — **onay olmadan uygulama**. Onay gelirse: genel bir CSS kuralı (ör. `button{margin:2px}` benzeri, düzeni bozmadan) + kural CLAUDE.md §7'ye.
 2. Sayısal arşivi yerelde 2026-11-30'da bitiyor; kullanıcının uygulaması otomatik güncellenir (`update-draws.yml`). Kullanıcının verdiği 12-12 Sayısal sonucu: **15 27 47 62 66 89 | joker 76 | süperstar 14**.
-3. Bilinen ama düzeltilmemiş küçük konular: Kuantum sayfasında otomatik veri güncellemesi geçmiş test seçimlerini sıfırlayabilir (Occ'ta düzeltildi, Kuantum'da değil); Patma `_patmaHtml` Sayısal'da "ilk 6 sayı ana" varsayar (gömülü jokerli satırlarda yanlış olabilir).
-4. React + Java zip'i (`numberselectapp-react-java.zip`) depoda değil, eski oturum çıktısıydı; güncelleme tarifi CLAUDE.md "REACT + JAVA ZIP'İ" maddesinde. Yeni oturumda kaynak klasör yoksa yeniden üretmek gerekir.
+3. Kuantum/Patma küçük konuları artık yok (sayfalar silindi). Sayısal 12-09 ve 12-12 elle arşive eklendi.
+4. React + Java zip'i: kullanıcı 2026-12-14 'bu olmayacak, unut' dedi — yapılmayacak.
 
 ---
 
