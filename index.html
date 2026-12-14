@@ -637,7 +637,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
 <!-- ⬛ Kutuların Kökeni — siyah çerçeveyi hangi sayılar tetikliyor -->
 
 <!-- ═══════════ PAGE: GEÇMİŞ KAZANAN + KRONOLOJİ ═══════════ -->
-<div style="grid-column:1/-1;display:none" id="page-kazanan">
+<div style="grid-column:1/-1;display:none;min-width:0;max-width:100%" id="page-kazanan">
  <!-- 🌐 Geçmiş kazanan verisi güncel olmayabilir: internetten (mynet ikramiye sayfaları) güncelle -->
  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
   <button id="kznNetBtn" onclick="_kznInternet()" title="Son çekilişlerin ikramiye sayfalarını internetten tarar; büyük ikramiyenin çıktığı çekilişleri Geçmiş Kazanan listesine ekler" style="font-size:.74rem;padding:7px 15px;border-radius:9px;border:1px solid rgba(16,185,129,.55);background:rgba(16,185,129,.12);color:#0a9a6a;cursor:pointer;font-weight:800">🌐 Geçmiş Kazananları İnternetten Güncelle</button>
@@ -670,7 +670,24 @@ input.counter-val{background:rgba(0,0,0,.04)}
  <div class="tab-panel active" id="kazTab-kronoloji">
   <div id="kronFiltBar"></div>
   <div id="kronSonraki" style="min-width:0;margin-bottom:10px"></div>
-  
+  <div class="card" id="orCard" style="margin-bottom:10px;padding:7px 12px;border:1px solid rgba(190,24,93,.45);background:linear-gradient(135deg,rgba(190,24,93,.05),transparent)">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap;overflow:hidden">
+    <div class="card-title" onclick="_orToggle()" style="margin:0;cursor:pointer;white-space:nowrap;user-select:none"><span id="orOk">▸</span> 🔗 Örüntü Tahmini — Ardışık Çekiliş İlişkileri</div>
+    <span style="display:flex;gap:6px;align-items:center;flex-wrap:nowrap;flex-shrink:0">
+     <span id="orBilgi" style="font-size:.6rem;color:var(--muted)"></span>
+     <select id="orK" onchange="_orSetK(this.value)" style="font-size:.66rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 8px"></select>
+     <button onclick="_orToggle(true);_orRun()" style="font-size:.68rem;padding:3px 12px;border-radius:8px;border:1px solid rgba(190,24,93,.5);background:rgba(190,24,93,.12);color:#be185d;cursor:pointer;font-weight:800">🔗 Üret</button>
+    </span>
+   </div>
+   <div id="orBody" style="display:none;margin-top:8px">
+   <div class="or-date" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px">
+    <select id="orDate" onchange="_orDateTest('')" style="min-width:0;font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 8px"></select>
+    <select id="orDate2" onchange="_orDateTest('2')" style="min-width:0;font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 8px"></select>
+    <select id="orDate3" onchange="_orDateTest('3')" style="min-width:0;font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 8px"></select>
+   </div>
+   <div id="orOut"></div>
+   </div>
+  </div>
   <div class="card">
    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
     <div class="card-title" style="margin:0">📜 Tüm Çekilişler — Kronolojik Liste</div>
@@ -6850,6 +6867,7 @@ const _PAGE_LABELS={home:'🏠 Ana Sayfa',kazanan:'🏆 Kazanan/Kronoloji',cht:'
 function _pageEl(id){return id==='home'?document.getElementById('homeWrap'):document.getElementById('page-'+id);}
 function _pageInit(id){
   if(id==='kazanan')_initKazananPage();
+  if(id==='kazanan')setTimeout(_orInit,60);
   if(id==='cht')_chtInit();
   if(id==='hizlion')_hoInit();
   if(id==='hesaplama')_hsInit();
@@ -8040,12 +8058,28 @@ function _kronRenderInner(){
     +`<th style="${kronCell};text-align:left;color:var(--muted)">Tarih</th>`
     +`<th style="${kronCell};text-align:left;color:var(--muted)">Oyun</th>`
     +`<th style="${kronCell};text-align:left;color:var(--muted)">Sonuç</th>`
+    +`<th style="${kronCell};text-align:left;color:#7c3aed">🔎 2'li filtre (ilk 2 sayı) → 🔜 sonrasında çıkanlar</th>`
+    +`<th style="${kronCell};text-align:left;color:#7c3aed">🔎 3'lü filtre (önceki çekilişin TÜM 3'lü kombinasyonları; On Numara ilk 4 sayı) → 🔜 sonrasında çıkanlar</th>`
     +`</tr></thead><tbody>`;
+  const predRows=_kronPredictionRows();
+  if(predRows.length){
+    html+=`<tr><td colspan="6" style="${kronCell};background:rgba(129,140,248,.1);font-weight:700;color:var(--accent)">🔮 Yeni Tahmin — Sıradaki Çekiliş (henüz oynanmadı)</td></tr>`;
+    predRows.forEach(r=>{
+      html+=`<tr style="background:rgba(129,140,248,.04)"><td style="${kronCell}"></td>`;
+      html+=`<td style="${kronCell};white-space:nowrap;color:var(--accent);font-weight:700">${r.date||'Sıradaki'}</td>`;
+      html+=`<td style="${kronCell};white-space:nowrap;font-weight:700;color:var(--text)">${r.gameEmoji} ${r.gameName}</td>`;
+      html+=`<td style="${kronCell};white-space:nowrap;color:var(--muted);font-style:italic">— henüz çekilmedi</td>`;
+      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${_kronIlkHaneHtml(r.gameId,0,[],2)}</td>`;
+      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${_kronIlkHaneHtml(r.gameId,0,[],_KRON_ILK[r.gameId]||3,true)}</td>`;
+      html+=`</tr>`;
+    });
+  }
   visibleKeys.forEach((wk,idx)=>{
-    if(idx>0)html+=`<tr><td colspan="4" style="height:12px;border:1px solid var(--border)"></td></tr>`;
+    if(idx>0)html+=`<tr><td colspan="6" style="height:12px;border:1px solid var(--border)"></td></tr>`;
     weekMap.get(wk).forEach(d=>{
       const numsStr=d.nums.map((n,hi)=>{const vur=kronVurgu&&(kronVurgu.sirasiz?kronVurgu.set.has(n):kronVurgu.poz[hi]===n);return vur?`<span style="background:rgba(108,99,255,.30);outline:2px solid var(--accent);border-radius:4px;padding:0 3px;font-weight:800">${n}</span>`:n;}).join(', ');
       const bonusStr=d.bonus&&d.bonus.length?` <span style="color:var(--muted)">|</span> ${d.bonus.join(', ')}`:'';
+      const target=[...d.nums,...(d.bonus||[])];
       const isr=!!(_kazananMarks[d.gameId]||{})[d.date];
       const anaS=anaSet.size&&anaSet.has(d.gameId+'|'+d.date)&&_kronCtx>0;
       html+=`<tr${isr?' style="background:rgba(0,150,58,.09)"':''}${anaS?' data-kron-ana="1"':''}>`;
@@ -8053,6 +8087,10 @@ function _kronRenderInner(){
       html+=`<td style="${kronCell};white-space:nowrap;color:var(--muted)">${d.date}</td>`;
       html+=`<td style="${kronCell};white-space:nowrap;font-weight:700;color:var(--text)">${d.gameEmoji} ${d.gameName}</td>`;
       html+=`<td style="${kronCell};white-space:normal;min-width:150px;font-family:monospace;color:var(--text)">${numsStr}${bonusStr} <button onclick="_sonucKopya(this,'${d.nums.join(' ')}${d.bonus&&d.bonus.length?' | '+d.bonus.join(' '):''}')" title="Sayıları kopyala" style="font-size:.62rem;padding:1px 5px;border-radius:5px;border:1px solid var(--border);background:var(--surface2);cursor:pointer">📋</button></td>`;
+      _kronPrevDraw(d);const ipx=_kronPrevDrawIdx[d.gameId],pi=ipx&&ipx.idx[d.date]!=null?ipx.idx[d.date]+1:-1;
+      const ok=pi>0&&pi<ipx.arr.length;
+      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${ok?_kronIlkHaneHtml(d.gameId,pi,target,2):'-'}</td>`;
+      html+=`<td style="${kronCell};font-family:monospace;color:var(--text)">${ok?_kronIlkHaneHtml(d.gameId,pi,target,_KRON_ILK[d.gameId]||3,true):'-'}</td>`;
       html+=`</tr>`;
     });
   });
@@ -14795,6 +14833,388 @@ function _aiAnKq(game,prior){
 }
 // Puan dizisinden en yüksek N sayı (eşitlikte küçük sayı)
 function _aiUst(p,M,N){const id=[];for(let n=1;n<=M;n++)id.push(n);return id.sort((a,b)=>p[b]-p[a]||a-b).slice(0,Math.max(0,N));}
+
+// ═══════════ 🏆 KAZANAN/KRONOLOJİ — temizlik öncesi hâli geri (kullanıcı 2026-12-14): 🔗 Örüntü Tahmini + Kronoloji 2'li/3'lü sütunları ═══════════
+function _oyunEsik(g){
+  const id=g&&g.id;
+  if(id==='onnumara')return {odul:6,hedef:7,joker:false,jokerAd:''};
+  if(id==='sans')    return {odul:3,hedef:4,joker:true, jokerAd:'joker'};
+  if(id==='sayisal') return {odul:3,hedef:5,joker:true, jokerAd:'süperstar'};
+  return {odul:3,hedef:Math.max(3,(g&&g.count||6)-2),joker:false,jokerAd:''};
+}
+function _esikRozet(net,g){
+  const E=_oyunEsik(g);
+  if(net>=E.hedef)return '<span style="font-size:.54rem;font-weight:800;color:var(--green)">🎯 hedef</span>';
+  if(net>=E.odul) return '<span style="font-size:.54rem;font-weight:800;color:#b8860b">💰 ödül</span>';
+  return '';
+}
+const _OR_ILISKI=[
+  {id:'k1', ad:'±1 komşu (1 önceki)',  fn:(pr,mx)=>_orKomsu(pr[0],mx,1)},
+  {id:'k2', ad:'±1 komşu (2 önceki)',  fn:(pr,mx)=>_orKomsu(pr[1],mx,1)},
+  {id:'t2', ad:'tekrar (2 önceki)',    fn:(pr,mx)=>_orKume(pr[1],mx)},
+  {id:'k3', ad:'±1 komşu (3 önceki)',  fn:(pr,mx)=>_orKomsu(pr[2],mx,1)},
+  {id:'i1', ad:'±2 komşu (1 önceki)',  fn:(pr,mx)=>_orKomsu(pr[0],mx,2)},
+  {id:'h1', ad:'aynı son hane (1 önceki)', fn:(pr,mx)=>{
+      const s=new Set(),k=_orKume(pr[0],mx);
+      k.forEach(v=>{for(let n=1;n<=mx;n++)if(n%10===v%10&&!k.has(n))s.add(n);});
+      return s;}},
+  {id:'o1', ad:'aynı onluk (1 önceki)', fn:(pr,mx)=>{
+      const s=new Set(),k=_orKume(pr[0],mx);
+      k.forEach(v=>{const lo=Math.floor((v-1)/10)*10+1;for(let n=lo;n<lo+10&&n<=mx;n++)if(!k.has(n))s.add(n);});
+      return s;}},
+  {id:'p2', ad:'±3/±4 uzak komşu (1 önceki)', fn:(pr,mx)=>{
+      const s=new Set(),k=_orKume(pr[0],mx);
+      k.forEach(v=>{[v-4,v-3,v+3,v+4].forEach(x=>{if(x>=1&&x<=mx&&!k.has(x))s.add(x);});});
+      return s;}},
+  {id:'sc', ad:'sıcak (son 10 çekiliş)', fn:(pr,mx)=>{
+      const c=new Array(mx+1).fill(0);
+      pr.slice(0,10).forEach(d=>(d.nums||[]).forEach(n=>{if(n>=1&&n<=mx)c[n]++;}));
+      const a=[];for(let n=1;n<=mx;n++)a.push(n);
+      a.sort((x,y)=>c[y]-c[x]||x-y);
+      return new Set(a.slice(0,Math.round(mx/3)));}},
+  {id:'gc', ad:'gecikmiş (en uzun süredir yok)', fn:(pr,mx)=>{
+      const g=new Array(mx+1).fill(999);
+      for(let i=0;i<Math.min(60,pr.length);i++)(pr[i].nums||[]).forEach(n=>{if(n>=1&&n<=mx&&g[n]===999)g[n]=i;});
+      const a=[];for(let n=1;n<=mx;n++)a.push(n);
+      a.sort((x,y)=>g[y]-g[x]||x-y);
+      return new Set(a.slice(0,Math.round(mx/3)));}},
+];
+function _orSuz(s,pr,mx){
+  const son=_orKume(pr&&pr[0],mx);
+  const o=new Set();
+  (s||new Set()).forEach(n=>{if(!son.has(n))o.add(n);});
+  return o;
+}
+function _orIliskiKume(R,pr,mx){
+  let s=null;try{s=R.fn(pr,mx);}catch(e){}
+  return _orSuz(s,pr,mx);
+}
+function _orKume(d,mx){const s=new Set();((d&&d.nums)||[]).forEach(n=>{if(n>=1&&n<=mx)s.add(n);});return s;}
+function _orKomsu(d,mx,adim){
+  const s=new Set(),k=_orKume(d,mx);
+  k.forEach(v=>{[v-adim,v+adim].forEach(x=>{if(x>=1&&x<=mx&&!k.has(x))s.add(x);});});
+  return s;
+}
+let _orK=0,_orData={live:null,t1:null,t2:null,t3:null},_orOlcumCache={};
+function _orOyun(){return (state&&state.selectedGame&&GAMES.some(g=>g.id===state.selectedGame))?state.selectedGame:GAMES[0].id;}
+function _bsayGecerli(g,v,ek){return v>=g.count&&v<=Math.min(g.max,g.count+(ek||12))?v:0;}
+function _orVarK(g){return _bsayGecerli(g,_bsayOku('or|'+g.id))||(g.id==='onnumara'?14:g.count+4);}
+function _orOlc(gid){
+  const g=getGame(gid),draws=_kbGetDraws(gid)||[];
+  const anahtar=gid+'|'+((draws[0]&&draws[0].date)||'')+'|'+draws.length;
+  if(_orOlcumCache[anahtar])return _orOlcumCache[anahtar];
+  if(draws.length<40)return null;
+  const N=Math.min(200,draws.length-10);
+  const cek=(draws[0]&&draws[0].nums||[]).length||g.count;
+  const sans=cek/g.max;
+  const acc={};_OR_ILISKI.forEach(R=>acc[R.id]={hit:0,boy:0});
+  for(let i=0;i<N;i++){
+    const d=draws[i],pr=draws.slice(i+1);
+    if(pr.length<4)break;
+    const aSet=new Set(d.nums||[]);
+    _OR_ILISKI.forEach(R=>{
+      const s=_orIliskiKume(R,pr,g.max);
+      if(!s||!s.size)return;
+      let h=0;s.forEach(n=>{if(aSet.has(n))h++;});
+      acc[R.id].hit+=h;acc[R.id].boy+=s.size;
+    });
+  }
+  const sonuc=_OR_ILISKI.map(R=>{
+    const a=acc[R.id];
+    const oran=a.boy?a.hit/a.boy:0;
+    return {id:R.id,ad:R.ad,oran:+oran.toFixed(4),kat:+(sans?oran/sans:0).toFixed(3),ortBoy:Math.round(a.boy/Math.max(1,N))};
+  }).sort((x,y)=>y.kat-x.kat);
+  const out={gid,N,sans:+sans.toFixed(4),sonuc};
+  _orOlcumCache[anahtar]=out;
+  return out;
+}
+const _OR_M_OYUN={sayisal:9,super:9,sans:9,onnumara:9};
+function _orM(gid){return _OR_M_OYUN[gid]||9;}
+function _orTahmin(game,prior,K,olcum){
+  const mx=game.max;
+  const puan=new Array(mx+1).fill(0);
+  const sirali=(olcum&&olcum.sonuc||[]).slice().sort((a,b)=>b.kat-a.kat);
+  const sec=sirali.slice(0,Math.min(_orM(game.id),sirali.length));
+  const sansUstu=sirali.length?sirali[0].kat>1:false;
+  const topKat=sec.reduce((t,r)=>t+(r.kat>0?r.kat:0),0)||1;
+  sec.forEach(r=>{
+    const R=_OR_ILISKI.find(x=>x.id===r.id);if(!R)return;
+    const w=(r.kat>0?r.kat:0)/topKat;                     // göreli ağırlık — hep pozitif
+    const s=_orIliskiKume(R,prior,mx);
+    if(!s)return;
+    s.forEach(n=>{puan[n]+=w;});
+  });
+  // eşitlik bozucu: son 10 çekiliş sıcaklığı
+  const sic=new Array(mx+1).fill(0);
+  prior.slice(0,10).forEach(d=>(d.nums||[]).forEach(n=>{if(n>=1&&n<=mx)sic[n]++;}));
+  const son=_orKume(prior&&prior[0],mx);
+  const sira=[];for(let n=1;n<=mx;n++)if(puan[n]>0&&!son.has(n))sira.push(n);
+  sira.sort((a,b)=>puan[b]-puan[a]||sic[b]-sic[a]||a-b);
+  // havuzlar K'yı doldurmuyorsa: önceki çekiliş dışı en sıcak sayılarla tamamla
+  if(sira.length<K){
+    const varSet=new Set(sira);
+    const yedek=[];for(let n=1;n<=mx;n++)if(!varSet.has(n)&&!son.has(n))yedek.push(n);
+    yedek.sort((a,b)=>sic[b]-sic[a]||a-b);
+    while(sira.length<K&&yedek.length)sira.push(yedek.shift());
+  }
+  return {
+    nums:sira.slice(0,K),
+    sansUstu,
+    kullanilan:sec.map(r=>({id:r.id,ad:r.ad,kat:r.kat}))
+  };
+}
+function _orKolon(game,prior,actual,K,olcum){
+  if(!prior||prior.length<5)return null;
+  const T=_orTahmin(game,prior,K,olcum);
+  return {game,actual:actual||null,prior,nums:T.nums,kullanilan:T.kullanilan,sansUstu:T.sansUstu};
+}
+function _orCip(n,aSet,yakSet){
+  const net=aSet&&aSet.has(n),yak=!net&&yakSet&&yakSet.has(n);
+  const renk=net?'#fff':yak?'#fff':'#be185d';
+  const zemin=net?'var(--green)':yak?'#c2410c':'rgba(190,24,93,.10)';
+  const kenar=net?'rgba(0,200,100,.7)':yak?'rgba(244,114,63,.7)':'rgba(190,24,93,.45)';
+  return `<span style="display:block;text-align:center;font-family:monospace;font-size:.8rem;font-weight:800;color:${renk};background:${zemin};border:1.5px solid ${kenar};border-radius:7px;padding:2px 3px">${n}${net?'✓':yak?'~':''}</span>`;
+}
+function _orIliskiNums(D,R){
+  if(!D)return [];
+  const s=_orIliskiKume(R,D.prior,D.game.max);
+  return s?[...s].sort((a,b)=>a-b):[];
+}
+function _orIliskiKolon(D,R,ilk){
+  if(!D)return '<div></div>';
+  const g=D.game;
+  const nums=_orIliskiNums(D,R);
+  const aSet=D.actual?new Set([...(D.actual.nums||[])]):null;
+  const yakSet=aSet?(()=>{const y=new Set();aSet.forEach(n=>[n-1,n+1].forEach(x=>{if(x>=1&&x<=g.max&&!aSet.has(x))y.add(x);}));return y;})():null;
+  const net=aSet?nums.filter(n=>aSet.has(n)).length:null;
+  const yak=yakSet?nums.filter(n=>!aSet.has(n)&&yakSet.has(n)).length:0;
+  if(ilk)window['_orTxtR_'+R.id]=R.ad+' ('+g.name+')\n'+nums.join(' ');
+  return `<div>`
+    +`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px">`
+    +`<span style="font-size:.55rem;color:var(--muted)">${nums.length} sayı`
+    +(net!=null?` · <strong style="color:${net?'var(--green)':'var(--muted)'}">${net} net</strong>${yak?` · <strong style="color:#c2410c">${yak} yakın</strong>`:''}`:'')+`</span>`
+    +(ilk?`<button onclick="_caCopy(window._orTxtR_${R.id}||'');showToast('📋 Kopyalandı')" class="copy-btn" style="font-size:.56rem;padding:1px 8px">📋</button>`:'')
+    +`</div>`
+    +(nums.length?`<div data-lp="${nums.join(' ')}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px">${nums.map(n=>_orCip(n,aSet,yakSet)).join('')}</div>`
+                 :`<div style="font-size:.6rem;color:var(--muted)">—</div>`)
+    +`</div>`;
+}
+function _orKolonHtml(D,ilk){
+  if(!D)return '<div></div>';
+  const g=D.game;
+  const aSet=D.actual?new Set([...(D.actual.nums||[])]):null;
+  const yakSet=aSet?(()=>{const y=new Set();aSet.forEach(n=>[n-1,n+1].forEach(x=>{if(x>=1&&x<=g.max&&!aSet.has(x))y.add(x);}));return y;})():null;
+  const net=aSet?D.nums.filter(n=>aSet.has(n)).length:null;
+  const yak=yakSet?D.nums.filter(n=>!aSet.has(n)&&yakSet.has(n)).length:0;
+  return `<div>`
+    +`<div style="font-size:.62rem;font-weight:800;color:${D.actual?'var(--green)':'var(--accent)'};margin-bottom:4px">`
+    +(D.actual?`🎯 ${D.actual.date} — ${[...(D.actual.nums||[])].sort((a,b)=>a-b).join(' ')}`:`🔮 Yeni Tahmin — ${g.emoji} ${g.name}`)+`</div>`
+    +`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">`
+    +`<span style="font-size:.55rem;color:var(--muted)">${D.nums.length} sayı`
+    +(net!=null?` · <strong style="color:${net?'var(--green)':'var(--muted)'}">${net} net</strong>${yak?` · <strong style="color:#c2410c">${yak} yakın</strong>`:''}`:'')+`</span>`
+    +(ilk?`<button onclick="_orCopy()" class="copy-btn" style="font-size:.56rem;padding:1px 8px">📋</button>`:'')
+    +`</div>`
+    +(D.nums.length?`<div data-lp="${D.nums.join(' ')}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px">${D.nums.map(n=>_orCip(n,aSet,yakSet)).join('')}</div>`
+                   :`<div style="font-size:.62rem;color:#c2410c">Bu oyunda şansın üstünde ölçülen ilişki yok.</div>`)
+    +`</div>`;
+}
+function _orRender(){
+  const out=document.getElementById('orOut');if(!out)return;
+  const kol=[_orData.live,_orData.t1,_orData.t2,_orData.t3].filter(Boolean);
+  if(!kol.length){out.innerHTML='<div style="font-size:.7rem;color:var(--muted)">🔗 Üret butonuna basın.</div>';return;}
+  const tpl='repeat('+kol.length+',minmax(0,1fr))';
+  let h=`<div class="or-date" style="display:grid;grid-template-columns:${tpl};gap:14px;align-items:start">`
+    +kol.map((D,i)=>_orKolonHtml(D,i===0)).join('')+`</div>`;
+  // Tahmine katılan ilişkilerin havuzları — üstteki gibi sadece sayılar
+  const kul=(kol[0]&&kol[0].kullanilan)||[];
+  if(kul.length){
+    const ustu=kol[0]&&kol[0].sansUstu;
+    h+=`<div style="margin-top:10px;font-size:.58rem;color:var(--muted);line-height:1.6">`
+      +`<strong style="color:var(--text)">Oy veren ilişkiler</strong> (ölçülen kat · ${(kol[0].game&&kol[0].game.name)||''}, bir önceki çekilişin sayıları süzülmüş): `
+      +kul.map(u=>`${u.ad} <strong style="color:${u.kat>1?'var(--green)':'var(--muted)'}">${u.kat.toFixed(3)}×</strong>`).join(' · ')
+      +(ustu?'':` <span style="color:#c2410c">— bu oyunda hiçbir ilişki şansın üstünde ölçülmedi; en iyi ölçülenler yine de oy veriyor.</span>`)
+      +`</div>`;
+  }
+  kul.forEach(u=>{
+    const R=_OR_ILISKI.find(x=>x.id===u.id);
+    if(!R)return;
+    h+=`<div style="font-size:.6rem;font-weight:800;color:var(--text);margin:10px 0 3px">${R.ad}</div>`
+      +`<div class="or-date" style="display:grid;grid-template-columns:${tpl};gap:14px;align-items:start">`
+      +kol.map((D,i)=>_orIliskiKolon(D,R,i===0)).join('')+`</div>`;
+  });
+  out.innerHTML=h;
+  // 📋 kopyalama: yeni tahmin sütununun TAMAMI (ana tahmin + katılan ilişki havuzları)
+  try{
+    const D0=kol[0];
+    if(D0){
+      const par=['🔗 Örüntü Tahmini ('+D0.game.name+')','',D0.nums.slice().sort((a,b)=>a-b).join(' ')];
+      kul.forEach(u=>{
+        const R=_OR_ILISKI.find(x=>x.id===u.id);if(!R)return;
+        const ns=_orIliskiNums(D0,R);
+        if(ns.length)par.push('',''+R.ad,ns.join(' '));
+      });
+      window._orTxt=par.join('\n');
+    }
+  }catch(e){}
+  try{if(typeof _esikIsaretle==='function')setTimeout(_esikIsaretle,60);}catch(e){}
+}
+function _orToggle(ac){
+  const b=document.getElementById('orBody');if(!b)return;
+  const goster=ac===true?true:b.style.display==='none';
+  b.style.display=goster?'':'none';
+  const o=document.getElementById('orOk');if(o)o.textContent=goster?'▾':'▸';
+}
+function _orSetK(v){_orK=+v||0;try{_bsayYaz('or|'+_orOyun(),_orK);}catch(e){}_orYenidenUret();}
+function _orCopy(){
+  const t=window._orTxt||'';
+  if(!t){showToast('⚠️ Önce üretin');return;}
+  _caCopy(t);showToast('📋 Kopyalandı');
+}
+function _orOptions(){
+  const g=getGame(_orOyun());if(!g)return;
+  const e=document.getElementById('orK');if(!e)return;
+  const v=_orK||_orVarK(g);let h='';
+  for(let k=g.count;k<=Math.min(g.max,g.count+12);k++)h+=`<option value="${k}"${k===v?' selected':''}>${k} sayı</option>`;
+  e.innerHTML=h;
+  const b=document.getElementById('orBilgi');
+  if(b)b.textContent=g.emoji+' '+g.name;
+}
+function _orDates(){
+  const draws=_kbGetDraws(_orOyun())||[];
+  let h='<option value="">— Geçmiş test için tarih seçin —</option>';
+  draws.forEach((d,i)=>{if(draws.length-i-1<10)return;
+    h+=`<option value="${d.date}">🎯 ${d.date}  [${(d.nums||[]).join(' ')}]</option>`;});
+  ['','2','3'].forEach(sl=>{const e=document.getElementById('orDate'+sl);if(!e)return;
+    const pv=e.value;e.innerHTML=h;if(pv)e.value=pv;});
+}
+function _orYenidenUret(){
+  const gid=_orOyun(),g=getGame(gid),draws=_kbGetDraws(gid)||[];
+  if(!g||draws.length<10)return;
+  const K=_orK||_orVarK(g),O=_orOlc(gid);
+  if(_orData.live)_orData.live=_orKolon(g,draws,null,K,O);
+  ['t1','t2','t3'].forEach(k=>{
+    if(!_orData[k]||!_orData[k].actual)return;
+    const idx=draws.findIndex(x=>x.date===_orData[k].actual.date);
+    if(idx<0){_orData[k]=null;return;}
+    _orData[k]=_orKolon(g,draws.slice(idx+1),draws[idx],K,O);
+  });
+  _orRender();
+}
+function _orRun(){
+  const gid=_orOyun(),g=getGame(gid),draws=_kbGetDraws(gid)||[];
+  if(!g||draws.length<10){showToast('⚠️ Yeterli veri yok');return;}
+  const K=_orK||_orVarK(g);
+  _orData.live=_orKolon(g,draws,null,K,_orOlc(gid));
+  _orRender();
+}
+function _orDateTest(slot){
+  slot=slot||'';
+  const key=slot==='3'?'t3':slot==='2'?'t2':'t1';
+  const gid=_orOyun(),g=getGame(gid),draws=_kbGetDraws(gid)||[];
+  const date=(document.getElementById('orDate'+slot)||{}).value||'';
+  if(!date){_orData[key]=null;_orRender();return;}
+  const idx=draws.findIndex(d=>d.date===date);
+  if(idx<0){_orData[key]=null;_orRender();return;}
+  const K=_orK||_orVarK(g),O=_orOlc(gid);
+  _orData[key]=_orKolon(g,draws.slice(idx+1),draws[idx],K,O);
+  if(!_orData.live)_orData.live=_orKolon(g,draws,null,K,O);
+  _orRender();
+}
+function _orInit(){_orOptions();_orDates();_orRender();}
+const _KRON_ILK={sayisal:3,onnumara:4,super:3,sans:3};
+function _kronIlkHane(gid,pIdx,kk,tum){
+  const arr=_kbGetDraws(gid)||[],P=arr[pIdx];if(!P)return null;
+  const pn=P.nums||[],hepsi=!!tum&&pn.length<=8&&pn.length>=kk;
+  const ctx=Math.max(1,_kronCtx),f=pn.slice(0,kk),es=[];
+  if(hepsi){const ps=new Set(pn);for(let m=pIdx+1;m<arr.length;m++){let c=0;for(const v of (arr[m].nums||[]))if(ps.has(v)&&++c>=kk)break;if(c>=kk)es.push(m);}}
+  else for(let m=pIdx+1;m<arr.length;m++){const ns=arr[m].nums||[];if(f.every(v=>ns.indexOf(v)>=0))es.push(m);}
+  const set=new Set();
+  es.forEach(m=>{for(let j=1;j<=ctx;j++){const i=m-j;if(i>=pIdx&&arr[i])(arr[i].nums||[]).forEach(n=>set.add(n));}});
+  const comb=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return Math.round(r);};
+  return {f,say:es.length,kk,hepsi,kombSay:hepsi?comb(pn.length,kk):0,pn,nums:[...set].sort((a,b)=>a-b)};
+}
+function _kronIlkHaneHtml(gid,pIdx,target,kk,tum){
+  const r=_kronIlkHane(gid,pIdx,kk,tum);if(!r)return '-';
+  const bas=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:2px">🔎 ${r.hepsi?`${r.pn.join(' · ')} → tüm ${kk}'lü kombinasyonlar (${r.kombSay}) → ${r.say} eşleşme`:`${r.f.join(' · ')} → ${r.say} eşleşme`}</div>`;
+  // her hücrede toplam sayı + (sonuç belliyse) kaç net ✓ / kaç yakın ~ (kullanıcı 2026-12-10: 'diğer ekranlarımız gibi')
+  const tg=target||[],net=r.nums.filter(n=>tg.includes(n)).length,yk=r.nums.filter(n=>!tg.includes(n)&&tg.some(t=>Math.abs(t-n)===1)).length;
+  const oz=`<div data-ny-yok="1" style="font-size:.62rem;font-weight:700;margin:0 0 3px;font-family:Manrope,Arial,sans-serif"><span style="color:var(--text)">${r.nums.length} sayı</span>${tg.length?` · <span style="color:var(--green)">✓ ${net} net</span> · <span style="color:#c2410c">~ ${yk} yakın</span>`:''}</div>`;
+  return bas+oz+(r.nums.length?r.nums.map(n=>_kronNumSpan(n,target||[])).join(', '):'<span style="color:var(--muted)">— sonrasında çıkan yok</span>');
+}
+function _kronPrevDraw(d){
+  if(!_kronPrevDrawIdx[d.gameId]){
+    const arr=_kbGetDraws(d.gameId)||[];
+    const idx={};
+    arr.forEach((dd,i)=>{idx[dd.date]=i;});
+    _kronPrevDrawIdx[d.gameId]={arr,idx};
+  }
+  const{arr,idx}=_kronPrevDrawIdx[d.gameId];
+  const i=idx[d.date];
+  return(i!=null&&i+1<arr.length)?arr[i+1]:null;
+}
+function _kronNumSpan(n,targets){
+  const hit=targets.includes(n);
+  const near=!hit&&targets.some(t=>Math.abs(t-n)===1);
+  const cl=hit?'var(--green)':near?'#e8820c':'var(--text)';
+  return`<span style="color:${cl};font-weight:${hit||near?800:400}">${n}</span>`;
+}
+function _kronPredictionRows(){
+  const games=GAMES.filter(g=>!_kronGameFilter||g.id===_kronGameFilter);
+  const rows=[];
+  games.forEach(g=>{
+    const draws=_kbGetDraws(g.id);
+    if(!draws.length)return;
+    rows.push({date:_predNextDrawDate(g.id),gameId:g.id,gameName:g.name,gameEmoji:g.emoji,basedOn:draws[0].date});
+  });
+  rows.sort((a,b)=>(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99'));
+  return rows;
+}
+function _esikSayiAdedi(n){
+  let k=0;
+  try{n.querySelectorAll('*').forEach(e=>{if(_selNum(e)!=null)k++;});}catch(e){}
+  return k;
+}
+function _esikBiletMi(el,g){
+  const tam=g.count+(g.bonusCount||0);
+  let n=el.parentElement;
+  for(let i=0;i<4&&n&&n!==document.body;i++){
+    if(n.dataset&&n.dataset.lp!=null){
+      const c=(String(n.dataset.lp).match(/\d+/g)||[]).length;
+      return c===g.count||c===tam;
+    }
+    const k=_esikSayiAdedi(n);
+    if(k===g.count||k===tam)return true;
+    if(k>tam+2)return false;                       // havuz/tablo — bilet değil
+    n=n.parentElement;
+  }
+  return false;
+}
+let _esikSayac=0;
+function _esikIsaretle(){
+  try{
+    const g=getGame((state&&state.selectedGame)||GAMES[0].id);if(!g)return;
+    const E=_oyunEsik(g);
+    const kok=(_curPage==='home'?document.getElementById('homeWrap'):document.getElementById('page-'+_curPage));
+    if(!kok)return;
+    let bakilan=0;
+    kok.querySelectorAll('span:not([data-esik]),div:not([data-esik]),td:not([data-esik])').forEach(el=>{
+      if(++bakilan>30000)return;
+      const t=el.textContent||'';
+      if(t.length>90||t.indexOf('net')<0)return;
+      if(t.indexOf('💰')>=0||t.indexOf('🎯')>=0)return;      // rozet zaten var
+      const m=/(?:^|[^\d])(\d{1,2})\s*net(?![a-zçğıöşü])/i.exec(t);
+      if(!m)return;
+      const net=+m[1];
+      if(net<E.odul)return;
+      // daha derin bir düğüm de aynı metni taşıyorsa rozeti ona bırak
+      for(const c of el.children){const ct=c.textContent||'';if(ct.length<=90&&ct.indexOf('net')>=0)return;}
+      if(!_esikBiletMi(el,g))return;
+      el.dataset.esik=net>=E.hedef?'hedef':'odul';
+      el.insertAdjacentHTML('beforeend',' '+_esikRozet(net,g));
+      _esikSayac++;
+    });
+  }catch(e){}
+}
 
 </script>
 
