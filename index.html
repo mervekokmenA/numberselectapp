@@ -2467,7 +2467,9 @@ const ALGOS = [
 // ── Real historical draw data ────────────────────────────────
 // Source: Milli Piyango / lotobil.com archive (Sep 2025 – May 2026). Sayısal Loto: 6 main + Joker merged into 7 main, with Süperstar bonus.
 const DRAW_DATA = {
-sayisal:`2026-12-07 17 25 42 49 60 62 88 | 19
+sayisal:`2026-12-12 15 27 47 62 66 89 76 | 14
+2026-12-09 24 38 40 63 75 80 36 | 34
+2026-12-07 17 25 42 49 60 62 88 | 19
 2026-12-05 2 10 21 29 71 81 86 | 82
 2026-12-02 1 22 24 51 69 81 87 | 40
 2026-11-30 12 18 25 73 78 84 32 | 28
@@ -30580,6 +30582,8 @@ function _dfJokerBul(gid,son){
   if(ham[6]<ham[5])return {j:ham[6],kaynak:'sira'};
   return {j:null,kaynak:'belirsiz'};
 }
+// Sayısal: çekilişin 6 ANA sayısı (joker ayıklanır: kullanıcı seçimi › _DX_JOKER › sıra bozukluğu; bulunamazsa ilk 6). Diğer oyunlarda nums aynen.
+function _anaSayilar(gid,d){const ham=((d&&d.nums)||[]).slice();if(gid!=='sayisal'||ham.length<7)return ham;let jb=null;try{jb=_dfJokerBul(gid,d);}catch(e){}if(jb&&jb.j!=null){const i=ham.indexOf(jb.j);if(i>=0)ham.splice(i,1);return ham.slice(0,6);}return ham.slice(0,6);}
 function _dfVeri(gid,son,satirAyar,hedef){
   const g=getGame(gid),M=g.max,ham=(son&&son.nums)||[];
   let tum=ham.filter(v=>v>=1&&v<=M),jok=[];
@@ -32024,7 +32028,7 @@ const PATMA_LINK=` <a class="copy-btn" href="https://www.facebook.com/share/p/1W
 // ayrıntılı merdiven: [bilet j][konum k] = {k,j,lo,hi,w,x,o,v}  (x: son çekilişte o konumdaki sayı, o: x'in bant içi sırası (0 tabanlı), v: bu biletin sayısı)
 function _patmaDetay(g,prior,K){
   const sa=g.id==='sayisal',M=g.max,n=Math.max(2,sa?Math.min(6,g.count):g.count);if(n>M||!prior.length)return [];
-  const sonRaw=(prior[0].nums||[]);const son=[...(sa?sonRaw.slice(0,6):sonRaw)].sort((a,b)=>a-b);if(son.length<3)return [];
+  const sonRaw=(prior[0].nums||[]);const son=[...(sa?_anaSayilar('sayisal',prior[0]):sonRaw)].sort((a,b)=>a-b);if(son.length<3)return [];
   const dl=son.length,q=k=>Math.min(dl-1,Math.floor((k+0.5)*dl/n));      // bilet konumu k → çekiliş sıralı konumu
   const ed=[];for(let k=0;k<=n;k++)ed.push(Math.round(k*M/n));
   const D=[];
@@ -32044,7 +32048,7 @@ function _patmaBilet(g,prior,K){
 }
 function _patmaHtml(gid,g,c,K,idp){
   const tk=_patmaBilet(g,c.prior,K).map(t=>({main:t,bonus:[]}));
-  if(g.id==='sayisal'&&c.actual)c=Object.assign({},c,{actual:{nums:(c.actual.nums||[]).slice(0,6),bonus:[]}});   // Sayısal: yalnız 6 ana sayı eşleşir (joker/Süper Star sayılmaz)
+  if(g.id==='sayisal'&&c.actual)c=Object.assign({},c,{actual:{nums:_anaSayilar('sayisal',c.actual),bonus:[]}});   // Sayısal: yalnız 6 ana sayı eşleşir (joker/Süper Star sayılmaz)
   const html=_actBas(c)+_actKart('🧵 Patma',tk,g,c,idp||'pa','#b45309','dekad merdiveni');
   // 🔎 ODAK AÇIKLAMASI (kullanıcı 2026-12-02: 'ilişki analizlerindeki focus özelliği burada da olsun'): bir sayıya tıklanınca/odaklanınca (`.il-c` + `data-il`, ilişki çipleriyle AYNI mini popup) o sayının nasıl bulunduğu yazılır
   try{const D=_patmaDetay(g,c.prior,K),kap=document.createElement('div');kap.innerHTML=html;
@@ -32550,7 +32554,7 @@ function _kqSpinHtml(gid,g,c,adet){
     +_actKart('↕️ Spin ±1 biletleri',bil.map(t=>({main:t,bonus:[]})),g,c,'kqsp','#0f766e');
 }
 let _kqGame=null,_kqToken=0;
-function _kqSetGame(){_kqGame=(state&&state.selectedGame)||GAMES[0].id;if(_curPage==='kuantum'){_kqSecenek(true);_kqRender();}}
+function _kqSetGame(){const yeni=(state&&state.selectedGame)||GAMES[0].id,ayni=(_kqGame===yeni);_kqGame=yeni;if(_curPage==='kuantum'){_kqSecenek(!ayni);_kqRender();}}   // aynı oyun yeniden bildirilirse (otomatik veri güncellemesi) geçmiş test seçimleri korunur
 function _kqSecenek(sifirla){
   const gid=(state&&state.selectedGame)||GAMES[0].id;_kqGame=gid;
   const draws=_kbGetDraws(gid)||[];
