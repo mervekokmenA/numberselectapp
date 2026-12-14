@@ -782,7 +782,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
   <div id="hoSon" data-ny-yok="1" data-ex-atla="1" data-kn-atla="1"></div>
  </div>
  <div class="card ho-kart">
-  <div class="hs-sec-h" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">📐 HESAPLAMA · DEFTER <label class="hs-k" style="text-transform:none;letter-spacing:0">📓 Zincir<select id="hoHesZincir" onchange="_dfZincirSec(this.value)" title="Defterde her bloğun +1 zincir satırı sayısı"><option value="">otomatik (4/3)</option><option value="3">3 satır</option><option value="4">4 satır</option><option value="5">5 satır</option><option value="6">6 satır</option><option value="10">10 satır</option></select></label><label class="hs-k" style="text-transform:none;letter-spacing:0">⬛ Kareleme<select id="hoDfKareSel" onchange="_dfKareSec(this.value)" title="Bilet/analiz sütunlarındaki siyah çerçeve: Defter'in hangi sayılarına göre"><option value="oto">seçtiklerim, yoksa sonuç satırı</option><option value="sonuc">sonuç satırı</option><option value="tum">tüm defter</option><option value="kapali">kapalı</option></select></label></div>
+  <div class="hs-sec-h" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">📐 HESAPLAMA · DEFTER <label class="hs-k" style="text-transform:none;letter-spacing:0">📓 Zincir<select id="hoHesZincir" onchange="_dfZincirSec(this.value)" title="Defterde her bloğun +1 zincir satırı sayısı"><option value="">otomatik (4/3)</option><option value="3">3 satır</option><option value="4">4 satır</option><option value="5">5 satır</option><option value="6">6 satır</option><option value="10">10 satır</option></select></label><label class="hs-k" style="text-transform:none;letter-spacing:0">⬛ Kareleme<select id="hoDfKareSel" onchange="_dfKareSec(this.value)" title="Bilet/analiz sütunlarındaki siyah çerçeve: Defter'in hangi sayılarına göre"><option value="oto">seçtiklerim, yoksa en çok tekrar eden 10</option><option value="sonuc">en çok tekrar eden 10</option><option value="tum">tüm defter</option><option value="kapali">kapalı</option></select></label></div>
   <div id="hoHesOut" data-ny-yok="1" data-ex-atla="1"></div>
  </div>
 </div>
@@ -9206,6 +9206,7 @@ function _dfKareKip(){let v='oto';try{v=localStorage.getItem('_dfKare');}catch(e
 function _dfKareSec(v){if(!_DF_KARE_KIP.includes(v))v='oto';try{localStorage.setItem('_dfKare',v);}catch(e){showToast('⚠️ Kareleme ayarı kaydedilemedi');}
   ['dfKareSel','hoDfKareSel'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=v;});try{_dfKareTara();}catch(e){}}
 const _DF_KARE_ON={};
+const _DF_KARE_HO=10;   // Hızlı On'da en çok kaç sayı çerçevelenir (Defter ~52 sonuç sayısı üretir; kullanıcı 2026-12-14 'çok fazla, daralt')
 function _dfKareKume(gid,tarih){   // tarih boşsa 🔮 Yeni
   const kip=_dfKareKip();if(kip==='kapali')return null;
   const ho=gid==='hizlion';if(!ho&&!(typeof GAMES!=='undefined'&&GAMES.some(x=>x.id===gid)))return null;
@@ -9218,6 +9219,9 @@ function _dfKareKume(gid,tarih){   // tarih boşsa 🔮 Yeni
   if(_DF_KARE_ON[anah])return _DF_KARE_ON[anah];
   const g=getGame(gid),V=_dfVeri(gid,son,_dfZincirSay(),hedef),S=new Set(),ok=v=>Number.isInteger(v)&&v>=1&&v<=g.max;
   if(kip==='oto'&&sec.length){sec.forEach(k=>{const [b,r,c]=k.split('.').map(Number),bl=V.bloklar[b];const v=bl&&bl.satir[r]&&bl.satir[r][c];if(ok(v))S.add(v);});}
+  else if(ho&&kip!=='tum'){   // ⚡ Hızlı On DAR: en çok Defter bloğunun ürettiği ≤_DF_KARE_HO sayı (en az 2 blok)
+    const blk={},top={};V.bloklar.forEach((b,bi)=>{const r=(b.satir[0]||[]).concat(b.dis.map(o=>o.r)).filter(ok);new Set(r).forEach(v=>{blk[v]=(blk[v]||0)+1;});r.forEach(v=>{top[v]=(top[v]||0)+1;});});
+    Object.keys(blk).map(Number).filter(v=>blk[v]>=2).sort((a,b)=>blk[b]-blk[a]||top[b]-top[a]||a-b).slice(0,_DF_KARE_HO).forEach(v=>S.add(v));}
   else V.bloklar.forEach(b=>{(kip==='tum'?b.satir:b.satir.slice(0,1)).forEach(row=>row.forEach(v=>{if(ok(v))S.add(v);}));b.dis.forEach(o=>{if(ok(o.r))S.add(o.r);});});
   const ks=Object.keys(_DF_KARE_ON);if(ks.length>300)ks.slice(0,150).forEach(k=>delete _DF_KARE_ON[k]);
   return (_DF_KARE_ON[anah]=S);
