@@ -43,9 +43,6 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .lcell.l-yakin{background:#fb8c00;color:#fff;border-color:#e65100}
 /* ⭐ Excel yıldızı — sayının soluna * koyar, metni DEĞİŞTİRMEZ */
 [data-ex-yildiz]::before{content:attr(data-ex-yildiz);font-weight:800;opacity:.85;margin-right:1px}
-/* ⬛ Defter karelemesi (kullanıcı 2026-12-14): bir sütundaki sayı, AYNI oyunun AYNI hedef çekilişi için 📓 Defter'in bulduğu sayılardansa
-   siyah çerçeve alır (`_dfKare`). Renkleri (yeşil net / turuncu yakın) bozmaz. */
-[data-df-kare]{outline:2px solid #111;outline-offset:1px;border-radius:5px}
 /* 📍 Konum ortakları (yalnız 📓 Defter sütunları): açık geçmiş testlerin HEPSİNDE aynı satır+aynı sırada tutan (yeşil) / yakın çıkan (turuncu) konum. */
 [data-kn="net"]{box-shadow:0 0 0 2.5px #00e676,0 0 10px 2px rgba(0,230,118,.8)!important;border-radius:6px}
 [data-kn="yakin"]{box-shadow:0 0 0 2.5px #ff9800,0 0 8px 1px rgba(255,152,0,.65)!important;border-radius:6px}
@@ -795,7 +792,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
    <label>📊 Geçmiş test 2<select id="hsDateSel2" onchange="_hsRender()"></select></label>
    <label>📊 Geçmiş test 3<select id="hsDateSel3" onchange="_hsRender()"></select></label>
    <label class="hs-k">📓 Zincir<select id="hsZincir" onchange="_dfZincirSec(this.value)" title="Defterde her bloğun +1 zincir satırı sayısı"><option value="">otomatik (4/3)</option><option value="3">3 satır</option><option value="4">4 satır</option><option value="5">5 satır</option><option value="6">6 satır</option><option value="10">10 satır</option></select></label>
-   <label class="hs-k">⬛ Kareleme<select id="dfKareSel" onchange="_dfKareSec(this.value)" title="Bilet/analiz sütunlarındaki siyah çerçeve: Defter'in hangi sayılarına göre"><option value="oto">seçtiklerim, yoksa sonuç satırı</option><option value="sonuc">sonuç satırı</option><option value="tum">tüm defter</option><option value="kapali">kapalı</option></select></label>
+   
   </div>
   <div id="hsOut" data-ny-yok="1" data-ex-atla="1"></div>
  </div>
@@ -1006,7 +1003,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
   <div id="hoSon" data-ny-yok="1" data-ex-atla="1" data-kn-atla="1"></div>
  </div>
  <div class="card ho-kart">
-  <div class="hs-sec-h" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">📐 HESAPLAMA · DEFTER <label class="hs-k" style="text-transform:none;letter-spacing:0">📓 Zincir<select id="hoHesZincir" onchange="_dfZincirSec(this.value)" title="Defterde her bloğun +1 zincir satırı sayısı"><option value="">otomatik (4/3)</option><option value="3">3 satır</option><option value="4">4 satır</option><option value="5">5 satır</option><option value="6">6 satır</option><option value="10">10 satır</option></select></label><label class="hs-k" style="text-transform:none;letter-spacing:0">⬛ Kareleme<select id="hoDfKareSel" onchange="_dfKareSec(this.value)" title="Bilet/analiz sütunlarındaki siyah çerçeve: Defter'in hangi sayılarına göre"><option value="oto">seçtiklerim, yoksa en çok tekrar eden 10</option><option value="sonuc">en çok tekrar eden 10</option><option value="tum">tüm defter</option><option value="kapali">kapalı</option></select></label></div>
+  <div class="hs-sec-h" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">📐 HESAPLAMA · DEFTER <label class="hs-k" style="text-transform:none;letter-spacing:0">📓 Zincir<select id="hoHesZincir" onchange="_dfZincirSec(this.value)" title="Defterde her bloğun +1 zincir satırı sayısı"><option value="">otomatik (4/3)</option><option value="3">3 satır</option><option value="4">4 satır</option><option value="5">5 satır</option><option value="6">6 satır</option><option value="10">10 satır</option></select></label></div>
   <div id="hoHesOut" data-ny-yok="1" data-ex-atla="1"></div>
  </div>
 </div>
@@ -9763,59 +9760,6 @@ setTimeout(()=>{try{_globalOyunRender();}catch(e){}},1500);
   let t=null;
   new MutationObserver(m=>{if(m.every(x=>[...x.addedNodes].every(n=>n.dataset&&n.dataset.nyB)&&!x.removedNodes.length))return;clearTimeout(t);t=setTimeout(tara,350);}).observe(document.body,{childList:true,subtree:true});
 })();
-
-// ═══ ⬛ DEFTER KARELEMESİ (kullanıcı 2026-12-14: 'kareleme sistemini her yerden kaldır; karelemeyi sadece Hesaplama'daki el yazısı (📓 Defter) bölümünde bulunmuş
-// sayılara göre yap, yeni ve geçmiş analizlerde uygun oyundan'). Etiketli her sütunda (`data-sk-yeni="gid"` / `data-sk-gecmis="gid|tarih"`; Ana Sayfa + Hızlı On
-// bilet sütunları, CHT sütunları) sayı çipi, AYNI oyunun AYNI hedefi için Defter'in bulduğu sayılardansa siyah çerçeve alır (`data-df-kare`).
-// Geçmiş test sütunu = o tarihten bir önceki çekilişle kurulan Defter (ileriye bakmaz); Yeni = son çekiliş + sıradaki çekiliş tarihi. Hızlı On yalnız `_hoDraws` (izolasyon).
-// VERİ MODELİ: localStorage['_dfKare'] ∈ {'oto','sonuc','tum','kapali'} (geçersiz → 'oto'). oto: Defter'de tıklayıp seçtiğin hücreler (aynı konumlar o sütunun
-// defterinden), seçim yoksa her bloğun SONUÇ satırı (dikey çıkarma sonuçları + joker/star sonuçları); tum: defterdeki tüm sayılar (sonuç + zincir satırları).
-const _DF_KARE_KIP=['oto','sonuc','tum','kapali'];
-function _dfKareKip(){let v='oto';try{v=localStorage.getItem('_dfKare');}catch(e){}return _DF_KARE_KIP.includes(v)?v:'oto';}
-function _dfKareSec(v){if(!_DF_KARE_KIP.includes(v))v='oto';try{localStorage.setItem('_dfKare',v);}catch(e){showToast('⚠️ Kareleme ayarı kaydedilemedi');}
-  ['dfKareSel','hoDfKareSel'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=v;});try{_dfKareTara();}catch(e){}}
-const _DF_KARE_ON={};
-const _DF_KARE_HO=10;   // Hızlı On'da en çok kaç sayı çerçevelenir (Defter ~52 sonuç sayısı üretir; kullanıcı 2026-12-14 'çok fazla, daralt')
-function _dfKareKume(gid,tarih){   // tarih boşsa 🔮 Yeni
-  const kip=_dfKareKip();if(kip==='kapali')return null;
-  const ho=gid==='hizlion';if(!ho&&!(typeof GAMES!=='undefined'&&GAMES.some(x=>x.id===gid)))return null;
-  const draws=ho?(typeof _hoDraws!=='undefined'?_hoDraws:[]):(_kbGetDraws(gid)||[]);if(!draws.length)return null;
-  let son,hedef;
-  if(tarih){const ix=draws.findIndex(d=>d.date===tarih);if(ix<0||!draws[ix+1])return null;son=draws[ix+1];hedef=tarih;}
-  else{son=draws[0];hedef=ho?_hoSonrakiZaman():(_dxSonraki(gid)||'');}
-  const sec=(ho?_hoHesSecim():_dxHesSecim(gid)).filter(k=>typeof k==='string'&&/^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(k)).slice(0,500);
-  const anah=[gid,tarih||'',son.date,hedef,kip,_dfZincirSay(),sec.join(',')].join('|');
-  if(_DF_KARE_ON[anah])return _DF_KARE_ON[anah];
-  const g=getGame(gid),V=_dfVeri(gid,son,_dfZincirSay(),hedef),S=new Set(),ok=v=>Number.isInteger(v)&&v>=1&&v<=g.max;
-  if(kip==='oto'&&sec.length){sec.forEach(k=>{const [b,r,c]=k.split('.').map(Number),bl=V.bloklar[b];const v=bl&&bl.satir[r]&&bl.satir[r][c];if(ok(v))S.add(v);});}
-  else if(ho&&kip!=='tum'){   // ⚡ Hızlı On DAR: en çok Defter bloğunun ürettiği ≤_DF_KARE_HO sayı (en az 2 blok)
-    const blk={},top={};V.bloklar.forEach((b,bi)=>{const r=(b.satir[0]||[]).concat(b.dis.map(o=>o.r)).filter(ok);new Set(r).forEach(v=>{blk[v]=(blk[v]||0)+1;});r.forEach(v=>{top[v]=(top[v]||0)+1;});});
-    Object.keys(blk).map(Number).filter(v=>blk[v]>=2).sort((a,b)=>blk[b]-blk[a]||top[b]-top[a]||a-b).slice(0,_DF_KARE_HO).forEach(v=>S.add(v));}
-  else V.bloklar.forEach(b=>{(kip==='tum'?b.satir:b.satir.slice(0,1)).forEach(row=>row.forEach(v=>{if(ok(v))S.add(v);}));b.dis.forEach(o=>{if(ok(o.r))S.add(o.r);});});
-  const ks=Object.keys(_DF_KARE_ON);if(ks.length>300)ks.slice(0,150).forEach(k=>delete _DF_KARE_ON[k]);
-  return (_DF_KARE_ON[anah]=S);
-}
-function _dfKareTara(){
-  document.querySelectorAll('[data-df-kare]').forEach(e=>e.removeAttribute('data-df-kare'));
-  const CHIP=/^(\d{1,2})[✓~]?[+−±]?$/;
-  document.querySelectorAll('[data-sk-yeni],[data-sk-gecmis]').forEach(kol=>{
-    if(!kol.offsetWidth||kol.closest('.df'))return;
-    let gid,tarih='';
-    if(kol.hasAttribute('data-sk-yeni'))gid=kol.getAttribute('data-sk-yeni');
-    else{const v=kol.getAttribute('data-sk-gecmis')||'',i=v.indexOf('|');gid=v.slice(0,i);tarih=v.slice(i+1);}
-    if(!/^[a-z]{2,12}$/.test(gid||'')||(tarih&&!/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(tarih)))return;
-    let S=null;try{S=_dfKareKume(gid,tarih);}catch(e){console.warn('defter karelemesi',e);}
-    if(!S||!S.size)return;
-    kol.querySelectorAll('span,div,b,td').forEach(c=>{
-      if(c.children.length>3||c.closest('.gt-sonuc,.df,[data-kn-atla],[data-kn-kutu]'))return;
-      const m=CHIP.exec((c.textContent||'').replace(/\s+/g,''));if(!m||!S.has(+m[1]))return;
-      if(c.parentElement&&c.parentElement.hasAttribute('data-df-kare'))return;
-      c.setAttribute('data-df-kare','1');
-    });
-  });
-}
-(function(){let t=null;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{try{_dfKareTara();}catch(e){console.warn('defter karelemesi',e);}},400);}).observe(document.body,{childList:true,subtree:true});
-  setTimeout(()=>{['dfKareSel','hoDfKareSel'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=_dfKareKip();});},0);})();
 
 // ═══ 📍 KONUM ORTAKLARI (kullanıcı isteği 2026-11-27) ═══
 // Yan yana sütunlarda (🔮 Yeni Tahmin + açık 📊 geçmiş testler) bir SATIRDAKİ aynı SIRADAKİ sayı, açık geçmiş testlerin HEPSİNDE tutmuşsa (✓) yeni tahmindeki
