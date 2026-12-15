@@ -648,6 +648,12 @@ input.counter-val{background:rgba(0,0,0,.04)}
   </div>
   <div id="buOut" data-ny-yok="1" data-ex-atla="1"></div>
  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">🔤 Alfabe Referans Tablosu</div>
+    
+    <div id="alphaRefOut"></div>
+  </div>
+
 </div><!-- /page-generator -->
 
 <!-- ═══════════ PAGE: BACKTEST ═══════════ -->
@@ -6032,10 +6038,34 @@ const _SPLG={on:false,L:null,R:null,ctx:null};
 
 const getGame = id => GAMES.find(g=>g.id===(id||state.selectedGame))||(id==='hizlion'?_HO_GAME:undefined);   // ⚡ Hızlı On yalnızca kendi sayfasında (GAMES'e girmez)
 
+// 🔤 Alfabe Referans Tablosu — 26 harf (A-Z) başlık satırı, altında seçili oyunun 1..max sayıları 26'şar 26'şar bölünüp dikey sıralanır
+function _alphaRefRender(){
+  try{
+  const el=document.getElementById('alphaRefOut');if(!el)return;
+  const gid=state.selectedGame||(GAMES[0]&&GAMES[0].id);
+  const game=getGame(gid);if(!game)return;
+  const max=game.max;
+  const rows=Math.ceil(max/26);
+  const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  let h=`<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:.68rem;font-family:monospace;width:100%">`;
+  h+=`<tr>${letters.map(l=>`<th style="padding:3px 5px;color:var(--accent);font-weight:800;border-bottom:2px solid var(--border);text-align:center">${l}</th>`).join('')}</tr>`;
+  for(let r=0;r<rows;r++){
+    h+=`<tr>`;
+    letters.forEach((l,i)=>{
+      const val=i+1+r*26;
+      h+=`<td style="padding:3px 5px;text-align:center;color:${val<=max?'var(--text)':'var(--muted)'};border-bottom:1px solid rgba(128,128,128,.1)">${val<=max?val:''}</td>`;
+    });
+    h+=`</tr>`;
+  }
+  h+=`</table></div>`;
+  el.innerHTML=h;
+  }catch(e){console.warn('alfabe tablosu',e);}
+}
 function selectGame(id){
   state.selectedGame=id; state.drawGameId=null;
   try{loadBtHistory(true);}catch(e){console.warn('veri yükleme',e);}
   try{_buSetGame();}catch(e){console.warn('bilet üretici',e);}
+  try{_alphaRefRender();}catch(x){}
 }
 
 // ── Draw schedule (days-of-week: 0=Sun … 6=Sat) ─────────────
@@ -9416,7 +9446,6 @@ function _buKolon(g,K,c,adet,yapi,idp,an){
 }
 function _buIzgara(g,K,sut,adet,yapi,pre,an){
   let k34='';
-  if(yapi==='kap34'){const hid='k34Ol_'+pre;k34=`<div id="${hid}" data-ny-yok data-ex-atla data-kn-atla="1" style="font-size:.62rem;border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:10px;background:var(--surface)"></div>`;setTimeout(()=>_k34Olc(g,K,(sut[0]&&sut[0].prior)||[],an,g.id==='hizlion'?60:200,hid),30);}
   const sab=`display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,${sut.length>1?270:600}px),1fr));gap:12px;align-items:start`;
   return k34+`<div style="${sab}">`+sut.map((c,i)=>{try{return _buKolon(g,K,c,adet,yapi,pre+i,an);}catch(e){console.warn('bilet üretici',e);return '<div style="font-size:.62rem;color:var(--muted);padding:8px">⚠️ Bu sütun hesaplanamadı.</div>';}}).join('')+`</div>`;
 }
@@ -17261,6 +17290,7 @@ function _kqHavuzHtml(gid,g,c,adet){
   return bas+kopya+_actKart('🎯 Havuz biletleri',bil.map(t=>({main:t,bonus:[]})),g,c,'kqhv','#0ea5e9');
 }
 
+try{_alphaRefRender();}catch(e){}
 </script>
 
 <!-- ═══════════ GİZLİ ANALİZ SAYFASI ═══════════ --><!-- /page-nsa -->
