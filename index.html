@@ -14367,7 +14367,23 @@ function _actCiz(cfg){
   // 3) 🎯 küme çekirdeği
   try{cfg.kume(tok,gecerli,(k,kumeS)=>{V[k].kumeBekle=false;if(kumeS)V[k].kumeS=kumeS;teyit(k);});}catch(e){}
 }
-function _kqSkor(id,H,M,ctx){ctx=ctx||{};if(!ctx[id])ctx[id]=_kqSkor1(id,H,M,ctx);return ctx[id];}
+function _kqSkor(id,H,M,ctx){ctx=ctx||{};if(!ctx[id])ctx[id]=/^q_h(ks|ai|vz)$/.test(id)?_kqHavuzSkor(id,H,M):_kqSkor1(id,H,M,ctx);return ctx[id];}
+// 🎯 Havuz kaynaklı analizler (kullanıcı 2026-12-15: 'Kesişim + Listeler AI iyiydi, yeni analiz/alan olarak ekle'): q_hks 🧩 Sabit Sayılarla Kesişim (üyelik + komşu), q_hai 📋 Listeler AI sinyalleri, q_hvz ikisi + Topluluk sıra ortalaması.
+// H = yeniden eskiye sıralı çekilişler (sayı dizileri); hata → sıfır puan (sayfa düşmez). Ölçüm: CLAUDE.md 'KUANTUM HAVUZU'.
+function _kqHavuzSkor(id,H,M){
+  const sk=new Array(M+2).fill(0);
+  try{
+    const g=(typeof _kqGame==='string'&&getGame(_kqGame))||GAMES.find(x=>x.max===M)||GAMES[0],gm={...g,max:M};
+    const dr=H.slice(0,400).map((a,i)=>({date:'2000-01-01',nums:a,bonus:[]}));
+    const rk=sc=>{const a=[];for(let n=1;n<=M;n++)a.push([n,+sc[n]||0]);a.sort((x,y)=>x[1]-y[1]);const r=new Array(M+2).fill(0);let i=0;while(i<a.length){let j=i;while(j+1<a.length&&a[j+1][1]===a[i][1])j++;const v=((i+j)/2)/Math.max(1,a.length-1);for(let k=i;k<=j;k++)r[a[k][0]]=v;i=j+1;}return r;};
+    const ks=()=>{const x=new Array(M+2).fill(0);try{const ga=_soGapAnalysisComputeRaw(dr[0],gm),l=_soKesisimHesapla(ga.topRows,ga.cikRows,ga.chainRows,null);l.forEach(n=>{if(n>=1&&n<=M){x[n]+=1;}});l.forEach(n=>{if(n>1&&!x[n-1])x[n-1]=Math.max(x[n-1],.3);if(n<M&&!x[n+1])x[n+1]=Math.max(x[n+1],.3);});}catch(e){}return x;};
+    const ai=()=>{try{return rk(_listelerAiScore(gm,null,[],dr,null).numScore);}catch(e){return new Array(M+2).fill(0);}};
+    if(id==='q_hks'){const x=ks();for(let n=1;n<=M;n++)sk[n]=x[n]+1e-6*n;}
+    else if(id==='q_hai'){const x=ai();for(let n=1;n<=M;n++)sk[n]=x[n];}
+    else{const a=ks(),b=ai();let e=new Array(M+2).fill(0);try{e=_buAnBaglam('ens',H.slice(0,600),M,H[0]?H[0].length:6).puan||e;}catch(er){}e=rk(e);for(let n=1;n<=M;n++)sk[n]=(Math.min(1,a[n])+b[n]+e[n])/3;}
+  }catch(e){console.warn('kq havuz skor',e);}
+  return sk;
+}
 function _kqSkor1(id,H,M,ctx){
   const last=H[0]||[],prev=H[1]||last,K=last.length,sk=new Array(M+2).fill(0);
   const gauss=(c,s,w)=>{const lo=Math.max(1,Math.floor(c-4*s)),hi=Math.min(M,Math.ceil(c+4*s));for(let n=lo;n<=hi;n++)sk[n]+=(w||1)*Math.exp(-(n-c)*(n-c)/(2*s*s));};
@@ -15476,6 +15492,9 @@ const _KQ_AN=[
  {id:'q_faz',ad:'📡 Kuantum Fourier faz kestirimi',ac:'Her sayının son ≤128 çekilişlik 0/1 serisinin baskın Fourier bileşeni (QFT faz kestirimi gibi) bir sonraki çekilişe ileri taşınır'},
  {id:'q_ozdurum',ad:'🌫️ Yoğunluk matrisi özdurumları',ac:'ρ = Σ wᵈ |ψᵈ⟩⟨ψᵈ| (son 20 çekiliş, yarı ömür 6); baskın 3 özdurumun λ·|v|² toplamı (güç iterasyonu + deflasyon)'},
  {id:'q_bohr',ad:'⚛️ Bohr / Rydberg',ac:'n=⌈√x⌉ ana kuantum sayısı; ışıma çizgileri M·(1/m² − 1/n²), m<n'}
+ ,{id:'q_hks',ad:'🧩 Sabit Sayılarla Kesişim',ac:'Gülay sayfasındaki analiz: son çekilişin sabit sayıları (aralık farkı toplama/çıkarma) ile zincir sayılarının kesişimi + ±1 komşuları'},
+ {id:'q_hai',ad:'📋 Listeler AI sinyalleri',ac:'Listeler sayfasının AI skoru: üstel ağırlıklı sıklık + NS/NST zincir skoru + gecikme sinyalleri'},
+ {id:'q_hvz',ad:'🎯 Havuz oylaması (Kesişim + Listeler AI + Topluluk)',ac:'Üç kaynağın sıra ortalaması: Sabit Sayılarla Kesişim, Listeler AI, Topluluk'}
 ];
 const _KQ_OTO={id:'q_oto',ad:'🏆 Otomatik (son N çekilişte en iyi)',ac:'Her sütunda, o tarihten ÖNCEKİ son N çekilişte en çok eşik+ net bulan kuantum analizi seçilir'};
 function _kqAnaliz(kaynak){const v=(document.getElementById(kaynak||'kqAlgo')||{}).value;return v==='q_oto'?_KQ_OTO:(_KQ_AN.find(a=>a.id===v)||_KQ_OTO);}
