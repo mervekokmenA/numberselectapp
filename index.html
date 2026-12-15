@@ -18575,6 +18575,74 @@ function _exYeniTahminSayilari(gid){
   }catch(e){return {net:new Set(),yakin:new Set(),gecmis:new Set()};}
 }
 (function(){try{(typeof ALGOS!=='undefined'?ALGOS:[]).forEach(a=>{if(!a||typeof a.id!=='string'||!/^[a-z0-9]{3,16}$/.test(a.id))return;let f=null;if(a.id.indexOf('ax')===0&&typeof _AX_WFN!=='undefined'&&_AX_WFN[a.id])f=_buEskiAx(a.id);else if(['sislcg','smart','gulsis','entropy','dateshift'].includes(a.id))f=_buEskiOrnek(a.id);if(!f)return;const k='e_'+a.id;if(!_BU_AN[k])_BU_AN[k]={ad:String(a.name||a.id).replace(/[<>&"]/g,''),grup:_BU_GRUP,puan:f};});}catch(e){console.warn('eski analizler',e);}})();
+// ═══════════ ➕➖ ŞANS İŞLEMİ (kullanıcı 2026-12-15: WhatsApp notu 'Şans Topu 26+12+18-8=48 · 31+18+6=55' → Süper/Sayısal'da aynı işlemle sayılar) ═══════════
+// YÖNTEM: kaynak = Şans Topu çekilişi (5 ana + yan sayı = 6 işlenen). Hedef tarihle AYNI günde Şans Topu varsa o, yoksa hedeften ÖNCEKİ en yakın Şans Topu.
+// 2–4 işlenenli her alt küme, ilk işlenen + olmak üzere ± işaret dizileri → sonuç 1..M aralığındaysa o sayıya 1 'tekrar' (×N). Sıralama: tekrar sayısı ↓, sayı ↑.
+// VERİ MODELİ: işlenenler çekiliş verisinden (tamsayı 1..60), tarih /^\d{4}-\d{2}-\d{2}$/; hata → '⚠️ hesaplanamadı' (sayfa düşmez). Ayar saklanmaz.
+const _SIS_HEDEF=['super','sayisal','onnumara'];
+const _SIS_SAYFA=[{id:'sisAnlik',kok:'page-anlik',sel:['htsDateSel','htsDateSel2','htsDateSel3'],adet:null},{id:'sisAct',kok:'page-act',sel:['actDateSel','actDateSel2','actDateSel3'],adet:'actAdet'},{id:'sisHome',kok:'buOut',sel:['buDateSel','buDateSel2','buDateSel3'],adet:'buAdet'}];
+function _sisTarihOk(t){return typeof t==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t);}
+function _sisKaynak(tarih){
+  if(!_sisTarihOk(tarih))return null;
+  const sc=(_kbGetDraws('sans')||[]).filter(d=>d&&_sisTarihOk(d.date));
+  let k=sc.find(d=>d.date===tarih),tur='aynı gün';
+  if(!k){k=sc.filter(d=>d.date<tarih).sort((a,b)=>a.date<b.date?1:-1)[0]||null;tur='önceki çekiliş';}
+  if(!k)return null;
+  const ops=[...(k.nums||[]),...(k.bonus||[])].map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=60).slice(0,7);
+  return {tarih:k.date,tur,ops,ana:(k.nums||[]).slice(0,5),bonus:(k.bonus||[]).slice(0,1)};
+}
+function _sisPuan(ops,M){
+  const cnt=new Array(M+1).fill(0),ex={},n=ops.length;
+  const idx=[];(function rec(st,cur){if(cur.length>=2)idx.push(cur.slice());if(cur.length>=4)return;for(let i=st;i<n;i++){cur.push(i);rec(i+1,cur);cur.pop();}})(0,[]);
+  idx.forEach(sub=>{const k=sub.length;for(let m=0;m<(1<<(k-1));m++){let v=ops[sub[0]],s=ops[sub[0]]+'';for(let j=1;j<k;j++){const neg=(m>>(j-1))&1;v+=neg?-ops[sub[j]]:ops[sub[j]];s+=(neg?'-':'+')+ops[sub[j]];}if(v>=1&&v<=M){cnt[v]++;if(!ex[v])ex[v]=[];if(ex[v].length<3)ex[v].push(s+'='+v);}}});
+  return {cnt,ex};
+}
+function _sisBilet(cnt,M,K,adet){
+  const r=[];for(let n=1;n<=M;n++)if(cnt[n]>0)r.push(n);r.sort((a,b)=>cnt[b]-cnt[a]||a-b);
+  const tk=[],pool=r.slice(0,K+adet+3);
+  for(let j=0;j<adet;j++){const w=pool.slice(j,j+K);if(w.length<K)break;tk.push({main:w.slice().sort((a,b)=>a-b),bonus:[]});}
+  return tk;
+}
+function _sisKolon(gid,hedef,actual,adet,yeni){
+  const g=getGame(gid),M=g.max,K=gid==='sayisal'?6:g.count,kay=_sisKaynak(hedef);
+  if(!kay||kay.ops.length<3)return '<div style="font-size:.64rem;color:var(--muted);padding:6px">Şans Topu kaynağı bulunamadı.</div>';
+  const P=_sisPuan(kay.ops,M),cnt=P.cnt;
+  const aS=actual?new Set(actual):null,yS=aS?_fadYakinSet(aS,M):null;
+  const sirali=[];for(let n=1;n<=M;n++)if(cnt[n]>0)sirali.push(n);sirali.sort((a,b)=>cnt[b]-cnt[a]||a-b);
+  const goster=sirali.slice(0,Math.min(sirali.length,2*K+6));
+  const chip=n=>{const d=_fadDurum(n,aS,yS),bg=d==='net'?'#dcfce7':d==='yakin'?'#ffedd5':'var(--surface2)',cl=d==='net'?'#166534':d==='yakin'?'#c2410c':'var(--text)';return `<span class="il-c" tabindex="0" data-il="${encodeURIComponent(_buEsc((P.ex[n]||[]).join('  ·  ')))}" style="display:inline-flex;gap:2px;align-items:baseline;padding:2px 6px;border-radius:8px;background:${bg};color:${cl};font-size:.7rem;font-weight:800;font-family:monospace;cursor:pointer">${n}${d==='net'?'✓':d==='yakin'?'~':''}<span style="font-size:.52rem;font-weight:700;opacity:.75">×${cnt[n]}</span></span>`;};
+  const hn=aS?goster.filter(n=>aS.has(n)).length:0,hy=aS?goster.filter(n=>!aS.has(n)&&yS.has(n)).length:0;
+  const kid='sis'+Math.abs(_qtHash(gid+hedef));if(yeni)window['_sisCp_'+kid]='➕➖ Şans işlemi — '+g.name+' ('+hedef+')\n'+goster.map(n=>n+' ×'+cnt[n]).join('  ');
+  const kop=yeni?`<button class="copy-btn" style="font-size:.56rem;padding:2px 8px;margin-left:auto" onclick="_caCopy(window['_sisCp_${kid}']);showToast('📋 Kopyalandı')">📋 Kopyala</button>`:'';
+  let h=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:4px">🎰 Şans Topu ${kay.tarih} (${kay.tur}) · işlenenler <strong style="font-family:monospace;color:var(--text)">${kay.ana.join(' ')}${kay.bonus.length?' + '+kay.bonus.join(' '):''}</strong></div>`;
+  h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 7px;background:var(--surface);margin-bottom:6px"><div style="display:flex;align-items:center;gap:6px;font-size:.64rem;font-weight:800;color:#7c3aed;margin-bottom:3px"><span>➕➖ Sonuç sayıları (${goster.length})${aS?` <span style="font-size:.56rem;font-weight:700"><span style="color:var(--green)">✓ ${hn} net</span> · <span style="color:#c2410c">~ ${hy} yakın</span></span>`:''}</span>${kop}</div><div style="display:flex;flex-wrap:wrap;gap:4px">${goster.map(chip).join('')}</div></div>`;
+  const tk=_sisBilet(cnt,M,K,adet);
+  h+=_actKart('➕➖ Şans işlemi biletleri',tk,g,{hedef,actual:actual?{nums:actual,bonus:[]}:null},'sis',(actual?'#0d9488':'#7c3aed'));
+  return h;
+}
+function _sisCiz(p){
+  const kok=document.getElementById(p.kok);if(!kok)return;
+  let el=document.getElementById(p.id);
+  if(!el){el=document.createElement('div');el.id=p.id;el.className='hs-sec';el.setAttribute('data-ny-yok','1');el.setAttribute('data-ex-atla','1');if(p.kok==='buOut')kok.parentNode.insertBefore(el,kok);else kok.insertBefore(el,kok.firstChild);}
+  const gid=(state&&state.selectedGame)||'super';
+  const tar=p.sel.map(i=>{const e=document.getElementById(i);return e&&_sisTarihOk(e.value)?e.value:'';});
+  const adetE=p.adet&&document.getElementById(p.adet),adet=Math.max(1,Math.min(30,parseInt(adetE&&adetE.value,10)||10));
+  const D=_kbGetDraws(gid)||[];
+  const imza=[gid,tar.join(','),adet,D.length&&D[0].date,(_kbGetDraws('sans')||[]).length].join('|');
+  if(el.getAttribute('data-imza')===imza)return;
+  el.setAttribute('data-imza',imza);
+  const g=getGame(gid);
+  if(!_SIS_HEDEF.includes(gid)){el.innerHTML=`<div class="hs-sec-h">➕➖ ŞANS İŞLEMİ</div><div style="font-size:.66rem;color:var(--muted);padding:6px">Şans Topu kaynak oyundur; Süper Loto, Sayısal veya On Numara seçin.</div>`;return;}
+  const yeniT=_predNextDrawDate(gid)||'';
+  const sut=[{bas:'🔮 Yeni Tahmin · '+yeniT,hedef:yeniT,actual:null,yeni:true}];
+  tar.forEach(t=>{if(!t)return;const d=D.find(x=>x.date===t);if(d)sut.push({bas:'📊 Geçmiş Test · '+t,hedef:t,actual:_anaSayilar(gid,d).concat(gid==='sayisal'?[]:(d.bonus||[])),yeni:false});});
+  let h=`<div class="hs-sec-h" style="margin-bottom:8px">➕➖ ŞANS İŞLEMİ · ${_buEsc(g.name)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start">`;
+  sut.forEach(c=>{let ic;try{ic=_sisKolon(gid,c.hedef,c.actual,adet,c.yeni);}catch(e){console.warn('şans işlemi',e);ic='<div style="font-size:.64rem;color:var(--muted);padding:6px">⚠️ Bu sütun hesaplanamadı.</div>';}
+    h+=`<div style="border:1px solid var(--border);border-radius:12px;padding:8px;background:var(--surface2);min-width:0"><div style="font-size:.7rem;font-weight:800;margin-bottom:6px">${_buEsc(c.bas)}</div>${ic}</div>`;});
+  el.innerHTML=h+'</div>';
+}
+setInterval(()=>{try{_SIS_SAYFA.forEach(p=>{const k=document.getElementById(p.kok);if(k&&k.offsetParent!==null)_sisCiz(p);});}catch(e){console.warn('şans işlemi',e);}},800);
+
 </script>
 
 <!-- ═══════════ GİZLİ ANALİZ SAYFASI ═══════════ --><!-- /page-nsa -->
