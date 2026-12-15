@@ -598,24 +598,6 @@ input.counter-val{background:rgba(0,0,0,.04)}
 <div class="app">
 
 <!-- ═══════════ PAGE: GENERATOR ═══════════ -->
-<div id="okSection" style="grid-column:1/-1;margin-top:0;min-width:0">
- <div class="card" style="border:2px solid rgba(139,92,246,.45);background:linear-gradient(135deg,rgba(139,92,246,.05),transparent)">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-   <div class="card-title" style="margin:0">🔀 Ortak Sayı Bulucu</div>
-   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-    <span id="okBilgi" style="font-size:.6rem;color:var(--muted)"></span>
-    <button onclick="_okTemizle()" style="font-size:.64rem;padding:3px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;font-weight:700">✕ Temizle</button>
-    <button onclick="_okCopy()" class="copy-btn" style="font-size:.64rem;padding:3px 10px">📋 Kopyala</button>
-   </div>
-  </div>
-  <div style="display:flex;flex-direction:column;gap:7px">
-   <textarea id="okUst" oninput="_okPlanla()" placeholder="Üst liste — sayıları yapıştır (örn. 3 8 12 19 24 27)" style="width:100%;min-height:52px;font-size:.74rem;font-family:monospace;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 9px;resize:vertical;box-sizing:border-box"></textarea>
-   <textarea id="okAlt" oninput="_okPlanla()" placeholder="Alt liste — sayıları yapıştır" style="width:100%;min-height:52px;font-size:.74rem;font-family:monospace;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 9px;resize:vertical;box-sizing:border-box"></textarea>
-  </div>
-  <div id="okOut" style="margin-top:9px"></div>
- </div>
-</div>
-
 <div id="onaSection" style="grid-column:1/-1;margin-top:0;min-width:0">
  <div class="card">
   <div class="card-title">🔢 Oyun No Analizi</div>
@@ -687,6 +669,24 @@ input.counter-val{background:rgba(0,0,0,.04)}
     
     <div id="alphaRefOut"></div>
   </div>
+<div id="okSection" style="margin-top:12px;min-width:0">
+ <div class="card" style="border:2px solid rgba(139,92,246,.45);background:linear-gradient(135deg,rgba(139,92,246,.05),transparent)">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+   <div class="card-title" style="margin:0">🔀 Ortak Sayı Bulucu</div>
+   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <span id="okBilgi" style="font-size:.6rem;color:var(--muted)"></span>
+    <button onclick="_okTemizle()" style="font-size:.64rem;padding:3px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;font-weight:700">✕ Temizle</button>
+    <button onclick="_okCopy()" class="copy-btn" style="font-size:.64rem;padding:3px 10px">📋 Kopyala</button>
+   </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:7px">
+   <textarea id="okUst" oninput="_okPlanla()" placeholder="Üst liste — sayıları yapıştır (örn. 3 8 12 19 24 27)" style="width:100%;min-height:52px;font-size:.74rem;font-family:monospace;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 9px;resize:vertical;box-sizing:border-box"></textarea>
+   <textarea id="okAlt" oninput="_okPlanla()" placeholder="Alt liste — sayıları yapıştır" style="width:100%;min-height:52px;font-size:.74rem;font-family:monospace;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 9px;resize:vertical;box-sizing:border-box"></textarea>
+  </div>
+  <div id="okOut" style="margin-top:9px"></div>
+ </div>
+</div>
+
 
 </div><!-- /page-generator -->
 
@@ -17425,6 +17425,25 @@ function _okCopy(suf){
   if(!t){showToast('⚠️ Ortak sayı yok');return;}
   _caCopy(t);showToast('📋 Kopyalandı');
 }
+function _okGonder(nums){
+  try{
+    if(!Array.isArray(nums)||!nums.length||nums.length>200){showToast('⚠️ Taşınacak sayı yok');return;}
+    const l=nums.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=999);
+    if(!l.length){showToast('⚠️ Taşınacak sayı yok');return;}
+    let suf='';
+    const h=document.getElementById('okUstHts');
+    if(h&&h.offsetParent!==null)suf='Hts';
+    else if(typeof showMainPage==='function'&&_curPage!=='home'){showMainPage('home');}
+    const u=document.getElementById('okUst'+suf),a=document.getElementById('okAlt'+suf);
+    if(!u||!a){showToast('⚠️ Ortak Sayı Bulucu bulunamadı');return;}
+    const t=l.join(' ');
+    if(!u.value.trim())u.value=t;else a.value=t;
+    _okHesapla(suf);
+    const k=u.closest('.card')||u;
+    setTimeout(()=>{try{k.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},120);
+    showToast('🔀 Ortak Sayı Bulucu\'ya taşındı ('+(u.value.trim()===t&&!a.value.trim()?'üst':'alt')+' liste)');
+  }catch(e){showToast('⚠️ Taşınamadı');}
+}
 function _okInit(suf){
   _okHesapla(suf);
 }
@@ -18646,8 +18665,8 @@ function _sisKolon(gid,hedef,actual,adet,yeni,kayma){
   const goster=sirali.slice(0,Math.min(sirali.length,2*K+6));
   const chip=n=>{const d=_fadDurum(n,aS,yS),bg=d==='net'?'#dcfce7':d==='yakin'?'#ffedd5':'var(--surface2)',cl=d==='net'?'#166534':d==='yakin'?'#c2410c':'var(--text)';return `<span class="il-c" tabindex="0" data-il="${encodeURIComponent(_buEsc((P.ex[n]||[]).join('  ·  ')))}" style="display:inline-flex;gap:2px;align-items:baseline;padding:2px 6px;border-radius:8px;background:${bg};color:${cl};font-size:.7rem;font-weight:800;font-family:monospace;cursor:pointer">${n}${d==='net'?'✓':d==='yakin'?'~':''}<span style="font-size:.52rem;font-weight:700;opacity:.75">×${cnt[n]}</span></span>`;};
   const hn=aS?goster.filter(n=>aS.has(n)).length:0,hy=aS?goster.filter(n=>!aS.has(n)&&yS.has(n)).length:0;
-  const kid='sis'+(kayma?'k':'')+Math.abs(_qtHash(gid+hedef));if(yeni)window['_sisCp_'+kid]='➕➖ Şans Topundan — '+g.name+' ('+hedef+')\n'+goster.map(n=>n+' ×'+cnt[n]).join('  ');
-  const kop=yeni?`<button class="copy-btn" style="font-size:.56rem;padding:2px 8px;margin-left:auto" onclick="_caCopy(window['_sisCp_${kid}']);showToast('📋 Kopyalandı')">📋 Kopyala</button>`:'';
+  const kid='sis'+(kayma?'k':'')+Math.abs(_qtHash(gid+hedef));if(yeni)window['_sisNm_'+kid]=goster.slice();if(yeni)window['_sisCp_'+kid]='➕➖ Şans Topundan — '+g.name+' ('+hedef+')\n'+goster.map(n=>n+' ×'+cnt[n]).join('  ');
+  const kop=yeni?`<button class="copy-btn" style="font-size:.56rem;padding:2px 8px;margin-left:auto" onclick="_caCopy(window['_sisCp_${kid}']);showToast('📋 Kopyalandı')">📋 Kopyala</button><button class="copy-btn" title="Ortak Sayı Bulucu'ya taşı" aria-label="Ortak Sayı Bulucu'ya taşı" style="font-size:.7rem;padding:2px 7px" onclick="_okGonder(window['_sisNm_${kid}'])">🔀</button>`:'';
   let h=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:4px">🎰 Şans Topu ${kay.tarih} (${kay.tur}) · işlenenler <strong style="font-family:monospace;color:var(--text)">${kay.ana.join(' ')}${kay.bonus.length?' + '+kay.bonus.join(' '):''}</strong></div>`;
   h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 7px;background:var(--surface);margin-bottom:6px"><div style="display:flex;align-items:center;gap:6px;font-size:.64rem;font-weight:800;color:#7c3aed;margin-bottom:3px"><span>➕➖ Sonuç sayıları (${goster.length})${aS?` <span style="font-size:.56rem;font-weight:700"><span style="color:var(--green)">✓ ${hn} net</span> · <span style="color:#c2410c">~ ${hy} yakın</span></span>`:''}</span>${kop}</div><div style="display:flex;flex-wrap:wrap;gap:4px">${goster.map(chip).join('')}</div></div>`;
   if(!kayma){const tk=_sisBilet(cnt,M,K,adet);
