@@ -15599,13 +15599,14 @@ function _kqRender(){
   const sab=`display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;align-items:start`;
   const bolum=(id,bas,tur)=>`<section class="hs-sec"><div class="hs-sec-h" style="flex-wrap:wrap;row-gap:4px">${bas}</div><div style="${sab}"${tur?_knGrid(tur,gid):''}>`+sut.map((c,i)=>`<div id="kq${id}${i}" style="min-width:0" data-ex-atla="1"${_knSut(c)}><div style="font-size:.64rem;color:var(--muted);padding:10px">⏳ hazırlanıyor…</div></div>`).join('')+'</div></section>';
   const _kn=_kqKonum(el);
-  _tbCiz(el,gid,sut);el.innerHTML=bolum('T','🏆 KUANTUM TARAMA · son '+N+' çekilişte en iyiler + teyit <span id="kqDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span>')+bolum('A','⚛️ KUANTUM FORMÜLLERİ · '+(oto?'🏆 Otomatik':an.ad)+'<select onchange="_kqSec(this.value)" title="Formül seç" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 6px;margin-left:6px;max-width:42vw;letter-spacing:0;font-weight:600">'+_kqBaslikSecenek(an.id)+'</select><button onclick="_tsOk(\'kqAlgo\',-1)" title="Önceki formül" style="font-size:.8rem;line-height:1;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;margin-left:6px">◀</button><button onclick="_tsOk(\'kqAlgo\',1)" title="Sonraki formül" style="font-size:.8rem;line-height:1;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;margin-left:3px">▶</button>')+bolum('S','↕️ SPİN ±1 · SON ÇEKİLİŞ')+bolum('Y','➗ ÇİFT SAYILAR','yr');
+  _tbCiz(el,gid,sut);el.innerHTML=bolum('H','🎯 HAVUZ · Kesişim + Listeler AI + Topluluk + Hedge + Süperpozisyon (ortak oylama)','hv')+bolum('T','🏆 KUANTUM TARAMA · son '+N+' çekilişte en iyiler + teyit <span id="kqDurum" style="font-weight:600;color:var(--muted);letter-spacing:0"></span>')+bolum('A','⚛️ KUANTUM FORMÜLLERİ · '+(oto?'🏆 Otomatik':an.ad)+'<select onchange="_kqSec(this.value)" title="Formül seç" style="font-size:.7rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 6px;margin-left:6px;max-width:42vw;letter-spacing:0;font-weight:600">'+_kqBaslikSecenek(an.id)+'</select><button onclick="_tsOk(\'kqAlgo\',-1)" title="Önceki formül" style="font-size:.8rem;line-height:1;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;margin-left:6px">◀</button><button onclick="_tsOk(\'kqAlgo\',1)" title="Sonraki formül" style="font-size:.8rem;line-height:1;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;margin-left:3px">▶</button>')+bolum('S','↕️ SPİN ±1 · SON ÇEKİLİŞ')+bolum('Y','➗ ÇİFT SAYILAR','yr');
   _kn.geri();
   const tok=++_kqToken;
   setTimeout(()=>{if(tok===_kqToken)_kn.birak();},60000);
   const put=(id,i,f)=>{const e=document.getElementById('kq'+id+i);if(!e)return;try{e.innerHTML=f();}catch(er){e.innerHTML=`<div style="color:#cc2222;font-size:.7rem">Hata: ${er.message}</div>`;}};
   sut.forEach((c,i)=>setTimeout(()=>{
     if(tok!==_kqToken)return;
+    setTimeout(()=>{if(tok!==_kqToken)return;put('H',i,()=>_kqHavuzHtml(gid,g,c,adet));},0);
     put('S',i,()=>_kqSpinHtml(gid,g,c,adet));
     put('Y',i,()=>_hsYarimHtml(gid,g,c));
     if(!oto)setTimeout(()=>{if(tok!==_kqToken)return;put('A',i,()=>_kqKolonHtml(gid,g,c,adet));},20);
@@ -17186,6 +17187,55 @@ function listelerHizliUret(){
   _renderListelerCols();
   if(_listelerHistory.filter(h=>h.checked).length>=2)setTimeout(listelerKontrol,30);
   showToast('🚀 Son 3 çekiliş + yeni tahmin üretildi');
+}
+
+// ═══════════ 🎯 KUANTUM HAVUZU (kullanıcı 2026-12-15: 'havuzu en iyi hale getir'; Gülay 🧩 Sabit Sayılarla Kesişim + 📋 Listeler AI + 🗳️ Topluluk + 📈 Hedge + ⚛️ Süperpozisyon ortak oylaması) ═══════════
+// Şema: _KQ_HV_KAYNAK[{id,ad}]; her kaynak 1…M için puan dizisi verir, sıra-normalize (0..1) edilip ağırlıklı toplanır; Kesişim üyeliği +bonus.
+// Ayar localStorage['_kqHavuz'] {boy:4–40, w:{id:0–3}} → _kqHavuzGecerli doğrular (bozuk → varsayılan).
+const _KQ_HV_KAYNAK=[{id:'ks',ad:'🧩 Sabit Sayılarla Kesişim'},{id:'ai',ad:'📋 Listeler AI'},{id:'ens',ad:'🗳️ Topluluk'},{id:'hedge',ad:'📈 Hedge'},{id:'kq',ad:'⚛️ Süperpozisyon'}];
+function _kqHavuzGecerli(o){
+  const v={boy:0,w:{ks:1,ai:1,ens:1,hedge:1,kq:1}};
+  try{if(o&&typeof o==='object'){const b=+o.boy;if(Number.isInteger(b)&&b>=4&&b<=40)v.boy=b;
+    if(o.w&&typeof o.w==='object')_KQ_HV_KAYNAK.forEach(k=>{const x=+o.w[k.id];if(isFinite(x)&&x>=0&&x<=3)v.w[k.id]=x;});}}catch(e){}
+  return v;
+}
+function _kqHavuzAyar(){let o=null;try{o=JSON.parse(localStorage.getItem('_kqHavuz')||'null');}catch(e){}return _kqHavuzGecerli(o);}
+function _kqHavuzBoy(g,ay){if(ay&&ay.boy)return Math.min(ay.boy,g.max-1);return Math.max(4,Math.min(g.max-1,Math.round(g.max*(g.id==='onnumara'?0.3:0.28))));}
+const _KQ_HV_ON={};
+function _kqHavuz(gid,g,prior){
+  const M=g.max,K=gid==='sayisal'?6:g.count,ay=_kqHavuzAyar(),key=gid+'|'+(prior[0]&&prior[0].date)+'|'+prior.length+'|'+JSON.stringify(ay);
+  if(_KQ_HV_ON[key])return _KQ_HV_ON[key];
+  const P2=prior.slice(0,600).map(d=>_buAna(g,d)).filter(d=>d.length),Hs=P2.slice(0,300).map(d=>[...d].sort((a,b)=>a-b));
+  const nrm=sc=>{const a=[];for(let n=1;n<=M;n++)a.push([n,+sc[n]||0]);a.sort((x,y)=>x[1]-y[1]);const r=new Float64Array(M+1);let i=0;while(i<a.length){let j=i;while(j+1<a.length&&a[j+1][1]===a[i][1])j++;const v=((i+j)/2)/Math.max(1,a.length-1);for(let k=i;k<=j;k++)r[a[k][0]]=v;i=j+1;}return r;};
+  const kay={};
+  try{const ga=_soGapAnalysisCompute(prior[0],g),ks=_soKesisimHesapla(ga.topRows,ga.cikRows,ga.chainRows,null),s=new Float64Array(M+1);ks.forEach(n=>{if(n>=1&&n<=M)s[n]=1;});kay.ks=s;}catch(e){}
+  try{kay.ai=nrm(_listelerAiScore(g,null,[],prior,null).numScore);}catch(e){}
+  try{kay.ens=nrm(_buAnBaglam('ens',P2,M,K).puan);}catch(e){}
+  try{kay.hedge=nrm(_buHedge(P2,M,K));}catch(e){}
+  try{kay.kq=nrm(_kqSkor('q_super',Hs,M));}catch(e){}
+  const sc=new Float64Array(M+1);let wt=0;
+  _KQ_HV_KAYNAK.forEach(k=>{const w=ay.w[k.id];if(kay[k.id]&&w>0){wt+=w;for(let n=1;n<=M;n++)sc[n]+=w*kay[k.id][n];}});
+  if(!wt)return null;
+  for(let n=1;n<=M;n++)sc[n]/=wt;
+  const P=_kqHavuzBoy(g,ay),pool=Array.from({length:M},(_,i)=>i+1).sort((a,b)=>sc[b]-sc[a]||a-b).slice(0,P);
+  const o={sc,pool,kay,P};
+  const ks=Object.keys(_KQ_HV_ON);if(ks.length>200)delete _KQ_HV_ON[ks[0]];
+  _KQ_HV_ON[key]=o;return o;
+}
+function _kqHavuzHtml(gid,g,c,adet){
+  if(!c.prior||c.prior.length<200)return _actBas(c)+'<div style="font-size:.62rem;color:var(--muted)">Yeterli geçmiş çekiliş yok.</div>';
+  const h=_kqHavuz(gid,g,c.prior);if(!h)return _actBas(c)+'<div style="font-size:.62rem;color:var(--muted)">⚠️ Havuz hesaplanamadı.</div>';
+  const aS=c.actual?new Set([...(c.actual.nums||[])]):null,yS=aS?_fadYakinSet(aS,g.max):null;
+  const pool=[...h.pool].sort((a,b)=>a-b);let net=0,yak=0;
+  const chips=pool.map(n=>{const m=aS?(aS.has(n)?'net':yS.has(n)?'near':''):'';if(m==='net')net++;else if(m==='near')yak++;
+    const oy=_KQ_HV_KAYNAK.filter(k=>h.kay[k.id]&&(k.id==='ks'?h.kay.ks[n]>0:h.kay[k.id][n]>=1-h.P/g.max)).length;
+    return `<span data-kn-id="${n}" style="display:inline-block;font-family:monospace;font-size:.72rem;padding:2px 6px;margin:2px;border-radius:6px;border:1px solid var(--border);${m==='net'?'background:rgba(34,197,94,.18);color:var(--green);font-weight:800':m==='near'?'background:rgba(251,146,60,.2);color:#c2410c;font-weight:700':'background:var(--surface2)'}" title="${oy}/${_KQ_HV_KAYNAK.length} kaynak">${n}${m==='net'?'✓':m==='near'?'~':''}</span>`;}).join('');
+  const bas=_actBas(c)+`<div style="font-size:.64rem;margin:2px 0 4px;color:var(--muted)">🎯 Havuz · ${h.P} sayı${aS?` · <b style="color:var(--green)">✓ ${net} net</b> · <b style="color:#c2410c">~ ${yak} yakın</b>`:''}</div><div data-kn-satir="hv" style="line-height:1.9">${chips}</div>`;
+  let kopya='';
+  if(!c.actual)kopya=`<div style="margin:4px 0"><button onclick="_caCopy('🎯 Havuz — ${g.name} (${c.hedef})\\n${pool.join(' ')}','📋 Havuz kopyalandı')" style="font-size:.64rem;padding:3px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer">📋 Havuzu Kopyala</button></div>`;
+  let bil=[];
+  try{const SF=_kqSF(gid,c.prior,c.hedef);bil=_kqBil(gid,SF,{id:'kqhv',ad:'Havuz',ac:'',puan:(FF,n)=>h.sc[n]||0},adet);}catch(e){console.warn('kq havuz bilet',e);}
+  return bas+kopya+_actKart('🎯 Havuz biletleri',bil.map(t=>({main:t,bonus:[]})),g,c,'kqhv','#0ea5e9');
 }
 
 </script>
