@@ -597,6 +597,38 @@ input.counter-val{background:rgba(0,0,0,.04)}
 <div class="app">
 
 <!-- ═══════════ PAGE: GENERATOR ═══════════ -->
+<div id="onaSection" style="grid-column:1/-1;margin-top:0;min-width:0">
+ <div class="card">
+  <div class="card-title">🔢 Oyun No Analizi</div>
+  
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+   <input type="text" id="onaInput" inputmode="numeric" placeholder="Oyun No — örn. 2394217989" style="flex:1;min-width:180px;font-size:.82rem;font-family:monospace;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:8px 10px" onkeydown="if(event.key==='Enter')_onaCompute()">
+   <span style="font-size:.66rem;color:var(--muted)">Aralık 1–</span>
+   <input type="number" id="onaMax" value="60" min="10" max="99" style="width:60px;font-size:.78rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px 8px">
+   <select id="onaMode" onchange="_onaCompute();_onaBacktest()" title="Genişletilmiş: rakamları kaydırarak (örtüşen) 2'li gruplar — daha çok aday" style="font-size:.72rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px 8px">
+    <option value="basic" selected>Temel (2'şerli)</option>
+    <option value="slide">Genişletilmiş (kayan)</option>
+    <option value="ts">Tekli+İkili (en geniş)</option>
+   </select>
+   <button onclick="_onaCompute()" style="font-size:.78rem;padding:8px 18px;border-radius:9px;background:linear-gradient(135deg,rgba(129,140,248,.9),rgba(99,102,241,.78));border:1px solid rgba(129,140,248,.6);color:#fff;cursor:pointer;font-weight:800">🔢 Hesapla</button>
+  </div>
+  <div id="onaOut"></div>
+  <div style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+    <span style="font-size:.74rem;font-weight:800;color:#0a9a6a">📊 Geçmiş Test — Oyun No'ları</span>
+    <button onclick="_onaBacktest()" class="copy-btn" style="font-size:.64rem;padding:4px 10px">🔄 Yenile</button>
+   </div>
+   
+   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+    <input type="text" id="onaAddNo" inputmode="numeric" placeholder="Oyun No" style="flex:1;min-width:110px;font-size:.74rem;font-family:monospace;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px 8px">
+    <input type="text" id="onaAddDraw" placeholder="çıkan sayılar (7 14 17 25 42 49)" style="flex:2;min-width:150px;font-size:.74rem;font-family:monospace;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px 8px">
+    <input type="number" id="onaAddMax" value="60" min="10" max="99" title="aralık" style="width:56px;font-size:.72rem;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px 6px">
+    <button onclick="_onaAdd()" style="font-size:.72rem;padding:6px 12px;border-radius:8px;background:rgba(0,150,58,.12);border:1px solid rgba(0,150,58,.4);color:var(--green);cursor:pointer;font-weight:700">➕ Ekle</button>
+   </div>
+   <div id="onaBtOut"></div>
+  </div>
+ </div>
+</div>
 <div class="col-left" id="page-generator" style="grid-column:1/-1;min-width:0">
  <div class="card">
   <div class="ho-ust"><div class="hs-sec-h" style="margin:0">📜 SON ÇEKİLİŞ SONUÇLARI</div><button class="ho-btn" onclick="_globalVeriKontrol()" title="Seçili oyunun eksik çekilişlerini kaynaktan getir">🔄 Sonuçları güncelle</button></div>
@@ -6875,7 +6907,7 @@ function _chtCopy(){const t=window._chtTxt;if(!t){showToast('⚠️ Veri yok');r
 
 // ═══════════ Tarama Sayfası ═══════════════════════════════
 // Anasayfa bölüm sırası — 🧾 Tespit, 🎫 Bilet Testi & Anomali Analizi'nin hemen altında.
-const _HOME_IDS=['page-generator','page-backtest'];
+const _HOME_IDS=['page-generator','page-backtest','onaSection'];
 
 // Anasayfaya özel ağır hesaplar, o sayfa AÇIK DEĞİLKEN yapılmasın: oyun değiştirmek
 // görünmeyen bölümler için saniyelerce hesap tetikliyordu. İş, anasayfa açıldığında yapılır.
@@ -9321,6 +9353,8 @@ function _buSecenek(sifirla){
   ['buDateSel','buDateSel2','buDateSel3'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev&&draws.some(d=>d.date===prev))e.value=prev;});
   const a=_buAyarOku(),ad=document.getElementById('buAdet'),yp=document.getElementById('buYapi'),an=document.getElementById('buAnaliz');if(ad)ad.value=String(a.adet);if(yp)yp.value=a.yapi;if(an){_buAnDoldur(an);an.value=a.analiz;}
 }
+// Açılışta seçiciler boş kalıyordu (başlatma çağrıları _BU_AN tanımından önce çalışıyordu): betik yüklenince bir kez doldur.
+setTimeout(()=>{try{_buSecenek(false);if(typeof _curPage==='undefined'||_curPage==='home'||!_curPage)_buRender();}catch(e){console.warn('bilet üretici',e);}},0);
 function _buSetGame(){const yeni=(state&&state.selectedGame)||GAMES[0].id,ayni=_buGame===yeni;_buGame=yeni;_buSecenek(!ayni);_buRender();}
 function _buRender(){
   try{_sonCekRender();}catch(e){}
@@ -15584,6 +15618,131 @@ function _hoCesitBilet(S,F,tip,adet){
   while(out.length<adet&&g++<adet*30){const a=A.slice();for(let x=0;x<cnt;x++){const y=x+Math.floor(rnd()*(a.length-x));const q=a[x];a[x]=a[y];a[y]=q;}ekle(a.slice(0,cnt));}
   return out.slice(0,adet);
 }
+// ═══════════ 🔢 OYUN NO ANALİZİ (git geçmişinden aynen geri getirildi: 45afb9a^) ═══════════
+const _ONA_SAMPLES=[
+ {no:'2197658383',max:60,draw:[7,14,17,25,42,49],date:'26.03 · Sen Seç'},
+ {no:'1077393431',max:60,draw:[7,14,17,25,42,49],date:'26.03 · Sen Seç'},
+ {no:'623782172', max:90,draw:[2,17,28,31,50,77,61,24],date:'22.06 · Sayısal'},
+ {no:'3638571295',max:60,draw:[5,6,24,37,43,48],date:'21.06 · Sen Seç'},
+ {no:'1685550339',max:90,draw:[22,35,71,75,85,89,30,40],date:'18.05 · Sayısal'},
+ {no:'3576494852',max:60,draw:[10,11,35,38,41,57],date:'09.06 · Sen Seç'},
+ {no:'685683983', max:60,draw:[15,19,30,38,57,60],date:'11.06 · Sen Seç'},
+ {no:'4083573773',max:60,draw:[10,11,35,38,41,57],date:'09.06 · Sen Seç'},
+ {no:'2373966352',max:60,draw:[3,16,35,44,50,57],date:'09.07 · Süper'},
+ {no:'1594077210',max:60,draw:[3,16,35,44,50,57],date:'09.07 · Süper'},
+ {no:'2394217989',max:60,draw:[3,16,35,44,50,57],date:'09.07 · Süper'},
+ {no:'2926232072',max:60,draw:[14,15,20,30,36,44],date:'12.07 · Süper'},
+ {no:'4209872899',max:60,draw:[14,15,20,30,36,44],date:'12.07 · Süper'},
+ {no:'2662333975',max:60,draw:[14,15,20,30,36,44],date:'12.07 · Süper'},
+ {no:'2334507779',max:90,draw:[13,20,34,44,57,65,89,4],date:'13.07 · Sayısal'},
+ {no:'2677646851',max:90,draw:[13,20,34,44,57,65,89,4],date:'13.07 · Sayısal'},
+ {no:'831354655', max:90,draw:[13,20,34,44,57,65,89,4],date:'13.07 · Sayısal'},
+];
+function _onaProduct(no){let p=1,any=false;for(const ch of String(no)){const d=+ch;if(d>0){p*=d;any=true;}}return any?p:0;}
+function _onaAllDigits(v){return String(v).replace(/[^\d]/g,'');}
+function _onaPairs(str,max,mode){
+  const s=_onaAllDigits(str);const o=[];const step=mode==='basic'?2:1;
+  for(let i=0;i+1<s.length;i+=step){const n=parseInt(s.substr(i,2),10);if(n>=1&&n<=max)o.push(n);}
+  if(mode==='ts'){for(const ch of s){const d=+ch;if(d>=1&&d<=9)o.push(d);}}
+  return o;
+}
+function _onaMode(sfx){return document.getElementById('onaMode'+(sfx||''))?.value||'basic';}
+function _onaCopyBtn(sfx){_caCopy(window['_onaCopy'+(sfx||'')]);}
+function _onaRefreshAll(){['','Q'].forEach(s=>{if(document.getElementById('onaBtOut'+s))_onaBacktest(s);});}
+function _onaCandidates(no,max,mode){
+  mode=mode||'basic';
+  const P=_onaProduct(no),q33=P/33,q19=P/19;
+  const cProd=_onaPairs(P,max,mode),c33=_onaPairs(q33,max,mode),c19=_onaPairs(q19,max,mode);
+  const all=[...new Set([...cProd,...c33,...c19])].sort((a,b)=>a-b);
+  return {P,q33,q19,cProd,c33,c19,all};
+}
+function _onaBadge(n,dset){
+  const hit=dset&&dset.has(n),near=!hit&&dset&&(dset.has(n-1)||dset.has(n+1));
+  const col=hit?'#0a9a3a':near?'#f97316':'var(--text)';
+  const bg=hit?'rgba(0,230,118,.18)':near?'rgba(249,115,22,.22)':'var(--surface2)';
+  const bd=hit?'rgba(0,200,100,.6)':near?'rgba(249,115,22,.75)':'var(--border)';
+  return `<span style="font-family:monospace;font-size:.7rem;font-weight:${hit||near?800:600};color:${col};background:${bg};border:1px solid ${bd};border-radius:6px;padding:1px 6px">${n}${hit?'✓':near?'~':''}</span>`;
+}
+function _onaSrcLine(lbl,arr,dset){
+  const u=[...new Set(arr)].sort((a,b)=>a-b);
+  const inner=u.length?u.map(x=>{const hit=dset&&dset.has(x),near=!hit&&dset&&(dset.has(x-1)||dset.has(x+1));return `<span style="font-family:monospace;color:${hit?'#0a9a3a':near?'#f97316':'var(--text)'};font-weight:${hit||near?800:400}">${x}${hit?'✓':near?'~':''}</span>`;}).join(' '):'—';
+  return `<div style="font-size:.52rem;color:var(--muted);margin-top:2px">${lbl}: ${inner}</div>`;
+}
+function _onaCompute(sfx){
+  sfx=sfx||'';
+  const el=document.getElementById('onaOut'+sfx);if(!el)return;
+  const no=(document.getElementById('onaInput'+sfx)?.value||'').replace(/\D/g,'');
+  const max=Math.max(10,Math.min(99,parseInt(document.getElementById('onaMax'+sfx)?.value)||60));
+  if(no.length<3){el.innerHTML='<div style="padding:10px;font-size:.7rem;color:var(--muted)">Geçerli bir Oyun No girin.</div>';return;}
+  const c=_onaCandidates(no,max,_onaMode(sfx));
+  const uniq=arr=>[...new Set(arr)].sort((a,b)=>a-b).join(' ')||'—';
+  window['_onaCopy'+sfx]='Oyun no: '+no+'\n🔢 Çarpım (0 hariç): '+c.P.toLocaleString('tr-TR')+'\n➗ ÷33: '+c.q33.toLocaleString('tr-TR',{maximumFractionDigits:9})+'\n➗ ÷19: '+c.q19.toLocaleString('tr-TR',{maximumFractionDigits:9})+'\n\n🎯 Aday sayılar ('+c.all.length+')\n'+c.all.join(' ')+'\n🔢 Çarpımdan: '+uniq(c.cProd)+'\n➗33 sonucundan: '+uniq(c.c33)+'\n➗19 sonucundan: '+uniq(c.c19);
+  let h=`<div style="padding:11px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:10px">`;
+  h+=`<div style="font-size:.62rem;color:var(--muted);line-height:1.9">🔢 <strong style="color:var(--text)">Çarpım (0 hariç):</strong> ${c.P.toLocaleString('tr-TR')}<br>➗ <strong style="color:var(--text)">÷33:</strong> ${c.q33.toLocaleString('tr-TR',{maximumFractionDigits:9})}<br>➗ <strong style="color:var(--text)">÷19:</strong> ${c.q19.toLocaleString('tr-TR',{maximumFractionDigits:9})}</div>`;
+  h+=`<div style="display:flex;justify-content:space-between;align-items:center;margin:9px 0 5px"><span style="font-size:.66rem;font-weight:800;color:var(--accent)">🎯 Aday sayılar (${c.all.length})</span><button onclick="_onaCopyBtn('${sfx}')" class="copy-btn" style="font-size:.6rem;padding:2px 8px">📋</button></div>`;
+  h+=`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">${c.all.map(n=>_onaBadge(n,null)).join('')}</div>`;
+  const grp=(lbl,arr)=>`<div style="font-size:.56rem;color:var(--muted);margin-bottom:3px">${lbl}: <span style="font-family:monospace;color:var(--text)">${[...new Set(arr)].sort((a,b)=>a-b).join(' ')||'—'}</span></div>`;
+  h+=grp('🔢 Çarpımdan',c.cProd)+grp('➗33 sonucundan',c.c33)+grp('➗19 sonucundan',c.c19);
+  h+=`</div>`;
+  el.innerHTML=h;
+}
+function _onaSortKey(s){
+  if(s.date==='kendi')return 999999;
+  const m=String(s.date||'').match(/^(\d{1,2})\.(\d{1,2})/);
+  if(!m)return -1;
+  return parseInt(m[2],10)*100+parseInt(m[1],10); // MM*100+DD
+}
+function _onaBacktest(sfx){
+  sfx=sfx||'';
+  const el=document.getElementById('onaBtOut'+sfx);if(!el)return;
+  let user=_onaOku();
+  const all=[...user.map((s,i)=>({...s,_userIdx:i})),..._ONA_SAMPLES]
+    .sort((a,b)=>_onaSortKey(b)-_onaSortKey(a));
+  if(!all.length){el.innerHTML='';return;}
+  const mode=_onaMode(sfx);
+  let totNet=0,totCand=0,baseSum=0,n=0,rows='';
+  all.forEach((s)=>{
+    const no=String(s.no).replace(/\D/g,'');const c=_onaCandidates(no,s.max||60,mode);
+    const pending=!s.draw||!s.draw.length;
+    const dset=pending?null:new Set(s.draw);
+    const hit=pending?[]:c.all.filter(x=>dset.has(x));
+    if(!pending){totNet+=hit.length;totCand+=c.all.length;baseSum+=c.all.length*(s.draw.length/(s.max||60));n++;}
+    const own=s.date==='kendi';
+    rows+=`<div style="padding:6px 8px;background:var(--surface2);border-radius:7px;margin-bottom:5px">
+      <div style="font-size:.54rem;color:var(--muted)">${s.date||''} · Oyun No <span style="font-family:monospace;color:var(--text)">${no}</span>${pending?' · <span style="color:#f97316">⏳ sonuç bekleniyor</span>':' · çıkan: <span style="font-family:monospace;color:var(--text)">'+s.draw.join(' ')+'</span>'}${own?` <button onclick="_onaDel(${s._userIdx})" style="font-size:.5rem;color:#cc2222;background:none;border:none;cursor:pointer">✕</button>`:''}</div>
+      <div style="font-size:.52rem;color:var(--muted);line-height:1.7;margin-top:2px">🔢 Çarpım: <span style="font-family:monospace;color:var(--text)">${c.P.toLocaleString('tr-TR')}</span> · ÷33: <span style="font-family:monospace;color:var(--text)">${c.q33.toLocaleString('tr-TR',{maximumFractionDigits:9})}</span> · ÷19: <span style="font-family:monospace;color:var(--text)">${c.q19.toLocaleString('tr-TR',{maximumFractionDigits:9})}</span></div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px"><div style="display:flex;gap:4px;flex-wrap:wrap">${c.all.map(x=>_onaBadge(x,dset)).join('')}</div>${pending?'<span style="margin-left:auto;font-size:.6rem;font-weight:800;color:#f97316">⏳ bekliyor</span>':`<span style="margin-left:auto;font-size:.6rem;font-weight:800;color:${hit.length?'var(--green)':'var(--muted)'}">${hit.length} eşleşme</span>`}</div>
+      ${_onaSrcLine('🔢 Çarpımdan',c.cProd,dset)}${_onaSrcLine('➗33 sonucundan',c.c33,dset)}${_onaSrcLine('➗19 sonucundan',c.c19,dset)}
+    </div>`;
+  });
+  const card=(l,v,cl)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 13px;text-align:center"><div style="font-size:1.0rem;font-weight:800;color:${cl}">${v}</div><div style="font-size:.55rem;color:var(--muted)">${l}</div></div>`;
+  let h=`<div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:8px">`+card('Ort. eşleşme',(totNet/n).toFixed(2),'var(--green)')+card('Ort. aday',(totCand/n).toFixed(1),'var(--text)')+card('Şans beklentisi',(baseSum/n).toFixed(2),'var(--muted)')+card('Bilet',n,'var(--muted)')+`</div>`;
+  h+=``;
+  h+=rows;
+  el.innerHTML=h;
+}
+// VERİ MODELİ: localStorage['_onaTickets'] = [{no: 3–20 rakam, draw: 1–30 tamsayı (1–99), max: 10–99, date: 'kendi' | YYYY-MM-DD}] (≤200); geçersiz kayıt atılır (elle değiştirilebilir/güvenilmez veri).
+function _onaGecerli(o){if(!o||typeof o!=='object'||Array.isArray(o))return null;
+  const no=typeof o.no==='string'||typeof o.no==='number'?String(o.no):'';if(!/^\d{3,20}$/.test(no))return null;
+  if(!Array.isArray(o.draw)||o.draw.length>30||!o.draw.every(x=>Number.isInteger(x)&&x>=1&&x<=99))return null;
+  const max=Number.isInteger(o.max)&&o.max>=10&&o.max<=99?o.max:60;
+  const date=o.date==='kendi'||(typeof o.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(o.date))?o.date:'kendi';
+  return {no,draw:o.draw.slice(),max,date};}
+function _onaOku(){let a=[];try{a=JSON.parse(localStorage.getItem('_onaTickets')||'[]');}catch(e){a=[];}
+  return Array.isArray(a)?a.slice(0,200).map(_onaGecerli).filter(Boolean):[];}
+function _onaAdd(sfx){
+  sfx=sfx||'';
+  const no=(document.getElementById('onaAddNo'+sfx)?.value||'').replace(/\D/g,'');
+  const draw=((document.getElementById('onaAddDraw'+sfx)?.value||'').match(/\d+/g)||[]).map(Number);
+  const max=Math.max(10,Math.min(99,parseInt(document.getElementById('onaAddMax'+sfx)?.value)||60));
+  if(no.length<3||!draw.length){if(typeof showToast==='function')showToast('Oyun No ve çıkan sayıları girin');return;}
+  let user=_onaOku();
+  user.unshift({no,draw,max,date:'kendi'});
+  try{localStorage.setItem('_onaTickets',JSON.stringify(user));}catch(e){}
+  const a=document.getElementById('onaAddNo'+sfx),d=document.getElementById('onaAddDraw'+sfx);if(a)a.value='';if(d)d.value='';
+  _onaRefreshAll();
+}
+function _onaDel(i){let user=_onaOku();user.splice(i,1);try{localStorage.setItem('_onaTickets',JSON.stringify(user));}catch(e){}_onaRefreshAll();}
 </script>
 
 <!-- ═══════════ GİZLİ ANALİZ SAYFASI ═══════════ --><!-- /page-nsa -->
