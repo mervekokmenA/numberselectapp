@@ -18656,6 +18656,15 @@ function _sisBilet(cnt,M,K,adet){
   for(let j=0;j<adet;j++){const w=pool.slice(j,j+K);if(w.length<K)break;tk.push({main:w.slice().sort((a,b)=>a-b),bonus:[]});}
   return tk;
 }
+function _sisSiraOku(){try{const v=localStorage.getItem('_sisSira');return v==='kucuk'?'kucuk':'tekrar';}catch(e){return 'tekrar';}}
+function _sisSiraDugme(){
+  const m=_sisSiraOku(),st=a=>`font-size:.7rem;padding:1px 6px;border-radius:7px;border:1px solid ${a?'#7c3aed':'var(--border)'};background:${a?'#ede9fe':'var(--surface2)'};color:var(--text);cursor:pointer`;
+  return `<button title="Tekrar sayısına göre (çoktan aza)" aria-label="Tekrar sayısına göre sırala" style="${st(m==='tekrar')}" onclick="_sisSiraYaz('tekrar')">🔥↓</button><button title="Küçükten büyüğe sırala" aria-label="Küçükten büyüğe sırala" style="${st(m==='kucuk')}" onclick="_sisSiraYaz('kucuk')">🔢↑</button>`;
+}
+function _sisSiraYaz(m){
+  try{localStorage.setItem('_sisSira',m==='kucuk'?'kucuk':'tekrar');}catch(e){showToast('⚠️ Sıralama kaydedilemedi');}
+  try{(Array.isArray(_SIS_SAYFA)?_SIS_SAYFA:[]).forEach(p=>{try{_sisCiz(p);}catch(e){}});}catch(e){showToast('⚠️ Sıralanamadı');}
+}
 function _sisKolon(gid,hedef,actual,adet,yeni,kayma){
   const g=getGame(gid),M=g.max,K=gid==='sayisal'?6:g.count,kay=_sisKaynak(hedef,kayma);
   if(!kay||kay.ops.length<3)return '<div style="font-size:.64rem;color:var(--muted);padding:6px">Şans Topu kaynağı bulunamadı.</div>';
@@ -18663,12 +18672,13 @@ function _sisKolon(gid,hedef,actual,adet,yeni,kayma){
   const aS=actual?new Set(actual):null,yS=aS?_fadYakinSet(aS,M):null;
   const sirali=[];for(let n=1;n<=M;n++)if(cnt[n]>0)sirali.push(n);sirali.sort((a,b)=>cnt[b]-cnt[a]||a-b);
   const goster=sirali.slice(0,Math.min(sirali.length,2*K+6));
+  if(_sisSiraOku()==='kucuk')goster.sort((a,b)=>a-b);
   const chip=n=>{const d=_fadDurum(n,aS,yS),bg=d==='net'?'#dcfce7':d==='yakin'?'#ffedd5':'var(--surface2)',cl=d==='net'?'#166534':d==='yakin'?'#c2410c':'var(--text)';return `<span class="il-c" tabindex="0" data-il="${encodeURIComponent(_buEsc((P.ex[n]||[]).join('  ·  ')))}" style="display:inline-flex;gap:2px;align-items:baseline;padding:2px 6px;border-radius:8px;background:${bg};color:${cl};font-size:.7rem;font-weight:800;font-family:monospace;cursor:pointer">${n}${d==='net'?'✓':d==='yakin'?'~':''}<span style="font-size:.52rem;font-weight:700;opacity:.75">×${cnt[n]}</span></span>`;};
   const hn=aS?goster.filter(n=>aS.has(n)).length:0,hy=aS?goster.filter(n=>!aS.has(n)&&yS.has(n)).length:0;
   const kid='sis'+(kayma?'k':'')+Math.abs(_qtHash(gid+hedef));if(yeni)window['_sisNm_'+kid]=goster.slice();if(yeni)window['_sisCp_'+kid]='➕➖ Şans Topundan — '+g.name+' ('+hedef+')\n'+goster.map(n=>n+' ×'+cnt[n]).join('  ');
   const kop=yeni?`<button class="copy-btn" style="font-size:.56rem;padding:2px 8px;margin-left:auto" onclick="_caCopy(window['_sisCp_${kid}']);showToast('📋 Kopyalandı')">📋 Kopyala</button><button class="copy-btn" title="Ortak Sayı Bulucu'ya taşı" aria-label="Ortak Sayı Bulucu'ya taşı" style="font-size:.7rem;padding:2px 7px" onclick="_okGonder(window['_sisNm_${kid}'])">🔀</button>`:'';
   let h=`<div style="font-size:.58rem;color:var(--muted);margin-bottom:4px">🎰 Şans Topu ${kay.tarih} (${kay.tur}) · işlenenler <strong style="font-family:monospace;color:var(--text)">${kay.ana.join(' ')}${kay.bonus.length?' + '+kay.bonus.join(' '):''}</strong></div>`;
-  h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 7px;background:var(--surface);margin-bottom:6px"><div style="display:flex;align-items:center;gap:6px;font-size:.64rem;font-weight:800;color:#7c3aed;margin-bottom:3px"><span>➕➖ Sonuç sayıları (${goster.length})${aS?` <span style="font-size:.56rem;font-weight:700"><span style="color:var(--green)">✓ ${hn} net</span> · <span style="color:#c2410c">~ ${hy} yakın</span></span>`:''}</span>${kop}</div><div style="display:flex;flex-wrap:wrap;gap:4px">${goster.map(chip).join('')}</div></div>`;
+  h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 7px;background:var(--surface);margin-bottom:6px"><div style="display:flex;align-items:center;gap:6px;font-size:.64rem;font-weight:800;color:#7c3aed;margin-bottom:3px"><span>➕➖ Sonuç sayıları (${goster.length})${aS?` <span style="font-size:.56rem;font-weight:700"><span style="color:var(--green)">✓ ${hn} net</span> · <span style="color:#c2410c">~ ${hy} yakın</span></span>`:''}</span><span style="margin-left:auto;display:inline-flex;gap:3px">${_sisSiraDugme()}</span>${kop.replace('margin-left:auto','margin-left:0')}</div><div style="display:flex;flex-wrap:wrap;gap:4px">${goster.map(chip).join('')}</div></div>`;
   if(!kayma){const tk=_sisBilet(cnt,M,K,adet);
     h+=_actKart('➕➖ Şans Topundan biletleri',tk,g,{hedef,actual:actual?{nums:actual,bonus:[]}:null},'sis',(actual?'#0d9488':'#7c3aed'));}
   return h;
@@ -18681,7 +18691,7 @@ function _sisCiz(p){
   const tar=p.sel.map(i=>{const e=document.getElementById(i);return e&&_sisTarihOk(e.value)?e.value:'';});
   const adetE=p.adet&&document.getElementById(p.adet),adet=Math.max(1,Math.min(30,parseInt(adetE&&adetE.value,10)||10));
   const D=_kbGetDraws(gid)||[];
-  const imza=[gid,tar.join(','),adet,D.length&&D[0].date,(_kbGetDraws('sans')||[]).length].join('|');
+  const imza=[_sisSiraOku(),gid,tar.join(','),adet,D.length&&D[0].date,(_kbGetDraws('sans')||[]).length].join('|');
   if(el.getAttribute('data-imza')===imza)return;
   el.setAttribute('data-imza',imza);
   const g=getGame(gid);
