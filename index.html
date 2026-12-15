@@ -1059,6 +1059,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
    <label>📊 Geçmiş test 1<select id="crDateSel" onchange="_crRender()"></select></label>
    <label>📊 Geçmiş test 2<select id="crDateSel2" onchange="_crRender()"></select></label>
    <label>📊 Geçmiş test 3<select id="crDateSel3" onchange="_crRender()"></select></label>
+   <label>📅 Pencere<select id="crGun" onchange="_crGunYaz(this.value);_crRender()"><option value="7" selected>7 gün</option><option value="10">10 gün</option><option value="14">14 gün</option></select></label>
   </div>
  </div>
  <div id="crOut"></div>
@@ -18731,6 +18732,11 @@ const _CR_LISTE=[["tekrar","sans","onnumara","N",2.45],["e_axfused","sans","onnu
 const _CR_OYUN=['sans','super','sayisal','onnumara'];
 function _crListeGecerli(r){return Array.isArray(r)&&r.length>=4&&typeof r[0]==='string'&&_CR_OYUN.includes(r[1])&&_CR_OYUN.includes(r[2])&&r[1]!==r[2]&&(r[3]==='N'||r[3]==='Y')&&typeof _BU_AN!=='undefined'&&!!_BU_AN[r[0]];}
 let _crGame=null;const _crOn={};
+// Veri modeli: pencere uzunluğu ∈ {7,10,14} gün (beyaz liste); kayıt localStorage['_crGun'], geçersiz → 7.
+function _crGunGecerli(v){v=Number(v);return v===7||v===10||v===14?v:7;}
+function _crGun(){try{return _crGunGecerli(localStorage.getItem('_crGun'));}catch(e){return 7;}}
+function _crGunYaz(v){try{localStorage.setItem('_crGun',String(_crGunGecerli(v)));}catch(e){showToast('⚠️ Pencere ayarı kaydedilemedi');}}
+function _crGunSel(){const e=document.getElementById('crGun');if(e)e.value=String(_crGun());}
 function _crTarihOk(t){return typeof t==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t);}
 function _crSecenek(sifirla){
   const gid=(state&&state.selectedGame)||GAMES[0].id;_crGame=gid;
@@ -18751,7 +18757,7 @@ function _crHavuz(a,S,a0){
   return _crOn[key]=pool;
 }
 function _crPencere(gid,a0){
-  if(!a0)return null;const e=new Date(a0+'T00:00:00Z');if(isNaN(e))return null;e.setUTCDate(e.getUTCDate()+7);const a1=e.toISOString().slice(0,10);
+  if(!a0)return null;const e=new Date(a0+'T00:00:00Z');if(isNaN(e))return null;e.setUTCDate(e.getUTCDate()+_crGun());const a1=e.toISOString().slice(0,10);
   const ds=(_kbGetDraws(gid)||[]).filter(d=>d&&_crTarihOk(d.date)&&d.date>=a0&&d.date<a1);
   const set=new Set();ds.forEach(d=>_crTopla(d,gid).forEach(n=>set.add(n)));
   return {a1,adet:ds.length,set};
@@ -18774,22 +18780,22 @@ function _crKolon(gid,a0,yeni){
   const havuz=Object.keys(oy).map(Number).sort((a,b)=>oy[b]-oy[a]||a-b).slice(0,P);
   const hn=aS?havuz.filter(n=>aS.has(n)).length:0,hy=aS?havuz.filter(n=>!aS.has(n)&&yS.has(n)).length:0;
   const kid='cr'+Math.abs(_qtHash(gid+(a0||'yeni')));
-  if(yeni)window['_crCp_'+kid]='✂️ Cross 7 günlük havuz — '+g.name+' ('+(a0||'')+' → +7 gün)\n'+havuz.join(' ');
+  if(yeni)window['_crCp_'+kid]='✂️ Cross '+_crGun()+' günlük havuz — '+g.name+' ('+(a0||'')+' → +'+_crGun()+' gün)\n'+havuz.join(' ');
   const kop=yeni?`<button class="copy-btn" style="font-size:.56rem;padding:2px 8px;margin-left:auto" onclick="_caCopy(window['_crCp_${kid}']);showToast('📋 Kopyalandı')">📋 Kopyala</button>`:'';
   let h=pen?`<div style="font-size:.58rem;color:var(--muted);margin-bottom:4px">📅 ${_buEsc(a0)} → ${_buEsc(pen.a1)} (hariç) · ${pen.adet} çekiliş${pen.adet?'':' — henüz sonuç yok'}</div>`:`<div style="font-size:.58rem;color:var(--muted);margin-bottom:4px">📅 ${_buEsc(a0||'')} → +7 gün</div>`;
-  h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 7px;background:var(--surface);margin-bottom:6px"><div style="display:flex;align-items:center;gap:6px;font-size:.64rem;font-weight:800;color:#7c3aed;margin-bottom:3px"><span>✂️ 7 günlük havuz (${havuz.length})${aS?` · ✓ ${hn} net · ~ ${hy} yakın`:''}</span>${kop}</div><div>${havuz.map(n=>_crChip(n,aS,yS,oy[n]>1?'×'+oy[n]:'')).join('')}</div></div>`;
+  h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 7px;background:var(--surface);margin-bottom:6px"><div style="display:flex;align-items:center;gap:6px;font-size:.64rem;font-weight:800;color:#7c3aed;margin-bottom:3px"><span>✂️ ${_crGun()} günlük havuz (${havuz.length})${aS?` · ✓ ${hn} net · ~ ${hy} yakın`:''}</span>${kop}</div><div>${havuz.map(n=>_crChip(n,aS,yS,oy[n]>1?'×'+oy[n]:'')).join('')}</div></div>`;
   h+=satir.map(s=>`<div style="border:1px solid var(--border);border-radius:10px;padding:4px 7px;background:var(--surface);margin-bottom:4px"><div style="font-size:.6rem;font-weight:800;margin-bottom:2px">${_buEsc(getGame(s.S).name)} → ${_buEsc(g.name)} · ${_buEsc(s.ad)} <span style="color:var(--muted);font-weight:600">(${s.t==='N'?'net':'yakın'})</span>${aS?` <span style="color:var(--muted)">✓ ${s.hn} · ~ ${s.hy}</span>`:''}</div><div>${s.pool.map(n=>_crChip(n,aS,yS,'')).join('')}</div></div>`).join('');
   return h;
 }
 function _crRender(){
-  const el=document.getElementById('crOut');if(!el)return;
+  const el=document.getElementById('crOut');if(!el)return;_crGunSel();
   try{
     const gid=_crGame||(state&&state.selectedGame)||GAMES[0].id;_crGame=gid;const g=getGame(gid);
     const D=_kbGetDraws(gid)||[];
     const yeniT=_predNextDrawDate(gid)||(D[0]&&D[0].date)||'';
     const sut=[{bas:'🔮 Yeni Tahmin · '+yeniT,a0:yeniT,yeni:true}];
     ['crDateSel','crDateSel2','crDateSel3'].forEach(i=>{const e=document.getElementById(i),v=e&&e.value;if(_crTarihOk(v))sut.push({bas:'📊 Geçmiş Test · '+v,a0:v,yeni:false});});
-    let h=`<div class="hs-sec"><div class="hs-sec-h" style="margin-bottom:8px">✂️ CROSS · 7 GÜNLÜK HAVUZ + NİTELİKLİ ANALİZLER · ${_buEsc(g.name)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start">`;
+    let h=`<div class="hs-sec"><div class="hs-sec-h" style="margin-bottom:8px">✂️ CROSS · ${_crGun()} GÜNLÜK HAVUZ + NİTELİKLİ ANALİZLER · ${_buEsc(g.name)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start">`;
     sut.forEach(c=>{let ic;try{ic=_crKolon(gid,c.a0,c.yeni);}catch(e){console.warn('cross',e);ic='<div style="font-size:.64rem;color:var(--muted);padding:6px">⚠️ Bu sütun hesaplanamadı.</div>';}
       h+=`<div style="border:1px solid var(--border);border-radius:12px;padding:8px;background:var(--surface2);min-width:0"><div style="font-size:.7rem;font-weight:800;margin-bottom:6px">${_buEsc(c.bas)}</div>${ic}</div>`;});
     el.innerHTML=h+'</div></div>';
