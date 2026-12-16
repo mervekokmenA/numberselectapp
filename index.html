@@ -577,6 +577,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
       <button class="nav-link" id="navBtn-analiz" onclick="showMainPage('analiz')">🔬 Analizler</button>
       <button class="nav-link" id="navBtn-kapsama" onclick="showMainPage('kapsama')">🎡 Kapsama</button>
       <button class="nav-link" id="navBtn-cross" onclick="showMainPage('cross')">✂️ Cross</button>
+      <button class="nav-link" id="navBtn-pyrz" onclick="showMainPage('pyrz')">🧵 Pyrz</button>
       <button class="nav-link" id="navBtn-kazanan" onclick="showMainPage('kazanan')">🏆 Kazanan/Kronoloji</button>
       <button class="nav-link" id="navBtn-cht" onclick="showMainPage('cht')">🧠 CHT</button>
       <button class="nav-link" id="navBtn-hizlion" onclick="showMainPage('hizlion')">⚡ Hızlı On</button>
@@ -1290,6 +1291,18 @@ input.counter-val{background:rgba(0,0,0,.04)}
   </div>
  </div>
  <div id="crOut"></div>
+</div>
+<div style="grid-column:1/-1;display:none;min-width:0;max-width:100%" id="page-pyrz">
+ <div class="card">
+  <div class="hs-bar">
+   <span class="hs-yeni">🔮 Yeni Tahmin</span>
+   <label>📊 Geçmiş test 1<select id="pyrzDateSel" onchange="_pyrzRender()"></select></label>
+   <label>📊 Geçmiş test 2<select id="pyrzDateSel2" onchange="_pyrzRender()"></select></label>
+   <label>📊 Geçmiş test 3<select id="pyrzDateSel3" onchange="_pyrzRender()"></select></label>
+   <label>🎫 Bilet adedi<select id="pyrzAdet" onchange="_pyrzRender()"><option value="3">3</option><option value="6">6</option><option value="8">8</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option></select></label>
+  </div>
+ </div>
+ <div id="pyrzOut"></div>
 </div>
 <div style="grid-column:1/-1;display:none;min-width:0;max-width:100%" id="page-analiz">
  <div class="card">
@@ -7395,8 +7408,8 @@ const _HOME_IDS=['page-generator','page-backtest','onaSection'];
 // Anasayfaya özel ağır hesaplar, o sayfa AÇIK DEĞİLKEN yapılmasın: oyun değiştirmek
 // görünmeyen bölümler için saniyelerce hesap tetikliyordu. İş, anasayfa açıldığında yapılır.
 let _curPage='home';
-const _PAGE_IDS=['home','kazanan','cht','hesaplama','act','soz','kuantum','listeler','anlik','basit','nsa','ucarti','analiz','kapsama','cross','hizlion','db'];
-const _PAGE_LABELS={home:'🏠 Ana Sayfa',kazanan:'🏆 Kazanan/Kronoloji',cht:'🧠 CHT',hesaplama:'📐 Hesaplama',act:'🅰️ ACT Merve',soz:'🔮 Gülay',kuantum:'⚛️ Kuantum',listeler:'📋 Listeler',anlik:'⏱️ Anlık Tahmin',basit:'🔬 Detaylı Tahmin',nsa:'🔐 NSA',ucarti:'3️⃣➕ 3+',analiz:'🔬 Analizler',kapsama:'🎡 Kapsama',cross:'✂️ Cross',hizlion:'⚡ Hızlı On',db:'🗄️ Veritabanı'};
+const _PAGE_IDS=['home','kazanan','cht','hesaplama','act','soz','kuantum','listeler','anlik','basit','nsa','ucarti','analiz','kapsama','cross','pyrz','hizlion','db'];
+const _PAGE_LABELS={home:'🏠 Ana Sayfa',kazanan:'🏆 Kazanan/Kronoloji',cht:'🧠 CHT',hesaplama:'📐 Hesaplama',act:'🅰️ ACT Merve',soz:'🔮 Gülay',kuantum:'⚛️ Kuantum',listeler:'📋 Listeler',anlik:'⏱️ Anlık Tahmin',basit:'🔬 Detaylı Tahmin',nsa:'🔐 NSA',ucarti:'3️⃣➕ 3+',analiz:'🔬 Analizler',kapsama:'🎡 Kapsama',pyrz:'🧵 Pyrz',cross:'✂️ Cross',hizlion:'⚡ Hızlı On',db:'🗄️ Veritabanı'};
 // Bir sayfanın kök elemanı. Anasayfa tek kap değil, birden çok bölüm → boot'ta #homeWrap'e sarılır.
 function _pageEl(id){return id==='home'?document.getElementById('homeWrap'):document.getElementById('page-'+id);}
 function _pageInit(id){
@@ -7405,6 +7418,7 @@ function _pageInit(id){
   if(id==='nsa')_nsaInit();
   if(id==='ucarti')_ucInit();
   if(id==='cross')_crInit();
+  if(id==='pyrz')_pyrzInit();
   if(id==='listeler')_initListelerPage();
   if(id==='kazanan')_initKazananPage();
   if(id==='kazanan')setTimeout(_orInit,60);
@@ -7481,7 +7495,7 @@ function _splitBaglamKur(){
   },true));
 }
 // Sayfa → oyun değişince çağrılacak yerleşik seçici (varsa); yoksa sayfa yeniden başlatılır
-const _SPLIT_SETTER={anlik:'_qtSetGame',basit:'_qtSetGame',nsa:'_gizliSetGame',ucarti:'_ucSetGame',hesaplama:'_hsSetGame',cht:'_chtSetGame',act:'_actSetGame',soz:'_soSetGame',kuantum:'_kqSetGame',analiz:'_anSetGame',kapsama:'_kpSetGame',cross:'_crSetGame'};
+const _SPLIT_SETTER={anlik:'_qtSetGame',basit:'_qtSetGame',nsa:'_gizliSetGame',ucarti:'_ucSetGame',hesaplama:'_hsSetGame',cht:'_chtSetGame',act:'_actSetGame',soz:'_soSetGame',kuantum:'_kqSetGame',analiz:'_anSetGame',kapsama:'_kpSetGame',cross:'_crSetGame',pyrz:'_pyrzSetGame'};
 const _SPLIT_IZGARA={listeler:['listelerGameGrid']};
 function _splitOyunSec(side,gid){
   if(!_splitOn||!(side==='L'||side==='R')||typeof _oyunGecerli!=='function'||!_oyunGecerli(gid))return;
@@ -10061,7 +10075,7 @@ function _kpRender(){
 }
 function _kpUret(){const gid=(state&&state.selectedGame)||GAMES[0].id;delete _BU_TOHUM['kp|'+gid];_kpRender();showToast('🎡 Biletler yeniden kuruldu');}
 
-const _OYUN_SETTERS=['selectGame','_chtSetGame','_kazananSetGame','_hsSetGame','_kronSetGame','_anSetGame','_kpSetGame','_actSetGame','_soSetGame','_kqSetGame','_qtSetGame','_gizliSetGame','_ucSetGame','_crSetGame'];
+const _OYUN_SETTERS=['selectGame','_chtSetGame','_kazananSetGame','_hsSetGame','_kronSetGame','_anSetGame','_kpSetGame','_actSetGame','_soSetGame','_kqSetGame','_qtSetGame','_gizliSetGame','_ucSetGame','_crSetGame','_pyrzSetGame'];
 // ── Menü altı global oyun çubuğu ──
 function _globalOyunRender(){
   const row=document.getElementById('globalOyunRow');if(!row)return;
@@ -21020,6 +21034,117 @@ function _qtCopyAllGrouped(only){
   _caCopy(header+'\n\n'+lines.join('\n\n'));
   if(typeof showToast==='function')showToast('📋 Tekil sayı grupları kopyalandı');
 }
+
+
+// ═══════════ 🧵 PYRZ SAYFASI (kullanıcı 2026-12-16: Facebook'ta İbrahim Pyz'in Süper Loto 13.12.2026 (çekiliş 149) 8 kolonlu bileti — 'bu bilet ve sayıları analiz et, bu sayıları veren analizleri koyduğun pyrz sayfası, tersine mühendislik') ═══
+// VERİ MODELİ: kayıt {oyun:string(GAMES id), tarih:'YYYY-MM-DD', k:[[int 1..max, tekil, K adet]] ≤30 kolon}; tohum _PYRZ_TOHUM (ekran görüntüsünden), elle eklenenler localStorage['_pyrzBilet'] (≤100 kayıt, _pyrzKayitGecerli ile doğrulanır; geçersiz atılır).
+// Sayfa: 🔮 Yeni + 3 geçmiş test (pyrzDateSel…3). Her sütun: (1) 🧵 Pyrz'in biletleri (tarih eşleşirse; ✓/~ gerçek sonuçla), (2) 📐 bilet yapısı (tekrar eden sayılar, son çekilişlerle örtüşme, konum ortalaması),
+// (3) 🔍 hangi analiz bu sayıları üst sıralarda tutuyor (analiz başına: hedeften ÖNCEKİ çekilişlerle puan; havuz = sayı aralığının %40'ı; sıra ortalaması), (4) 🧵 Pyrz karması = en çok eşleşen analizlerin sıra ortalamasından üretilen biletler.
+// ÖLÇÜM/DÜRÜST SINIR: CLAUDE.md'ye bak. Sayfada başarı iddiası/z-skoru yok.
+const _PYRZ_TOHUM=[{oyun:'super',tarih:'2026-12-13',k:[[2,5,14,43,44,46],[9,13,20,41,47,57],[1,14,19,20,39,59],[8,12,26,34,38,57],[30,35,40,44,56,58],[6,31,48,50,54,58],[2,11,17,21,35,54],[11,14,16,31,43,54]]}];
+const _PYRZ_AN=['e_smart','e_axpos','konum','cift','e_sislcg'];
+let _pyrzGame=null,_pyrzTok=0;const _pyrzOn={};
+function _pyrzTarihOk(t){return typeof t==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t);}
+function _pyrzKayitGecerli(r){
+  if(!r||typeof r!=='object')return false;
+  const g=(typeof GAMES!=='undefined'?GAMES:[]).find(x=>x.id===r.oyun);if(!g||!_pyrzTarihOk(r.tarih))return false;
+  const K=r.oyun==='sayisal'?6:g.count;
+  return Array.isArray(r.k)&&r.k.length>0&&r.k.length<=30&&r.k.every(t=>Array.isArray(t)&&t.length===K&&t.every(n=>Number.isInteger(n)&&n>=1&&n<=g.max)&&new Set(t).size===K);
+}
+function _pyrzOku(){const a=_lsOku('_pyrzBilet',[]);return Array.isArray(a)?a.filter(_pyrzKayitGecerli).slice(0,100):[];}
+function _pyrzBiletler(gid,tarih){
+  const out=[];_PYRZ_TOHUM.concat(_pyrzOku()).forEach(r=>{if(r.oyun===gid&&r.tarih===tarih)r.k.forEach(t=>out.push(t.slice().sort((a,b)=>a-b)));});return out;
+}
+function _pyrzSecenek(sifirla){
+  const gid=(state&&state.selectedGame)||GAMES[0].id;_pyrzGame=gid;
+  const draws=_kbGetDraws(gid)||[];
+  const h='<option value="">— geçmiş test seç —</option>'+draws.slice(0,85).map(d=>`<option value="${_buEsc(d.date)}">${_buEsc(d.date)}</option>`).join('');
+  ['pyrzDateSel','pyrzDateSel2','pyrzDateSel3'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const prev=e.value;e.innerHTML=h;if(!sifirla&&prev)e.value=prev;});
+}
+function _pyrzSetGame(){const y=(state&&state.selectedGame)||GAMES[0].id,ayni=_pyrzGame===y;_pyrzGame=y;if(_curPage==='pyrz'||(_splitOn&&(_splitL==='pyrz'||_splitR==='pyrz'))){_pyrzSecenek(!ayni);_pyrzRender();}}
+function _pyrzInit(){const y=(state&&state.selectedGame)||GAMES[0].id,ayni=_pyrzGame===y;_pyrzGame=y;_pyrzSecenek(!ayni);_pyrzRender();}
+function _pyrzAdet(){const e=document.getElementById('pyrzAdet'),v=e?parseInt(e.value,10):10;return Number.isInteger(v)&&v>=1&&v<=30?v:10;}
+// Analiz eşleşmesi: her puanlı analiz için hedeften ÖNCEKİ çekilişlerle puan → sıra; Pyrz'in tekil sayılarının sıra ortalaması + %40'lık havuzda kaç tanesi var.
+function _pyrzEsles(gid,P,bil){
+  const g=getGame(gid),M=g.max,K=gid==='sayisal'?6:g.count,uniq=[...new Set(bil.flat())],havuz=Math.max(K,Math.round(M*0.4)),sat=[];
+  Object.keys(_BU_AN).forEach(k=>{const A=_BU_AN[k];if(!A||typeof A.puan!=='function'||['hedge','lr','pyrz'].includes(k))return;
+    try{const s=A.puan(P,M,K),id=[];for(let n=1;n<=M;n++)id.push(n);id.sort((x,y)=>(+s[y]||0)-(+s[x]||0)||x-y);
+      const rk={};id.forEach((n,i)=>{rk[n]=i+1;});const hv=id.slice(0,havuz),hs=new Set(hv);
+      sat.push({k,ad:A.ad,hit:uniq.filter(n=>hs.has(n)).length,ort:uniq.reduce((a,n)=>a+rk[n],0)/Math.max(1,uniq.length),hv});}catch(e){console.warn('pyrz analiz',k,e);}});
+  sat.sort((a,b)=>a.ort-b.ort);return {sat,uniq,havuz};
+}
+function _pyrzYapi(gid,bil,D,i0){
+  const g=getGame(gid),M=g.max,K=gid==='sayisal'?6:g.count,say={};bil.flat().forEach(n=>{say[n]=(say[n]||0)+1;});
+  const tek=Object.keys(say).map(Number).filter(n=>say[n]>1).sort((a,b)=>say[b]-say[a]||a-b).map(n=>n+'×'+say[n]).join(' ')||'yok';
+  const son=D.slice(i0,i0+3).map(d=>new Set(_crTopla(d,gid)));const uniq=Object.keys(say).map(Number);
+  const ort=[];for(let p=0;p<K;p++)ort.push((bil.reduce((a,t)=>a+t[p],0)/bil.length).toFixed(1));
+  const topl=bil.map(t=>t.reduce((a,b)=>a+b,0));
+  const ort3=son.length?uniq.filter(n=>son.some(s=>s.has(n))).length:0;
+  return `<div style="font-size:.6rem;line-height:1.5"><b>Tekrar eden sayılar:</b> ${_buEsc(tek)}<br><b>Konum ortalamaları:</b> ${_buEsc(ort.join(' · '))}<br><b>Toplamlar:</b> ${_buEsc(topl.join(' · '))} · <b>tek sayı adedi:</b> ${_buEsc(bil.map(t=>t.filter(x=>x%2).length).join(' · '))}<br><b>Önceki ${son.length} çekilişin sayıları:</b> ${ort3}/${uniq.length} tekil sayı</div>`;
+}
+function _pyrzKolonHtml(gid,c){
+  const g=getGame(gid),M=g.max,K=gid==='sayisal'?6:g.count,D=_kbGetDraws(gid)||[];
+  let i0=0,actual=null;
+  if(!c.yeni){i0=D.findIndex(d=>d.date===c.a0);if(i0<0)return '<div style="font-size:.64rem;color:var(--muted);padding:6px">Bu tarih arşivde yok.</div>';actual=D[i0];i0=i0+1;}
+  const prior=D.slice(i0),P=prior.slice(0,600).map(d=>_crTopla(d,gid)).filter(a=>a.length);
+  if(P.length<60)return '<div style="font-size:.64rem;color:var(--muted);padding:6px">Yeterli veri yok.</div>';
+  const aSet=actual?new Set(_crTopla(actual,gid)):null,bil=_pyrzBiletler(gid,c.a0);let h='';
+  if(bil.length){
+    const tk=bil.map(m=>({main:m,bonus:[]})),yS=aSet?_fadYakinSet(aSet,M):null;
+    let oz='';if(aSet){const ns=tk.map(t=>t.main.filter(x=>aSet.has(x)).length),ys=tk.map(t=>t.main.filter(x=>!aSet.has(x)&&yS.has(x)).length);oz=`<div style="font-size:.6rem;color:var(--muted);margin:2px 0 4px">✓ en iyi kolon ${Math.max(...ns)} net · net: ${ns.join(' · ')} · yakın: ${ys.join(' · ')}</div>`;}
+    h+=`<div class="hs-sec-h" style="margin:2px 0 4px">🧵 PYRZ'İN BİLETLERİ (${bil.length} kolon)</div>${oz}${_nnRenderTickets(g,tk,aSet,{kompakt:true})}`;
+    h+=`<div class="hs-sec-h" style="margin:8px 0 4px">📐 BİLET YAPISI</div>`+_pyrzYapi(gid,bil,D,i0);
+    const key='e|'+gid+'|'+c.a0+'|'+P.length+'|'+bil.flat().join('.');
+    const E=_pyrzOn[key]||(_pyrzOn[key]=_pyrzEsles(gid,P,bil));
+    const uS=new Set(E.uniq),chip=n=>`<span style="display:inline-block;min-width:20px;text-align:center;margin:1px;padding:0 3px;border-radius:6px;font-size:.6rem;font-weight:700;border:1px solid var(--border);${uS.has(n)?'background:#dbeafe;color:#1d4ed8':'background:var(--surface2);color:var(--muted)'}">${n}</span>`;
+    h+=`<div class="hs-sec-h" style="margin:8px 0 4px">🔍 BU SAYILARI ÜST SIRADA TUTAN ANALİZLER (havuz ${E.havuz} sayı · mavi = Pyrz biletinde)</div>`;
+    h+=E.sat.slice(0,10).map((s,i)=>`<div style="border:1px solid var(--border);border-radius:8px;padding:3px 6px;margin-bottom:3px;background:var(--surface)"><div style="display:flex;justify-content:space-between;gap:6px;font-size:.6rem;font-weight:700"><span>${i+1}. ${_buEsc(s.ad)}</span><span style="white-space:nowrap">${s.hit}/${E.uniq.length} sayı · ort. sıra ${s.ort.toFixed(1)}</span></div>${i<3?`<div style="margin-top:2px">${s.hv.slice().sort((a,b)=>a-b).map(chip).join('')}</div>`:''}</div>`).join('');
+    if(E.sat.length>10)h+=`<details style="margin-bottom:4px"><summary style="font-size:.58rem;cursor:pointer;color:var(--muted)">Diğer ${E.sat.length-10} analiz</summary>${E.sat.slice(10).map((s,i)=>`<div style="font-size:.58rem;display:flex;justify-content:space-between;gap:6px;padding:1px 4px"><span>${i+11}. ${_buEsc(s.ad)}</span><span style="white-space:nowrap">${s.hit}/${E.uniq.length} · ${s.ort.toFixed(1)}</span></div>`).join('')}</details>`;
+  }else h+=`<div style="font-size:.62rem;color:var(--muted);margin-bottom:6px">Bu tarih için Pyrz bileti kayıtlı değil (aşağıdan ekleyebilirsin).</div>`;
+  // 🧵 Pyrz karması: en çok eşleşen analizlerin sıra ortalaması
+  const adet=_pyrzAdet(),tk=_buTk(g,K,{prior,actual,hedef:c.a0},adet,'standart','pyrz'),idp='pyrz'+Math.abs(_qtHash(gid+'|'+c.a0));
+  let oz2='';if(aSet){const yS=_fadYakinSet(aSet,M);let en=0,es=0;const E3=_yeniEsik(gid,K);tk.forEach(t=>{const n=t.main.filter(x=>aSet.has(x)).length;en=Math.max(en,n);if(n>=E3)es++;});oz2=`<div style="font-size:.6rem;color:var(--muted);margin:2px 0 4px">✓ en iyi bilet ${en} net · ${E3}+ net: ${es}/${tk.length} bilet</div>`;}
+  let kop='';if(!aSet){window['_pyrzCp_'+idp]=`🧵 Pyrz karması — ${g.name} (${c.a0}) — ${tk.length} bilet\n`+tk.map((t,i)=>`#${i+1}  ${t.main.join(' ')}`).join('\n');
+    kop=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px"><button class="copy-btn" style="font-size:.62rem;padding:3px 9px" onclick="_caCopy(window['_pyrzCp_${idp}']);showToast('📋 Tüm biletler kopyalandı')">📋 Biletleri Kopyala</button>${_qtGroupCopyBtn(tk,'',g.name,'pyrz_'+idp)}</div>`;}
+  h+=`<div class="hs-sec-h" style="margin:8px 0 4px">🎫 PYRZ KARMASI (${_PYRZ_AN.map(k=>_BU_AN[k]?_BU_AN[k].ad.replace(/\s*\(.*$/,''):k).map(_buEsc).join(' + ')})</div>${oz2}${kop}`+_nnRenderTickets(g,tk,aSet,{kompakt:true});
+  return h;
+}
+function _pyrzRender(){
+  const el=document.getElementById('pyrzOut');if(!el)return;
+  try{
+    const gid=_pyrzGame||(state&&state.selectedGame)||GAMES[0].id;_pyrzGame=gid;const g=getGame(gid),D=_kbGetDraws(gid)||[];
+    const yeniT=_predNextDrawDate(gid)||(D[0]&&D[0].date)||'';
+    const sut=[{bas:'🔮 Yeni Tahmin · '+yeniT,a0:yeniT,yeni:true}];
+    ['pyrzDateSel','pyrzDateSel2','pyrzDateSel3'].forEach(i=>{const e=document.getElementById(i),v=e&&e.value;if(_pyrzTarihOk(v))sut.push({bas:'📊 Geçmiş Test · '+v,a0:v,yeni:false});});
+    let h=`<div class="hs-sec"><div class="hs-sec-h" style="margin-bottom:8px">🧵 PYRZ · TERSİNE MÜHENDİSLİK · ${_buEsc(g.name)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start">`;
+    sut.forEach((c,i)=>{h+=`<div id="pyrzK${i}" style="border:1px solid var(--border);border-radius:12px;padding:8px;background:var(--surface2);min-width:0"><div style="font-size:.7rem;font-weight:800;margin-bottom:6px">${_buEsc(c.bas)}</div><div data-ic style="font-size:.62rem;color:var(--muted)">⏳ hesaplanıyor…</div></div>`;});
+    el.innerHTML=h+'</div></div>'+_pyrzEkleHtml();
+    const tok=++_pyrzTok;let i=0;
+    const adim=()=>{if(tok!==_pyrzTok||i>=sut.length)return;const c=sut[i],kap=document.getElementById('pyrzK'+i);i++;
+      if(kap){const ic=kap.querySelector('[data-ic]');let s;try{s=_pyrzKolonHtml(gid,c);}catch(e){console.warn('pyrz',e);s='<div style="font-size:.64rem;color:var(--muted);padding:6px">⚠️ Bu sütun hesaplanamadı.</div>';}if(ic)ic.outerHTML=s;}
+      setTimeout(adim,30);};
+    setTimeout(adim,20);
+  }catch(e){console.warn('pyrz',e);el.innerHTML='<div style="font-size:.7rem;color:var(--muted);padding:10px">⚠️ Pyrz hesaplanamadı.</div>';showToast('⚠️ Pyrz hesaplanamadı');}
+}
+function _pyrzEkleHtml(){
+  return `<details class="card" style="margin-top:10px"><summary style="font-size:.7rem;font-weight:800;cursor:pointer">➕ Pyrz bileti ekle (seçili oyun)</summary><div style="display:grid;gap:6px;margin-top:8px"><label style="font-size:.62rem">Çekiliş tarihi <input type="date" id="pyrzEkleT" style="font-size:.7rem"></label><textarea id="pyrzEkleM" rows="5" maxlength="2000" placeholder="Her satır bir kolon: 02-05-14-43-44-46" style="width:100%;box-sizing:border-box;font-size:.7rem"></textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="copy-btn" style="font-size:.62rem;padding:3px 9px" onclick="_pyrzEkle()">💾 Kaydet</button><button class="copy-btn" style="font-size:.62rem;padding:3px 9px" onclick="_pyrzTemizle()">🗑️ Eklenenleri sil</button></div></div></details>`;
+}
+function _pyrzEkle(){
+  try{
+    const gid=_pyrzGame||(state&&state.selectedGame)||GAMES[0].id,g=getGame(gid),K=gid==='sayisal'?6:g.count;
+    const t=(document.getElementById('pyrzEkleT')||{}).value,m=String((document.getElementById('pyrzEkleM')||{}).value||'').slice(0,2000);
+    if(!_pyrzTarihOk(t)){showToast('⚠️ Geçerli bir çekiliş tarihi seç');return;}
+    const k=m.split('\n').slice(0,30).map(l=>(l.match(/\d{1,2}/g)||[]).map(Number)).filter(a=>a.length===K&&a.every(n=>n>=1&&n<=g.max)&&new Set(a).size===K);
+    if(!k.length){showToast('⚠️ Satırlarda '+K+' farklı sayı (1–'+g.max+') olmalı');return;}
+    const kayit={oyun:gid,tarih:t,k};if(!_pyrzKayitGecerli(kayit)){showToast('⚠️ Kayıt geçersiz');return;}
+    const a=_pyrzOku();a.push(kayit);
+    try{localStorage.setItem('_pyrzBilet',JSON.stringify(a.slice(-100)));}catch(e){showToast('⚠️ Kaydedilemedi (depolama dolu)');return;}
+    showToast('✅ '+k.length+' kolon eklendi');_pyrzRender();
+  }catch(e){console.warn('pyrz ekle',e);showToast('⚠️ Eklenemedi');}
+}
+function _pyrzTemizle(){try{localStorage.removeItem('_pyrzBilet');}catch(e){}showToast('🗑️ Eklenen biletler silindi');_pyrzRender();}
+// 🧵 Pyrz karması analizi (reverse-engineering sonucu: bilet sayılarını en çok üst sıralarda tutan analizlerin sıra ortalaması). grup alanı → Hedge/Topluluk kaynaklarına katılmaz.
+(function(){try{_BU_AN.pyrz={ad:'🧵 Pyrz karması (smart + konum + çift + eşleşenler)',grup:'🧵 Pyrz',puan:(P,M,K)=>{const o=new Float64Array(M+1);let n=0;_PYRZ_AN.forEach(k=>{const A=_BU_AN[k];if(!A||typeof A.puan!=='function')return;try{const r=_buRk(A.puan(P,M,K),M);for(let i=1;i<=M;i++)o[i]+=r[i];n++;}catch(e){}});if(n)for(let i=1;i<=M;i++)o[i]/=n;return o;}};}catch(e){console.warn('pyrz analiz kaydı',e);}})();
 
 </script>
 
