@@ -21312,6 +21312,121 @@ function _ai3Render(){
 }
 function _ai3Uret(){const gid=(state&&state.selectedGame)||GAMES[0].id,g=getGame(gid);delete _BU_TOHUM[gid+'|ai3|'+(gid==='sayisal'?6:g.count)];_ai3Render();showToast('🧠 Yeni AI biletleri üretildi');}
 
+// ═══════════ ⚖️ KARŞILAŞTIR (kullanıcı 2026-12-19: 'analizlerin hepsinin yanına, grup da bilet grubu da bir karşılaştır butonu; basınca birinci grup, başka yerde basınca ikinci grup; sağ altta süzülen ikonla popup: ortaklar; grup adı hafızada sol altta, ✕ ile silinir') ═══════════
+// VERİ MODELİ: grup {ad:string≤90, bil:number[][]≤300 (her biri ≤40 sayı 1..99), say:number[] (tekil, 1..99)}; hafıza = [A,B] (null = boş), localStorage['_karHaf'] ile saklanır (_karGrupGecerli ile doğrulanır; bozuk → boş).
+// KAYNAK: her '📋 …' kopyala düğmesinin metni (window[anahtar] ya da data-txt) tıklanınca okunur: ilk satır = ad, '#n  a b c' satırları = bilet, diğer satırlar = sayı grubu. Düğmeler MutationObserver ile her yeniden çizimde eklenir.
+let _karHaf=[null,null];
+function _karGrupGecerli(g){try{if(!g||typeof g!=='object'||Array.isArray(g))return null;const ad=String(g.ad||'').slice(0,90);if(!ad)return null;const ok=n=>Number.isInteger(n)&&n>=1&&n<=99;
+  const bil=(Array.isArray(g.bil)?g.bil:[]).slice(0,300).map(b=>Array.isArray(b)?b.filter(ok).slice(0,40):[]).filter(b=>b.length);
+  const say=[...new Set((Array.isArray(g.say)?g.say:[]).filter(ok))].slice(0,200).sort((a,b)=>a-b);
+  if(!bil.length&&!say.length)return null;return {ad,bil,say};}catch(e){return null;}}
+function _karYukle(){try{const a=_lsOku('_karHaf',[]);_karHaf=[_karGrupGecerli(a[0]),_karGrupGecerli(a[1])];}catch(e){_karHaf=[null,null];}}
+function _karKaydet(){try{localStorage.setItem('_karHaf',JSON.stringify(_karHaf));}catch(e){showToast('⚠️ Karşılaştırma hafızası kaydedilemedi');}}
+function _karAyristir(txt){
+  let L=String(txt||'').split('\n').map(s=>s.trim()).filter(Boolean);if(L.length<1)return null;
+  if(/^[\d\s,.\-|+]+$/.test(L[0]))L=['Sayı grubu'].concat(L);   // başlıksız kopya (yalnız sayılar)
+  const temiz=s=>s.replace(/\d{4}-\d{2}-\d{2}(\s+\d{1,2}:\d{2})?/g,' ').replace(/\d{1,2}:\d{2}/g,' ').replace(/\(\s*\d+\s*\)/g,' ').replace(/×\s*\d+/g,' ').replace(/\+\d+\s*gün/g,' ').replace(/#\s*\d+/g,' ');
+  const sayilar=s=>(temiz(s).match(/(?<![\d.])\d{1,2}(?![\d.])/g)||[]).map(Number).filter(n=>n>=1&&n<=99);
+  const bil=[],say=new Set();
+  L.slice(1).forEach(l=>{
+    if(/^#\s*\d+/.test(l)){let m=l.replace(/^#\s*\d+/,'').split('|')[0];const a=sayilar(m);if(a.length){bil.push(a);a.forEach(n=>say.add(n));}return;}
+    let m=l.includes(':')?l.slice(l.indexOf(':')+1):l;m=m.split('|')[0];sayilar(m).forEach(n=>say.add(n));});
+  if(L.length===1)sayilar(L[0]).forEach(n=>say.add(n));
+  return _karGrupGecerli({ad:L[0].replace(/\s+/g,' ').slice(0,90),bil,say:[...say]});
+}
+function _karMetin(b){try{if(b.dataset.txt)return b.dataset.txt;const oc=b.getAttribute('onclick')||'';const m=oc.match(/window\['([^']+)'\]/)||oc.match(/window\["([^"]+)"\]/);if(m&&typeof window[m[1]]==='string')return window[m[1]];}catch(e){}return '';}
+function _karSayfa(el){const p=el.closest('[id^="page-"]');let id=p?p.id.slice(5):'';if(id==='generator'||id==='backtest')id='home';if(!(typeof _PAGE_LABELS!=='undefined'&&_PAGE_LABELS[id]))id=(typeof _curPage!=='undefined'?_curPage:'');return (typeof _PAGE_LABELS!=='undefined'&&_PAGE_LABELS[id])||'';}
+function _karSec(b){
+  try{
+    const g=_karAyristir(_karMetin(b));if(!g){showToast('⚠️ Bu grup karşılaştırılamadı (sayı bulunamadı)');return;}
+    const sf=_karSayfa(b);if(sf&&!g.ad.startsWith(sf))g.ad=(sf+' · '+g.ad).slice(0,90);
+    const ayni=_karHaf.findIndex(x=>x&&x.ad===g.ad&&JSON.stringify(x.say)===JSON.stringify(g.say));
+    if(ayni>=0){showToast('⚖️ Bu grup zaten hafızada');return;}
+    const i=_karHaf.findIndex(x=>!x);if(i<0){showToast('⚖️ Hafıza dolu — önce soldaki ✕ ile bir grubu sil');return;}
+    _karHaf[i]=g;_karKaydet();_karCiz();showToast('⚖️ '+(i?'İkinci':'Birinci')+' grup hafızada: '+g.ad.slice(0,40));
+  }catch(e){console.warn('karşılaştır',e);showToast('⚠️ Karşılaştırma hatası');}
+}
+function _karSil(i){if(i===0||i===1){_karHaf[i]=null;_karKaydet();_karCiz();const p=document.getElementById('karPop');if(p&&p.style.display!=='none')_karPopAc();}}
+function _karEkle(){
+  try{document.querySelectorAll('button.copy-btn').forEach(b=>{
+    if(b.dataset.karK||b.classList.contains('kar-btn'))return;
+    const t=(b.textContent||'');if(!t.includes('📋')||/Tümünü/.test(t))return;
+    b.dataset.karK='1';if(b.nextElementSibling&&b.nextElementSibling.classList&&b.nextElementSibling.classList.contains('kar-btn'))return;
+    const k=document.createElement('button');k.type='button';k.className='kar-btn';k.textContent='⚖️';k.title='Karşılaştır: bu grubu hafızaya al';
+    k.setAttribute('data-ex-atla','1');k.setAttribute('data-ny-yok','1');k.setAttribute('data-kn-atla','1');
+    k.onclick=function(e){e.stopPropagation();_karSec(b);};b.insertAdjacentElement('afterend',k);});}catch(e){}
+}
+let _karZ=0;
+function _karPlan(){clearTimeout(_karZ);_karZ=setTimeout(_karEkle,150);}
+function _karCiz(){
+  const sol=document.getElementById('karHaf'),fab=document.getElementById('karFab');if(!sol||!fab)return;
+  const dolu=_karHaf.filter(Boolean).length;
+  sol.innerHTML='';
+  _karHaf.forEach((g,i)=>{if(!g)return;const c=document.createElement('div');c.className='kar-chip';
+    const s=document.createElement('span');s.textContent=(i?'②':'①')+' '+g.ad+' ('+(g.bil.length?g.bil.length+' bilet · ':'')+g.say.length+' sayı)';s.title=g.ad;
+    const x=document.createElement('button');x.type='button';x.textContent='✕';x.title='Hafızadan sil';x.onclick=()=>_karSil(i);c.appendChild(s);c.appendChild(x);sol.appendChild(c);});
+  sol.style.display=dolu?'flex':'none';
+  fab.querySelector('b').textContent=dolu?String(dolu):'';
+}
+function _karKes(a,b){const s=new Set(b);return a.filter(n=>s.has(n));}
+function _karPopAc(){
+  const p=document.getElementById('karPop'),ic=document.getElementById('karIc');if(!p||!ic)return;p.style.display='flex';ic.innerHTML='';
+  const ekle=(h,t,cls)=>{const d=document.createElement(h);if(cls)d.className=cls;d.textContent=t;ic.appendChild(d);return d;};
+  const chips=(arr)=>{const d=document.createElement('div');d.className='kar-nums';arr.forEach(n=>{const s=document.createElement('span');s.textContent=n;d.appendChild(s);});ic.appendChild(d);};
+  const [A,B]=_karHaf;
+  if(!A||!B){ekle('div','⚖️ Karşılaştırmak için iki grup seçmelisin. Hafızada: '+(_karHaf.filter(Boolean).length)+'/2. Analizlerin yanındaki ⚖️ düğmesiyle grup ekle.','kar-mut');return;}
+  ekle('div','① '+A.ad,'kar-a');ekle('div','② '+B.ad,'kar-b');
+  const ort=_karKes(A.say,B.say);
+  ekle('h4','🟣 Ortak sayılar ('+ort.length+')');if(ort.length){chips(ort);const kb=ekle('button','📋 Kopyala','kar-kop');kb.type='button';kb.onclick=()=>{_caCopy('⚖️ Ortak sayılar — '+A.ad+' × '+B.ad+'\n'+ort.join(' '));showToast('📋 Kopyalandı');};}else ekle('div','Ortak sayı yok.','kar-mut');
+  const sadeceA=A.say.filter(n=>!ort.includes(n)),sadeceB=B.say.filter(n=>!ort.includes(n));
+  const det=document.createElement('details');const sm=document.createElement('summary');sm.textContent='Yalnız ①: '+sadeceA.length+' · yalnız ②: '+sadeceB.length;det.appendChild(sm);
+  const d1=document.createElement('div');d1.className='kar-mut';d1.textContent='① yalnız: '+sadeceA.join(' ');const d2=document.createElement('div');d2.className='kar-mut';d2.textContent='② yalnız: '+sadeceB.join(' ');det.appendChild(d1);det.appendChild(d2);ic.appendChild(det);
+  const biletler=(X,Y,et)=>{if(!X.bil.length)return;const L=X.bil.map((b,i)=>({i:i+1,o:_karKes(b,Y.say),b})).filter(r=>r.o.length).sort((a,b)=>b.o.length-a.o.length||a.i-b.i);
+    ekle('h4',et+' biletleri → diğer grubun sayılarıyla ('+L.length+'/'+X.bil.length+' bilette ortak)');
+    L.slice(0,20).forEach(r=>{const d=document.createElement('div');d.className='kar-satir';d.textContent='#'+r.i+'  '+r.b.join(' ')+'  →  '+r.o.length+' ortak: '+r.o.join(' ');ic.appendChild(d);});
+    if(L.length>20)ekle('div','… +'+(L.length-20)+' bilet daha','kar-mut');};
+  biletler(A,B,'①');biletler(B,A,'②');
+  if(A.bil.length&&B.bil.length){const P=[];A.bil.forEach((a,i)=>B.bil.forEach((b,j)=>{const o=_karKes(a,b);if(o.length>=2)P.push({i:i+1,j:j+1,o});}));P.sort((x,y)=>y.o.length-x.o.length||x.i-y.i||x.j-y.j);
+    ekle('h4','🔗 Bilet–bilet en çok ortak ('+P.length+' çift, ≥2 ortak)');P.slice(0,12).forEach(r=>{const d=document.createElement('div');d.className='kar-satir';d.textContent='① #'+r.i+' × ② #'+r.j+'  →  '+r.o.length+' ortak: '+r.o.join(' ');ic.appendChild(d);});if(!P.length)ekle('div','İki bilet grubu arasında ≥2 ortak sayılı çift yok.','kar-mut');}
+}
+function _karPopKapat(){const p=document.getElementById('karPop');if(p)p.style.display='none';}
+(function(){
+  try{
+    const st=document.createElement('style');st.textContent=`
+    .kar-btn{font-size:.62rem;padding:2px 6px;margin-left:4px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer;line-height:1.2}
+    .kar-btn:hover{background:rgba(124,58,237,.15)}
+    #karFab{position:fixed;right:14px;bottom:14px;z-index:9000;width:46px;height:46px;border-radius:50%;border:1px solid rgba(124,58,237,.6);background:#7c3aed;color:#fff;font-size:1.25rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:karYuz 3s ease-in-out infinite}
+    #karFab b{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:#f59e0b;color:#000;font-size:.6rem;line-height:16px;text-align:center}
+    #karFab b:empty{display:none}
+    @keyframes karYuz{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+    #karHaf{position:fixed;left:10px;bottom:10px;z-index:9000;flex-direction:column;gap:4px;max-width:min(300px,60vw)}
+    .kar-chip{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid rgba(124,58,237,.5);border-radius:10px;padding:3px 4px 3px 8px;font-size:.6rem;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+    .kar-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+    .kar-chip button{border:none;background:rgba(239,68,68,.15);color:#dc2626;border-radius:6px;cursor:pointer;font-size:.64rem;padding:1px 6px}
+    #karPop{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
+    #karKutu{background:var(--surface);color:var(--text);border-radius:14px;max-width:min(560px,94vw);width:100%;max-height:84vh;overflow:auto;padding:12px 14px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+    #karKutu h3{margin:0;font-size:.8rem}#karKutu h4{margin:10px 0 4px;font-size:.68rem}
+    .kar-a{color:#7c3aed;font-weight:800;font-size:.66rem;word-break:break-word}.kar-b{color:#0ea5e9;font-weight:800;font-size:.66rem;word-break:break-word}
+    .kar-mut{font-size:.62rem;color:var(--muted);word-break:break-word}
+    .kar-nums{display:flex;flex-wrap:wrap;gap:3px}.kar-nums span{background:rgba(124,58,237,.15);border-radius:6px;padding:1px 6px;font-size:.7rem;font-weight:800}
+    .kar-satir{font-size:.62rem;font-family:monospace;padding:1px 0;word-break:break-word}
+    .kar-kop{font-size:.6rem;margin-top:4px;padding:2px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer}
+    @media print{#karFab,#karHaf,#karPop{display:none!important}}`;
+    document.head.appendChild(st);
+    const sol=document.createElement('div');sol.id='karHaf';sol.style.display='none';sol.setAttribute('data-ex-atla','1');sol.setAttribute('data-ny-yok','1');sol.setAttribute('data-kn-atla','1');
+    const fab=document.createElement('button');fab.id='karFab';fab.type='button';fab.title='Karşılaştır: hafızadaki iki grubun ortakları';fab.setAttribute('data-ex-atla','1');fab.setAttribute('data-ny-yok','1');fab.setAttribute('data-kn-atla','1');fab.innerHTML='⚖️<b></b>';fab.onclick=_karPopAc;
+    const pop=document.createElement('div');pop.id='karPop';pop.setAttribute('data-ex-atla','1');pop.setAttribute('data-ny-yok','1');pop.setAttribute('data-kn-atla','1');
+    const kutu=document.createElement('div');kutu.id='karKutu';
+    const bas=document.createElement('div');bas.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px';
+    const h=document.createElement('h3');h.textContent='⚖️ Karşılaştırma — ortaklar';const x=document.createElement('button');x.type='button';x.textContent='✕';x.className='kar-kop';x.onclick=_karPopKapat;bas.appendChild(h);bas.appendChild(x);
+    const ic=document.createElement('div');ic.id='karIc';kutu.appendChild(bas);kutu.appendChild(ic);pop.appendChild(kutu);pop.addEventListener('click',e=>{if(e.target===pop)_karPopKapat();});
+    document.body.appendChild(sol);document.body.appendChild(fab);document.body.appendChild(pop);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')_karPopKapat();});
+    _karYukle();_karCiz();_karEkle();
+    new MutationObserver(m=>{if(m.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&!(n.classList&&n.classList.contains('kar-btn')))))_karPlan();}).observe(document.body,{childList:true,subtree:true});
+  }catch(e){console.warn('karşılaştır kurulum',e);}
+})();
+
 </script>
 
 <!-- ═══════════ GİZLİ ANALİZ SAYFASI ═══════════ --><!-- /page-nsa -->
