@@ -51,3 +51,15 @@ Senkronlanan veriler: `_predNotes`, `_onaTickets`, `_kazananMarks`, `_astroInput
 `drawCache_*`, `drawDel_*`.
 
 Senkron kapalıyken uygulama eskisi gibi yalnız `localStorage` ile çalışır.
+
+## 📒 Canlı karne — `/api/tahmin` (Aşama 5)
+
+Kilitli tahminler. **Yazma uçları `APP_KEY` GEREKTİRİR; sunucuda `APP_KEY` tanımlı değilse yazma KAPALIDIR (503).**
+
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/tahmin?oyun=super` | oyunun kilitli tahminleri (en çok 500) |
+| POST | `/api/tahmin` | `{oyun,hedef,kaynak,biletler,rastgele}` — KİLİTLE; aynı (oyun,hedef,kaynak) ikinci kez → **409** (değiştirilemez) |
+| PUT | `/api/tahmin` | `{oyun,hedef,kaynak,sonuc}` — sonuç BİR kez yazılır |
+
+DELETE yoktur. Tablolar `db/migrations/001_*.up.sql` ile kurulur (geri alma: `.down.sql`); **göçten önce yedek alın** (Neon branch/snapshot ya da `pg_dump`). Göç `draws`/`app_state` tablolarına dokunmaz. Veritabanı tetikleyicisi kilitli kaydın biletlerinin/kilit zamanının sonradan değişmesini ayrıca engeller.
