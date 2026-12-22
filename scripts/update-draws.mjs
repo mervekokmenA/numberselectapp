@@ -102,7 +102,7 @@ function drawLineFromCells(gameId, date, cells) {
   if (gameId === 'sans' && drawNums.length >= 6)
     return `${date} ${drawNums.slice(0, 5).sort((a, b) => a - b).join(' ')} | ${drawNums[5]}`;
   if (gameId === 'sayisal' && drawNums.length >= 8 && drawNums[7] > 0)
-    return `${date} ${drawNums.slice(0, 7).sort((a, b) => a - b).join(' ')} | ${drawNums[7]}`;
+    return `${date} ${drawNums.slice(0, 7).sort((a, b) => a - b).join(' ')} | ${drawNums[7]} | J${drawNums[6]}`;   // 7. hücre = joker, ayrı alan olarak saklanır
   return null;
 }
 
@@ -163,12 +163,22 @@ function trToday() {
   return { todayTR: trNow.toISOString().slice(0, 10), trHour: trNow.getUTCHours() };
 }
 
+// index.html içindeki DRAW_KARA sabitini oku (tarihi yanlış yazılmış kopya satırlar; kaynaktan geri eklenmesin)
+const DRAW_KARA = (() => {
+  try {
+    const m = /const DRAW_KARA=(\{[^;]*\});/.exec(readFileSync(INDEX_PATH, 'utf8'));
+    return m ? new Function('return ' + m[1])() : {};
+  } catch (e) { console.warn('DRAW_KARA okunamadı:', e.message); return {}; }
+})();
+
 async function updateGame(gameId, currentText) {
   const { todayTR, trHour } = trToday();
   const fetchableDate = date => date <= todayTR && !(date === todayTR && trHour < 22);
 
   const existingLines = currentText.split('\n').filter(l => l.trim());
   const existing = new Set(existingLines.map(l => l.match(/^(\d{4}-\d{2}-\d{2})/)?.[1]).filter(Boolean));
+  // index.html'deki DRAW_KARA: kaynakta hatalı tarihli kopya satırlar (ör. 2026-01-03) geri eklenmesin
+  for (const d of (DRAW_KARA[gameId] || [])) existing.add(d);
   const inserted = [];
 
   // mynet.com önce denenir: lotobil.com günler sonra güncelleniyor, millipiyangoonline.com ise
