@@ -662,6 +662,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
  <div class="card">
   <div class="hs-bar">
    <span class="hs-yeni">🧠 AI 3 Bilet</span>
+   <select id="ai3Yapi" onchange="_ai3YapiSec(this.value)" style="font-size:.7rem;padding:4px 8px" title="Bilet yapısı"></select>
    <button class="parse-btn" onclick="_ai3Uret()" style="font-size:.7rem;padding:5px 14px">🧠 Üret</button>
   </div>
   <div id="ai3Out" data-ny-yok="1" data-ex-atla="1"></div>
@@ -9746,7 +9747,7 @@ try{_dbAyarYukle();_dbOtoBaslat();
 // VERİ MODELİ: localStorage['_buAyar'] = {adet: 1–30 tamsayı, yapi: 'tek'|'komsu'}; geçersiz/bozuk (eski 'paket' dahil) → {adet:10, yapi:'tek'} (`_buAyarGecerli`).
 // Geçmiş test sütunları yalnız o tarihten ÖNCEKİ çekilişi (popülerlik cezası için) kullanır; tohum tarihe bağlıdır (sütun sabit kalır).
 // ═══════════════════════════════════════════════════════════════════════════
-const _BU_YAPILAR={standart:'🎲 Standart',blok:'🧱 Yakın odaklı blok',tek:'🎯 Tek bilet odaklı',komsu:'🧲 Komşu çiftli',kap34:'🎡 3-4 Bilet (kapsama)'};
+const _BU_YAPILAR={ayrik:'🧩 Ayrık (ortak sayı yok)',standart:'🎲 Standart',blok:'🧱 Yakın odaklı blok',tek:'🎯 Tek bilet odaklı',komsu:'🧲 Komşu çiftli',kap34:'🎡 3-4 Bilet (kapsama)'};
 function _buAyarGecerli(o){const r={adet:10,yapi:'standart',analiz:'ens'};if(o&&typeof o==='object'&&!Array.isArray(o)){const a=parseInt(o.adet,10);if(Number.isInteger(a)&&a>=1&&a<=30)r.adet=a;if(typeof o.yapi==='string'&&Object.prototype.hasOwnProperty.call(_BU_YAPILAR,o.yapi))r.yapi=o.yapi;if(typeof _buAnGecerli==='function')r.analiz=_buAnGecerli(o.analiz);}return r;}
 function _buAyarOku(){return _buAyarGecerli(_lsOku('_buAyar',{}));}
 function _buAyarYaz(k,v){const o=_buAyarOku();if(k==='adet')o.adet=parseInt(v,10);else if(k==='yapi')o.yapi=String(v);else if(k==='analiz')o.analiz=String(v);const t=_buAyarGecerli(o);try{localStorage.setItem('_buAyar',JSON.stringify(t));}catch(e){showToast('⚠️ Ayar kaydedilemedi (tarayıcı depolaması kapalı/dolu)');}return t;}
@@ -9817,7 +9818,8 @@ const _BU_HEDGE_ON=new Map();
 const _BU_GRUP='🏠 Eski Ana Sayfa analizleri';
 function _buEskiOyun(M,K){const g=(typeof GAMES!=='undefined'?GAMES:[]).find(x=>x.max===M&&x.count===K)||(GAMES||[]).find(x=>x.max===M)||null;return g?Object.assign({},g,{count:K}):{id:'bu'+M+'_'+K,max:M,count:K,bonusCount:0,bonusMax:0};}
 function _buEskiAx(id){return (P,M,K)=>{const o=new Float64Array(M+1);try{const g=_buEskiOyun(M,K),arr=P.slice(0,600).map(d=>Array.isArray(d)?d.slice():((d&&d.nums)||[]).slice());const w=_AX_WFN[id](_axSignals(arr,g));for(let n=1;n<=M;n++){const v=+w[n];o[n]=isFinite(v)?v:0;}}catch(e){console.warn('eski analiz',id,e);}return o;};}
-function _buEskiOrnek(id){return (P,M,K)=>{const o=new Float64Array(M+1);try{const g=_buEskiOyun(M,K),D=P.slice(0,300).map(d=>({date:'',nums:Array.isArray(d)?d.slice():((d&&d.nums)||[]).slice(),bonus:[]})),fr={};D.forEach(d=>d.nums.forEach(n=>{fr[n]=(fr[n]||0)+1;}));const N=id==='dateshift'?1:60;for(let t=0;t<N;t++){const r=generateNumbers(g,id,fr,D);((r&&r.main)||[]).forEach(n=>{if(n>=1&&n<=M)o[n]+=1;});}}catch(e){console.warn('eski analiz',id,e);}return o;};}
+function _buEskiOrnek(id){return (P,M,K)=>{const o=new Float64Array(M+1);try{const g=_buEskiOyun(M,K),D=P.slice(0,300).map(d=>({date:'',nums:Array.isArray(d)?d.slice():((d&&d.nums)||[]).slice(),bonus:[]})),fr={};D.forEach(d=>d.nums.forEach(n=>{fr[n]=(fr[n]||0)+1;}));const N=id==='dateshift'?1:60;const rnd0=Math.random;Math.random=_buRng((_qtHash(id+'|'+M+'|'+K+'|'+D.length+'|'+((D[0]&&D[0].nums)||[]).join(','))>>>0)||1);   // aynı veriyle aynı puan (tekrarlanabilirlik: kullanıcı 2026-12-22)
+    try{for(let t=0;t<N;t++){const r=generateNumbers(g,id,fr,D);((r&&r.main)||[]).forEach(n=>{if(n>=1&&n<=M)o[n]+=1;});}}finally{Math.random=rnd0;}}catch(e){console.warn('eski analiz',id,e);}return o;};}
 function _buAnSecHtml(){const keys=Object.keys(_BU_AN),ana=keys.filter(k=>!_BU_AN[k].grup),gr={};keys.forEach(k=>{const g=_BU_AN[k].grup;if(g){(gr[g]=gr[g]||[]).push(k);}});const op=k=>`<option value="${k}">${_buEsc(_BU_AN[k].ad)}</option>`;return ana.map(op).join('')+Object.keys(gr).map(g=>`<optgroup label="${_buEsc(g)}">${gr[g].map(op).join('')}</optgroup>`).join('');}
 function _buHedgeUzman(){return Object.keys(_BU_AN).filter(k=>!_BU_AN[k].grup&&!['ens','rastgele','lr','azoy','hedge'].includes(k)&&_BU_AN[k]&&typeof _BU_AN[k].puan==='function');}
 function _buHedgeRk(e,H,M,K){
@@ -9912,9 +9914,47 @@ function _k34Olc(g,K,draws,an,N,hedefId){
   }catch(e){console.warn('3-4 bilet ölçüm',e);yaz('<span style="color:var(--muted)">⚠️ Ölçüm hesaplanamadı.</span>');}
 }
 // g: oyun ({id,max}); K: bilet boyu; ctx: analiz bağlamı (puan/aday/ceza; yoksa saf rastgele); dönüş: sıralı sayı dizileri
+// 🧩 AYRIK YAPI (kullanıcı 2026-12-22, Aşama 2): biletler birbirinden AYRIK kurulur → 'en az bir bilette ≥eşik net' olasılığı artar
+// (ör. Süper 3 bilet: ≈%3,10; ortak sayılı 3 bilet ≈%2,4). Bilet BAŞINA ortalama net ve büyük ikramiye olasılığı DEĞİŞMEZ.
+// Veri modeli: g.max=2..99, K=1..M, adet=1..30, seed=tamsayı, ctx.puan[1..M]=analiz puanı (yoksa tohumlu sıra). Dönüş: [[sayı]] (her bilet artan sıralı).
+// Tohumdan başka rastgelelik YOK (aynı çekiliş+ayar → aynı biletler). adet·K ≤ M ise HİÇ ortak sayı yok (en yüksek puanlı adet·K sayı yılan dağıtımla bölünür:
+// biletlerin toplam puanı dengeli). adet·K > M ise açgözlü: önce en az kullanılan sayı (kullanım eşitlenir, fark ≤1), sonra bilet çiftlerinin ortak sayısını
+// en azlayan, sonra yüksek puanlı sayı.
+function _buAyrik(g,K,adet,seed,ctx){
+  const M=g.max;
+  if(!Number.isInteger(M)||M<2||M>99||!Number.isInteger(K)||K<1||K>M||!Number.isInteger(adet)||adet<1||adet>30)return [];
+  const r=_buRng(seed),pu=ctx&&ctx.puan;
+  const puan=n=>(pu&&Number.isFinite(+pu[n]))?+pu[n]:0;
+  const gur={};for(let n=1;n<=M;n++)gur[n]=r()*1e-6;   // yalnız eşitlik bozucu (tohumlu)
+  const sira=Array.from({length:M},(_,i)=>i+1).sort((a,b)=>(puan(b)+gur[b])-(puan(a)+gur[a]));
+  const bil=Array.from({length:adet},()=>[]);
+  if(adet*K<=M){
+    const hv=sira.slice(0,adet*K);
+    hv.forEach((n,i)=>{const sat=Math.floor(i/adet),kol=i%adet;bil[sat%2?adet-1-kol:kol].push(n);});
+  }else{
+    let mn=Infinity,mx=-Infinity;for(let n=1;n<=M;n++){const v=puan(n);if(v<mn)mn=v;if(v>mx)mx=v;}const sp=(mx-mn)||1;
+    const kul=new Array(M+1).fill(0),cift=Array.from({length:M+1},()=>new Uint8Array(M+1));
+    for(let b=0;b<adet;b++){
+      const t=bil[b];
+      while(t.length<K){
+        let en=0,enP=-Infinity;
+        for(const n of sira){
+          if(t.includes(n))continue;
+          let ort=0;for(const m of t)ort+=cift[n][m];
+          const sk=-kul[n]*1e6-ort*1e3+((puan(n)-mn)/sp)*10+gur[n];
+          if(sk>enP){enP=sk;en=n;}
+        }
+        t.push(en);
+      }
+      for(const n of t){kul[n]++;for(const m of t)if(m!==n)cift[n][m]++;}
+    }
+  }
+  return bil.map(t=>t.slice().sort((a,b)=>a-b));
+}
 function _buBilet(g,K,adet,yapi,seed,son,ctx){
   const M=g.max;K=Math.max(1,Math.min(K,M));adet=Math.max(1,Math.min(30,adet|0));
   if(yapi==='kap34')return _buKap34(g,K,adet,seed,ctx);
+  if(yapi==='ayrik')return _buAyrik(g,K,adet,seed,ctx);
   if(yapi==='standart'){   // 🎲 STANDART (kullanıcı 2026-12-15: 'eski anasayfadaki yeni tahmin gibi, yapısız'): analiz puanıyla AĞIRLIKLI rastgele örnekleme (yerine koymadan), komşu/blok/kapsama yok; puan yoksa düz rastgele.
     const r=_buRng(seed),pu=ctx&&ctx.puan,out=[],gor=new Set();
     let w=Array.from({length:M},()=>1);
@@ -21334,11 +21374,18 @@ function _ai3Skorlar(g,K,prior,hedef){
 }
 // kaynakların sıra puanlarını (0–1) ortalar + çok kaynaklı uzlaşı payı (0.15 × ≥0.75 veren kaynak oranı)
 function _ai3Birles(kay,M){const puan=new Float64Array(M+1);if(kay.length){for(let n=1;n<=M;n++){let s=0,top=0;kay.forEach(k=>{const v=+k.r[n]||0;s+=v;if(v>=0.75)top++;});puan[n]=s/kay.length+0.15*top/kay.length;}}return puan;}
+// AI 3 Bilet ayarı: localStorage['_ai3Ayar']={yapi:'ayrik'|'komsu'}; geçersiz/bozuk → ayrık (varsayılan)
+const _AI3_YAPI={ayrik:'🧩 Ayrık (ortak sayı yok)',komsu:'🧲 Komşu çiftli'};
+function _ai3AyarGecerli(o){const r={yapi:'ayrik'};try{if(o&&typeof o==='object'&&!Array.isArray(o)&&typeof o.yapi==='string'&&Object.prototype.hasOwnProperty.call(_AI3_YAPI,o.yapi))r.yapi=o.yapi;}catch(e){}return r;}
+function _ai3Yapi(){return _ai3AyarGecerli(_lsOku('_ai3Ayar',{})).yapi;}
+function _ai3YapiSec(v){try{localStorage.setItem('_ai3Ayar',JSON.stringify(_ai3AyarGecerli({yapi:v})));}catch(e){showToast('⚠️ Ayar kaydedilemedi');}_ai3Render();try{if(typeof _hsRender==='function'&&document.getElementById('hsAiGrid'))_hsRender();}catch(e){}}
 function _ai3Bilet(g,K,c,S,et){
-  et=et||'ai3';const seed=c.actual?(_qtHash(g.id+'|'+et+'|'+c.hedef+'|'+K)>>>0):_buTohum(g.id+'|'+et+'|'+K);
+  et=et||'ai3';const yapi=_ai3Yapi();
+  // Ayrık yapıda tohum HER ZAMAN sabit (oyun+hedef+ayar): aynı çekiliş ve ayarla aynı biletler; komşu çiftlide Yeni sütunu eskisi gibi oturum tohumu
+  const seed=(c.actual||yapi==='ayrik')?(_qtHash(g.id+'|'+et+'|'+yapi+'|'+c.hedef+'|'+K)>>>0):_buTohum(g.id+'|'+et+'|'+K);
   const son=new Set(_buAna(g,c.prior&&c.prior[0])),br=_buRng(seed^0x2f1d3c4b);
   const bp=g.bonusMax?_buKar(Array.from({length:g.bonusMax},(_,i)=>i+1),br):[];
-  return _buBilet(g,K,3,'komsu',seed,son,{puan:S.puan,an:'ai3'}).map((m,i)=>({main:m,bonus:g.id==='sans'&&bp.length?[bp[i%bp.length]]:[]}));
+  return _buBilet(g,K,3,yapi,seed,son,{puan:S.puan,an:'ai3'}).map((m,i)=>({main:m,bonus:g.id==='sans'&&bp.length?[bp[i%bp.length]]:[]}));
 }
 function _ai3KolonHtml(g,K,c,ek){
   let S=_ai3Skorlar(g,K,c.prior,c.hedef);const et=(ek&&ek.on)||'ai3';
@@ -21350,10 +21397,11 @@ function _ai3KolonHtml(g,K,c,ek){
   let kop='';
   if(!aSet){window['_ai3Cp_'+idp]=`${(ek&&ek.baslik)||'🧠 AI 3 Bilet'} — ${g.name} (${c.hedef}) — ${tk.length} bilet\n`+tk.map((t,i)=>`#${i+1}  ${t.main.join(' ')}${t.bonus.length?' | '+t.bonus.join(' '):''}`).join('\n');
     kop=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px"><button class="copy-btn" style="font-size:.62rem;padding:3px 9px" onclick="_caCopy(window['_ai3Cp_${idp}']);showToast('📋 Tüm biletler kopyalandı')">📋 Biletleri Kopyala</button>${_qtGroupCopyBtn(tk,'',g.name,et+'_'+idp)}</div>`;}
-  return `<div style="font-size:.56rem;color:var(--muted)">${S.kay.map(k=>_buEsc(k.ad)).join(' · ')} · 🧲 komşu çiftli</div>${oz}${kop}`+_nnRenderTickets(g,tk,aSet,{kompakt:true,bonus:true,tc:c.actual?(c.prior||true):true});
+  return `<div style="font-size:.56rem;color:var(--muted)">${S.kay.map(k=>_buEsc(k.ad)).join(' · ')} · ${_AI3_YAPI[_ai3Yapi()]}</div>${oz}${kop}`+_nnRenderTickets(g,tk,aSet,{kompakt:true,bonus:true,tc:c.actual?(c.prior||true):true});
 }
 function _ai3Render(){
   const el=document.getElementById('ai3Out');if(!el)return;
+  try{const sl=document.getElementById('ai3Yapi');if(sl){const y=_ai3Yapi();sl.innerHTML=Object.keys(_AI3_YAPI).map(k=>`<option value="${k}"${k===y?' selected':''}>${_AI3_YAPI[k]}</option>`).join('');}}catch(e){}
   const tok=++_ai3Tok;
   try{
     const gid=(state&&state.selectedGame)||GAMES[0].id,g=getGame(gid),draws=_kbGetDraws(gid)||[];
