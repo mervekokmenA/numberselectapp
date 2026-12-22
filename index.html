@@ -6844,6 +6844,29 @@ function parseDatedDraws(){
   });
   if(!draws.length){status.className='parse-status error';status.textContent='❌ Çekiliş ayrıştırılamadı.';return;}
   draws.sort((a,b)=>b.date.localeCompare(a.date));
+  // Elle girilen yeni çekilişler kalıcı kaydedilir (yenileyince kaybolmasın)
+  let _eklenen=0,_atlanan=0;
+  try{
+    const gid=state.selectedGame,g=getGame(gid);
+    if(g&&DRAW_DATA[gid]!==undefined){
+      const mevcut=new Set(DRAW_DATA[gid].split('\n').map(l=>l.match(/^(\d{4}-\d{2}-\d{2})/)?.[1]).filter(Boolean));
+      raw.split('\n').forEach(line=>{
+        const m=line.trim().match(/^(\d{4}-\d{2}-\d{2})(?:\s+\d{2}:\d{2})?\s+(.*)$/);
+        if(!m||mevcut.has(m[1]))return;
+        if(line.length>200||(DRAW_KARA[gid]||[]).includes(m[1])){_atlanan++;return;}
+        const parts=m[2].split('|');
+        const nums=(parts[0].match(/\d+/g)||[]).map(Number);
+        const ekler=parts.slice(1).join('|');
+        if(!/^[\d\s|J]*$/.test(ekler)||nums.length<1||nums.length>30||nums.some(n=>n<1||n>(g.max||99))||new Set(nums).size!==nums.length){_atlanan++;return;}
+        const tam=m[1]+' '+nums.join(' ')+(parts.length>1?' | '+parts.slice(1).map(p=>p.trim()).join(' | '):'');
+        if(_insertDrawLine(gid,tam)){_eklenen++;mevcut.add(m[1]);}
+      });
+      if(_eklenen){
+        _resortDrawData(gid);saveDrawCache(gid);
+        try{const del=JSON.parse(localStorage.getItem('drawDel_'+gid)||'[]');const yeni=del.filter(d=>DRAW_DATA[gid].indexOf(d+' ')<0);if(yeni.length!==del.length)localStorage.setItem('drawDel_'+gid,JSON.stringify(yeni));}catch(e){}
+      }
+    }
+  }catch(e){console.warn('çekiliş kaydı',e);showToast('⚠️ Çekiliş kalıcı kaydedilemedi');}
   state.allDatedDraws=draws;
   state.datedDraws=draws;
   applyExcludeFilter();
@@ -6851,7 +6874,7 @@ function parseDatedDraws(){
     d.date+' '+d.nums.join(' ')+(d.bonus.length?' | '+d.bonus.join(' '):'')
   ).join('\n');
   status.className='parse-status success';
-  status.textContent=`✅ ${draws.length} tarihli çekiliş yüklendi (en yeni: ${draws[0].date}).`;
+  status.textContent=`✅ ${draws.length} tarihli çekiliş yüklendi (en yeni: ${draws[0].date}).`+(_eklenen?` 💾 ${_eklenen} yeni çekiliş kalıcı kaydedildi.`:'')+(_atlanan?` ⚠️ ${_atlanan} satır geçersiz, atlandı.`:'');
   try{_buSecenek(false);_buRender();}catch(e){console.warn('bilet üretici',e);}
 }
 
@@ -6907,6 +6930,7 @@ function loadDrawCaches(){
           if(m && !existing.has(m[1]) && !((DRAW_KARA[gameId]||[]).includes(m[1]))){extra.push(line.trim());existing.add(m[1]);}
         });
         if(extra.length) DRAW_DATA[gameId]+='\n'+extra.join('\n');
+        if(extra.length&&typeof _resortDrawData==='function')_resortDrawData(gameId);
       }
       // Kullanıcının kaldırdığı tarihler (repo satırları dahil) kalıcı olarak gizlenir
       const del=JSON.parse(localStorage.getItem('drawDel_'+gameId)||'[]');
