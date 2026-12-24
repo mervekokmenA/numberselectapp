@@ -9997,9 +9997,9 @@ function _karneKayitGecerli(k){
 function _karneOku(){const a=_lsOku(_KARNE_KEY,[]);return (Array.isArray(a)?a:[]).slice(0,500).map(_karneKayitGecerli).filter(Boolean);}
 function _karneYaz(l){try{localStorage.setItem(_KARNE_KEY,JSON.stringify(l.slice(0,500)));return true;}catch(e){showToast('⚠️ Karne kaydedilemedi (depolama dolu/kapalı)');return false;}}
 function _karneRastgele(g,K,adet,tohum){const br=_buRng(tohum>>>0),out=[];while(out.length<adet){const t=_buKar(Array.from({length:g.max},(_,i)=>i+1),br).slice(0,K).sort((a,b)=>a-b);out.push(t);}return out;}
-async function _karneKaynaklar(g,K,hedef){
+async function _karneKaynaklar(g,K,hedef,prior){
   const ara=()=>new Promise(r=>setTimeout(r,0));
-  const draws=_kbGetDraws(g.id)||[],c={hedef,actual:null,prior:draws},out=[];
+  const draws=prior||_kbGetDraws(g.id)||[],c={hedef,actual:prior?((_kbGetDraws(g.id)||[]).find(x=>x.date===hedef)||null):null,prior:draws},out=[];   // geçmişte sabit tohum (yeniden açınca aynı bilet)
   const ekle=(kaynak,harita,f)=>{const eski=_OYN_ZORLA;_OYN_ZORLA=harita;try{const t=f();if(t&&t.length)out.push({kaynak,biletler:t.map(x=>x.main),arti:g.id==='sans'?t.map(x=>(x.bonus||[])[0]):null});}catch(e){console.warn('karne '+kaynak,e);}finally{_OYN_ZORLA=eski;}};
   let S=null;try{S=_ai3Skorlar(g,K,draws,hedef);}catch(e){console.warn('karne skor',e);}await ara();
   const ai=()=>S&&S.kay&&S.kay.length?_ai3Bilet(g,K,c,S):null;
@@ -10042,6 +10042,7 @@ function _karneOtomatik(){
   _oynYukle().then(()=>{const adim=i=>{if(i>=l.length){try{_karneRender();}catch(e){}return;}setTimeout(async()=>{try{await _karneKilitleOyun(l[i]);}catch(e){console.warn('oto kilit',l[i],e);}adim(i+1);},400);};adim(0);}).catch(e=>console.warn('oto kilit',e));}
 setTimeout(_karneOtomatik,3000);
 setTimeout(_ozetRender,0);
+setTimeout(()=>{_oynYukle().catch(()=>{});},0);
 // Gerçek ikramiye (brüt TL, kişi başı tutar) — ikramiye verisi yoksa null
 function _karneIkramiye(k,d,biletler,artilar){const v=_oynVeri&&_oynVeri[k.oyun]&&_oynVeri[k.oyun][k.hedef];if(!v)return null;
   const a=new Set(_buAna(getGame(k.oyun),d)),b=(d.bonus||[])[0];
@@ -10050,18 +10051,43 @@ function _karnePuan(k){const g=getGame(k.oyun),d=(_kbGetDraws(k.oyun)||[]).find(
   const a=new Set(_buAna(g,d)),es=_yeniEsik(k.oyun,k.biletler[0].length),net=t=>t.filter(n=>a.has(n)).length;
   const f=l=>{const ns=l.map(net);return {ort:ns.reduce((x,y)=>x+y,0)/ns.length,en:Math.max(...ns),es:ns.filter(n=>n>=es).length,adet:ns.length};};
   return {k:f(k.biletler),r:f(k.rastgele),es,tl:_karneIkramiye(k,d,k.biletler,k.arti),rtl:_karneIkramiye(k,d,k.rastgele,k.rarti)};}
-// Ana Sayfa özeti: 3 odak oyunun sıradaki çekilişi + kilitlenmiş AI 3 biletleri (karne kaydından; yeniden hesap yok)
+const _ozetIstendi={};
+// 📊 Geçmiş test (özet + karne): Ana Sayfa'nın buDateSel…3 seçicileri (📅 Son 3 doldurur); her tarih yalnız ÖNCESİNDEKİ çekilişlerle hesaplanır, kilit kaydı DEĞİLDİR
+const _karneGecmisOn={},_karneGecmisIsi={};
+function _karneGecmisTarih(gid){const d=_kbGetDraws(gid)||[];return ['buDateSel','buDateSel2','buDateSel3'].map(id=>(document.getElementById(id)||{}).value||'').filter((v,i,a)=>v&&a.indexOf(v)===i).filter(v=>{const ix=d.findIndex(x=>x.date===v);return ix>=0&&d.length-ix-1>=60;});}
+function _karneGecmisAl(gid,hedef){
+  const key=gid+'|'+hedef+'|'+(_oynVeri?1:0);if(_karneGecmisOn[key])return _karneGecmisOn[key];
+  if(!_karneGecmisIsi[key])_karneGecmisIsi[key]=new Promise(r=>setTimeout(r,60)).then(async()=>{
+    try{await _oynYukle();const g=getGame(gid),K=gid==='sayisal'?6:g.count,d=_kbGetDraws(gid)||[],ix=d.findIndex(x=>x.date===hedef);
+      const l=await _karneKaynaklar(g,K,hedef,d.slice(ix+1));
+      _karneGecmisOn[gid+'|'+hedef+'|'+(_oynVeri?1:0)]=l.map(x=>{const rt=_qtHash('karne|'+gid+'|'+hedef+'|'+x.kaynak),br=_buRng((rt^13)>>>0);
+        return {oyun:gid,hedef,kaynak:x.kaynak,biletler:x.biletler,arti:x.arti||null,rastgele:_karneRastgele(g,K,x.biletler.length,rt),rarti:gid==='sans'?x.biletler.map(()=>1+Math.floor(br()*14)):null};});
+    }catch(e){console.warn('geçmiş karne',e);_karneGecmisOn[key]=[];}
+    delete _karneGecmisIsi[key];_karneRender();});
+  return null;}
+// Ana Sayfa özeti: SEÇİLİ oyunun sıradaki çekilişi + kilitlenmiş AI 3 biletleri (karne kaydından; yeniden hesap yok)
 function _ozetRender(){
   const el=document.getElementById('ozetKart');if(!el)return;
   try{
-    const liste=_karneOku();
-    el.innerHTML='<div class="hs-sec-h" style="margin:0 0 6px">🎯 SIRADAKİ ÇEKİLİŞLER · 🧠 AI 3 BİLET</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px">'
-    +['super','sans','onnumara'].map(gid=>{const g=getGame(gid),h=_karneHedef(gid),kaynak=_oynSecim(gid)?'ai3h':'ai3';
-      const k=liste.find(x=>x.oyun===gid&&x.hedef===h&&x.kaynak===kaynak)||liste.find(x=>x.oyun===gid&&x.hedef===h&&x.kaynak==='ai3');
-      const sat=k?k.biletler.map((t,i)=>t.join(' ')+(k.arti?' + '+k.arti[i]:'')):[];
-      return `<div style="border:1px solid var(--border);border-radius:10px;padding:8px;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.72rem;font-weight:800"><span>${g.emoji} ${_buEsc(g.name)} · ${_buEsc(h||'—')} ${_buEsc(_CEKILIS_SAAT[gid])}</span>`
-        +(sat.length?`<button class="copy-btn" data-txt="${_buEsc(sat.join('\n'))}" onclick="_caCopy(this.dataset.txt);showToast('📋 Biletler kopyalandı')" style="font-size:.56rem;padding:2px 7px">📋</button>`:'')+'</div>'
-        +(sat.length?sat.map(x=>`<div style="font-family:monospace;font-size:.72rem;margin-top:3px">${_buEsc(x)}</div>`).join(''):'<div style="font-size:.64rem;color:var(--muted);margin-top:3px">Hazırlanıyor…</div>')+'</div>';}).join('')+'</div>';
+    const liste=_karneOku(),secili=(state&&state.selectedGame)||GAMES[0].id;
+    // yalnız SEÇİLİ oyun; kilidi yoksa (ör. Sayısal) bir kez üretilir
+    if(!liste.some(x=>x.oyun===secili&&x.hedef===_karneHedef(secili))&&!_ozetIstendi[secili]){_ozetIstendi[secili]=1;
+      setTimeout(async()=>{try{await _oynYukle();await _karneKilitleOyun(secili);}catch(e){console.warn('özet kilit',e);}_karneRender();},1200);}
+    const g=getGame(secili),h=_karneHedef(secili),kaynak=_oynSecim(secili)?'ai3h':'ai3';
+    const bul=l=>l.find(x=>x.kaynak===kaynak)||l.find(x=>x.kaynak==='ai3');
+    const kutu=(bas,ic,dugme)=>`<div style="border:1px solid var(--border);border-radius:10px;padding:8px;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.72rem;font-weight:800;margin-bottom:3px"><span>${bas}</span>${dugme||''}</div>${ic}</div>`;
+    const bekle='<div style="font-size:.64rem;color:var(--muted);margin-top:3px">Hazırlanıyor…</div>';
+    const k=bul(liste.filter(x=>x.oyun===secili&&x.hedef===h));
+    const sat=k?k.biletler.map((t,i)=>t.join(' ')+(k.arti?' + '+k.arti[i]:'')):[];
+    let sut=kutu(`🔮 Yeni Tahmin · ${_buEsc(h||'—')} ${_buEsc(_CEKILIS_SAAT[secili])}`,
+      sat.length?sat.map(x=>`<div style="font-family:monospace;font-size:.72rem;margin-top:3px">${_buEsc(x)}</div>`).join(''):bekle,
+      sat.length?`<button class="copy-btn" data-txt="${_buEsc(sat.join('\n'))}" onclick="_caCopy(this.dataset.txt);showToast('📋 Biletler kopyalandı')" style="font-size:.56rem;padding:2px 7px">📋</button>`:'');
+    _karneGecmisTarih(secili).forEach(d=>{
+      const l=_karneGecmisAl(secili,d),x=l&&bul(l),dr=(_kbGetDraws(secili)||[]).find(y=>y.date===d);
+      const aSet=dr?new Set([..._buAna(g,dr),...(dr.bonus||[])]):null;
+      sut+=kutu(`📊 Geçmiş Test · ${_buEsc(d)}`,!l?bekle:!x?'<div style="font-size:.64rem;color:var(--muted)">Hesaplanamadı.</div>'
+        :_nnRenderTickets(g,x.biletler.map((t,i)=>({main:t,bonus:x.arti?[x.arti[i]]:[]})),aSet,{kompakt:true,bonus:true,oyn:d}));});
+    el.innerHTML=`<div class="hs-sec-h" style="margin:0 0 6px">🎯 SIRADAKİ ÇEKİLİŞ · ${g.emoji} ${_buEsc(g.name)} · 🧠 AI 3 BİLET</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;align-items:start">${sut}</div>`;
   }catch(e){console.warn('özet',e);el.innerHTML='<div style="font-size:.68rem;color:var(--muted)">⚠️ Özet hazırlanamadı.</div>';}
 }
 function _karneRender(){
@@ -10070,13 +10096,16 @@ function _karneRender(){
   try{
     const gid=(state&&state.selectedGame)||GAMES[0].id,liste=_karneOku().filter(k=>k.oyun===gid);
     const bek=liste.filter(k=>!_karnePuan(k)),bit=liste.filter(k=>_karnePuan(k));
-    const ozet={};bit.forEach(k=>{const p=_karnePuan(k),o=ozet[k.kaynak]=ozet[k.kaynak]||{ad:_KARNE_AD[k.kaynak]||k.ad,n:0,ko:0,ro:0,ke:0,re:0,bil:0,tl:0,tn:0};o.n++;if(p.tl!==null){o.tl+=p.tl;o.tn++;}o.ko+=p.k.ort*p.k.adet;o.ro+=p.r.ort*p.r.adet;o.ke+=p.k.es;o.re+=p.r.es;o.bil+=p.k.adet;});
     const f2=n=>n.toLocaleString('tr-TR',{maximumFractionDigits:3});
+    const tablo=l=>{const ozet={};l.forEach(k=>{const p=_karnePuan(k);if(!p)return;const o=ozet[k.kaynak]=ozet[k.kaynak]||{ad:_KARNE_AD[k.kaynak]||k.ad,n:0,ko:0,ro:0,ke:0,re:0,bil:0,tl:0,tn:0};o.n++;if(p.tl!==null){o.tl+=p.tl;o.tn++;}o.ko+=p.k.ort*p.k.adet;o.ro+=p.r.ort*p.r.adet;o.ke+=p.k.es;o.re+=p.r.es;o.bil+=p.k.adet;});
+      return Object.keys(ozet).length?`<div style="overflow-x:auto"><table style="font-size:.64rem;border-collapse:collapse;width:100%;margin:4px 0"><tr style="text-align:left;color:var(--muted)"><th>Kaynak</th><th>Çekiliş</th><th>Bilet başına net</th><th>Rastgele</th><th>Eşik+ bilet</th><th>Rastgele</th><th>İkramiye (brüt TL)</th></tr>`
+        +Object.keys(ozet).map(c=>{const o=ozet[c];return `<tr><td>${_buEsc(o.ad)}</td><td>${o.n}</td><td>${f2(o.ko/o.bil)}</td><td>${f2(o.ro/o.bil)}</td><td>${o.ke}/${o.bil}</td><td>${o.re}/${o.bil}</td><td>${o.tn?f2(o.tl)+' ('+o.tn+' çekiliş)':'veri yok'}</td></tr>`;}).join('')+'</table></div>':'';};
+    const gec=_karneGecmisTarih(gid);let gecHtml='';
+    if(gec.length){const ls=gec.map(d=>_karneGecmisAl(gid,d)),hazir=ls.every(Boolean);
+      gecHtml=`<div style="font-size:.66rem;font-weight:800;margin-top:6px">📊 Geçmiş Test (kilitli değil) · ${gec.map(_buEsc).join(' · ')}</div>`+(hazir?tablo([].concat(...ls))||'<div style="font-size:.64rem;color:var(--muted)">Hesaplanamadı.</div>':'<div style="font-size:.64rem;color:var(--muted)">Hazırlanıyor…</div>');}
     el.innerHTML=`<div class="ho-ust"><div class="hs-sec-h" style="margin:0">📒 CANLI KARNE</div><button class="ho-btn" onclick="_karneKilitle()" title="Sıradaki çekiliş için tahminleri zaman damgasıyla kilitler; sonradan değiştirilemez">🔒 Tahminleri kilitle</button></div>
     <div style="font-size:.6rem;color:var(--muted);margin:3px 0">Kilitli tahmin değiştirilemez. Çekiliş sonrası her kaynak aynı sayıda rastgele biletle yan yana puanlanır. Az sayıda çekiliş şans dalgalanmasıdır; kanıt değildir.</div>`
-    +(Object.keys(ozet).length?`<table style="font-size:.64rem;border-collapse:collapse;width:100%;margin:4px 0"><tr style="text-align:left;color:var(--muted)"><th>Kaynak</th><th>Çekiliş</th><th>Bilet başına net</th><th>Rastgele</th><th>Eşik+ bilet</th><th>Rastgele</th><th>İkramiye (brüt TL)</th></tr>`
-      +Object.keys(ozet).map(c=>{const o=ozet[c];return `<tr><td>${_buEsc(o.ad)}</td><td>${o.n}</td><td>${f2(o.ko/o.bil)}</td><td>${f2(o.ro/o.bil)}</td><td>${o.ke}/${o.bil}</td><td>${o.re}/${o.bil}</td><td>${o.tn?f2(o.tl)+' ('+o.tn+' çekiliş)':'veri yok'}</td></tr>`;}).join('')+'</table>'
-      :'<div style="font-size:.64rem;color:var(--muted)">Henüz sonuçlanmış kilitli tahmin yok.</div>')
+    +(tablo(bit)||'<div style="font-size:.64rem;color:var(--muted)">Henüz sonuçlanmış kilitli tahmin yok.</div>')+gecHtml
     +(bek.length?`<div style="font-size:.62rem;margin-top:4px">⏳ Bekleyen: ${bek.slice(0,12).map(k=>`${_buEsc(k.hedef)} · ${_buEsc(k.ad)} · ${_buEsc(k.kilit.replace('T',' ').slice(0,16))} UTC`).join(' | ')}</div>`:'');
   }catch(e){console.warn('karne',e);el.innerHTML='<div style="font-size:.68rem;color:var(--muted);padding:6px">⚠️ Karne hesaplanamadı.</div>';}
 }
@@ -10212,6 +10241,21 @@ function _oynArtiSira(gid,oncesi){if(gid!=='sans'||!_oynAcik('sans'))return null
 // Bilet oynanma puanı: 1,00 = ortalama bilet, altı = az oynanan (exp(Σ(β−ort β))); harita kapalı/model yoksa null
 function _oynBiletPuan(gid,main,oncesi){try{if(!_oynAcik(gid))return null;const m=_oynModel(gid,oncesi);if(!m||!m.beta)return null;const M=getGame(gid).max;let ort=0;for(let j=1;j<=M;j++)ort+=m.beta[j];ort/=M;
   let t=0;for(const n of main){if(!(n>=1&&n<=M))return null;t+=m.beta[n]-ort;}return Math.exp(t);}catch(e){return null;}}
+// Diğer analizlerin biletleri: çok oynanan sayılar, az oynananlarla değiştirilir. Havuz = max(taban, analizin kullandığı farklı sayı) → kapsama daralmaz;
+// analiz zaten tüm sayıları kullanıyorsa bilet DEĞİŞMEZ. Kalacak/eklenecek sayılarda analizin kendi tercihi (kaç bilette geçtiği) esas alınır. Harita kapalı/hata → aynen.
+function _oynSonrakiGun(prior){try{const d=prior&&prior[0]&&prior[0].date;return d?new Date(Date.parse(d.slice(0,10)+'T00:00:00Z')+864e5).toISOString().slice(0,10):null;}catch(e){return null;}}
+function _oynUygula(gid,tickets,oncesi){
+  try{
+    if(!_oynAcik(gid)||!Array.isArray(tickets)||!tickets.length||!tickets.every(t=>t&&Array.isArray(t.main)))return tickets;
+    const g=getGame(gid),say={};tickets.forEach(t=>t.main.forEach(n=>{say[n]=(say[n]||0)+1;}));
+    const N=Math.min(g.max,Math.max(_OYN_TABAN[gid]||18,Object.keys(say).length));if(N>=g.max)return tickets;
+    const h=_oynAzOynanan(gid,N,oncesi);if(!h)return tickets;
+    const hv=new Set(h),kul={},artiS=_oynArtiSira(gid,oncesi);
+    return tickets.map((t,i)=>{const kalan=t.main.filter(n=>hv.has(n));kalan.forEach(n=>{kul[n]=(kul[n]||0)+1;});
+      const ek=h.filter(n=>!kalan.includes(n)).sort((a,b)=>(kul[a]||0)-(kul[b]||0)||(say[b]||0)-(say[a]||0)).slice(0,t.main.length-kalan.length);ek.forEach(n=>{kul[n]=(kul[n]||0)+1;});
+      return Object.assign({},t,{main:kalan.concat(ek).sort((a,b)=>a-b),bonus:artiS&&t.bonus&&t.bonus.length?[artiS[i%artiS.length]]:t.bonus});});
+  }catch(e){console.warn('harita uygula',e);return tickets;}
+}
 function _oynHavuzBoy(gid,adet,K){const M=getGame(gid).max,t=_OYN_TABAN[gid]||18,n=Math.max(1,Math.min(30,(adet|0)||1)),k=Math.max(1,(K|0)||1);return Math.min(M,Math.max(t,n*k));}
 // Ayar: localStorage['_oynAyar']={acik:bool}; bozuk → kapalı. Yalnız Süper/Sayısal/Şans'ta etkin (On Numara 2026-12-24'te açıldı, ln(6/0) hedefi; Hızlı On'da hiç yok).
 // Kayıtlı açık/kapalı seçimi korunur; kayıt yok/bozuk → acik:null → odak oyunlarda (Süper/Şans/On Numara) varsayılan AÇIK, Sayısal'da kapalı
@@ -15136,6 +15180,8 @@ function _actTop(tk,N){const f={};(tk||[]).forEach(t=>(t.main||t).forEach(n=>{f[
 function _actBilet(t){return {main:[...(t.main||t)].sort((a,b)=>a-b),bonus:t.bonus||[]};}
 function _actBas(c){const y=!c.actual;return `<div style="font-size:.66rem;font-weight:800;color:${y?'var(--accent)':'var(--muted)'};margin-bottom:3px">${y?'🔮 Yeni Tahmin':'📊 Geçmiş Test'} · ${c.hedef}</div>`;}
 function _actKart(bas,tk,g,c,idp,renk,etiket){
+  const oynOk=idp!=='ca'&&idp!=='cb'&&idp!=='kqsp'&&!String(idp).startsWith('occk');   // CHT kolonları, kapsama garantisi ve spin ±1 biletleri değiştirilmez
+  if(oynOk&&tk&&tk.length)tk=_oynUygula(g.id,tk,c.hedef);
   const tcOk=idp!=='ca'&&idp!=='cb';if(tcOk&&tk&&tk.length)tk=_tcSuz(g,tk,c.actual?c.prior:null);   // ➗ Tek/Çift (CHT kolonları yapısal olduğundan hariç)
   if(!tk||!tk.length)return '<div style="font-size:.64rem;color:var(--muted);padding:6px">Bilet üretilemedi (yetersiz veri).</div>';
   const aSet=c.actual?new Set([...(c.actual.nums||[]),...(c.actual.bonus||[])]):null,yS=aSet?_fadYakinSet(aSet,g.max):null,esik=_yeniEsik(g.id,g.count);
@@ -15146,7 +15192,7 @@ function _actKart(bas,tk,g,c,idp,renk,etiket){
   window['_actCp_'+idk]=`${bas}${etiket?' · '+etiket:''} — ${g.name} (${c.hedef}) — ${tk.length} bilet\n`+tk.map((t,i)=>`#${i+1}  ${t.main.join(' ')}${t.bonus&&t.bonus.length?' | '+t.bonus.join(' '):''}`).join('\n');
   const grp=c.actual?'':_qtGroupCopyBtn(tk,bas,g.name,idk).replace('padding:3px 9px','padding:2px 7px').replace('font-size:.62rem','font-size:.56rem');
   return `<div style="border:1px solid var(--border);border-radius:10px;padding:5px 7px;background:var(--surface);margin-bottom:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:.64rem;font-weight:800;color:${renk}">${bas}${etiket?' <span style="color:var(--muted);font-weight:600">· '+etiket+'</span>':''} <span style="font-size:.54rem;color:var(--muted);font-weight:600">(${tk.length})</span></span>`
-    +(c.actual?'':`<span style="display:flex;gap:4px"><button onclick="_caCopy(window['_actCp_${idk}']);showToast('📋 Biletler kopyalandı')" class="copy-btn" style="font-size:.56rem;padding:2px 8px">📋</button>${grp}</span>`)+`</div>${ozet}${_nnRenderTickets(g,tk,aSet,{kompakt:true,tc:tcOk?(c.actual?(c.prior||true):true):false})}</div>`;
+    +(c.actual?'':`<span style="display:flex;gap:4px"><button onclick="_caCopy(window['_actCp_${idk}']);showToast('📋 Biletler kopyalandı')" class="copy-btn" style="font-size:.56rem;padding:2px 8px">📋</button>${grp}</span>`)+`</div>${ozet}${_nnRenderTickets(g,tk,aSet,{oyn:oynOk?c.hedef:undefined,kompakt:true,tc:tcOk?(c.actual?(c.prior||true):true):false})}</div>`;
 }
 function _actChtHtml(g,c,D){
   if(!D)return '<div style="font-size:.64rem;color:var(--muted);padding:6px">CHT için yeterli veri yok (en az 60 çekiliş).</div>';
@@ -15172,7 +15218,7 @@ function _actTeyitHtml(gid,g,c,V){
   // 🎯 ≥EŞİK NET PAKETİ (kullanıcı 2026-12-02: 'en az 3 net hedefleyecek şekilde düzenle'): puan = kaynak sayısı (×100) + AI/Üretici biletlerindeki görünme sayısı (eşitlikte küçük sayı yanlılığı olmasın);
   // Biletler `_tsBiletler` ile skorun en yüksek sayılarından kurulur (paketleme 2026-12-14'te kaldırıldı).
   const fq=V.freq||{},Kt=Math.max(1,V.K||10);
-  try{const S0=_tsHafifS(gid,[],c.hedef),F0=_tsOzellik(gid,S0);bil=_ucDuz(_tsBiletler(gid,S0,F0,{id:'act_teyit',ad:'ACT teyit',puan:(F,n)=>(cnt[n]||0)*100+(fq[n]||0)},Kt));}catch(e){}
+  try{const S0=_tsHafifS(gid,[],c.hedef),F0=_tsOzellik(gid,S0);bil=_ucDuz(_tsBiletler(gid,S0,F0,{id:'act_teyit',ad:'ACT teyit',puan:(F,n)=>(cnt[n]||0)*100+(fq[n]||0)},Kt));bil=_oynUygula(gid,bil.map(t=>({main:t})),c.hedef).map(t=>t.main);}catch(e){}
   const txt=bil.length?_ucMetin('🤝 ACT Teyit biletleri',g,c.hedef,bil):'';
   let h=_ucSutunBasi(!c.actual,c.hedef,c.actual,txt);
   h+=`<div style="font-size:.54rem;color:var(--muted);margin-bottom:4px">${kay.map(x=>`<strong style="color:var(--text)">${x[0]}</strong>=${x[1]} (${x[2].size})`).join(' · ')}${V.kumeBekle?' · ⏳ K bekleniyor':''}</div>`;
@@ -15185,7 +15231,7 @@ function _actTeyitHtml(gid,g,c,V){
     :'<div style="font-size:.62rem;color:var(--muted);padding:6px">Henüz en az 2 kaynakta ortak sayı yok.</div>';
   if(bil.length){
     let best='';if(aS){const r=_ucIsabet(bil,aS,yS),es=_yeniEsik(g.id,g.count),us=bil.filter(t=>t.filter(x=>aS.has(x)).length>=es).length;best=`<div style="font-size:.58rem;margin:2px 0"><strong style="color:var(--green)">✓ en iyi teyit bileti ${r.net} net</strong> · <strong style="color:#c2410c">~ ${r.yakin} yakın</strong> · <strong style="color:#7c3aed">${es}+ net: ${us}/${bil.length} bilet</strong></div>`;}
-    h+=best+_nnRenderTickets(g,bil.map(t=>({main:t})),aS,{kompakt:true});
+    h+=best+_nnRenderTickets(g,bil.map(t=>({main:t})),aS,{kompakt:true,oyn:c.hedef});
   }
   return h;
 }
@@ -17848,7 +17894,7 @@ function listelerAiBacktest(slot){
     const pred={tickets,game,algoId};
     const cols=_listelerHistory.filter(h=>h.game.id===gameId&&h.date<testDate);
     const {numScore,redNums,nsNums,delayNums}=_listelerAiScore(game,pred,cols,prior);
-    const ai=_listelerGenAiTickets(game,game.max,numScore);
+    const ai=_oynUygula(gameId,_listelerGenAiTickets(game,game.max,numScore),testDate);
     const aSet=new Set([...(actual.nums||[]),...(actual.bonus||[])]);
     const mark=nums=>nums.map(x=>{
       const hit=aSet.has(x),nr=!hit&&(aSet.has(x-1)||aSet.has(x+1));
@@ -18029,7 +18075,7 @@ function _listelerDoAi(game,gameId,confEl,finalEl,body,btn,silent){
   }
 
   // ── BÖLÜM B: AI nihai 3 bilet ────────────────────────────────
-  const aiTickets=_listelerGenAiTickets(game,gmax,numScore);
+  const aiTickets=_oynUygula(gameId,_listelerGenAiTickets(game,gmax,numScore),null);
   if(!silent)aiTickets.forEach(t=>_predRecord(gameId,'🧠 AI',[t]));
   let finalHtml=`<div style="font-size:.65rem;font-weight:700;color:var(--text);margin-bottom:6px;text-transform:uppercase;letter-spacing:.8px">🎯 AI Nihai 3 Bilet</div>`;
   finalHtml+=`<div style="font-size:.55rem;color:var(--muted);margin-bottom:10px;line-height:1.6">🔴 kırmızı · 🟢 tarihsel · 🟣 NS zincir · ⏳ gecikme · ◻ diğer</div>`;
@@ -21017,7 +21063,8 @@ function _mrNiYakInterTop(game,prior,wBase){
   }
   return picked.sort((a,c)=>a-c);
 }
-function _qtTicketsBlock(emoji,title,tickets,game,accent,aSet){
+function _qtTicketsBlock(emoji,title,tickets,game,accent,aSet,oncesi){
+  if(oncesi!==undefined)tickets=_oynUygula(game.id,tickets,oncesi);
   if(!tickets||!tickets.length)return '';
   // ➗ Tek/Çift denemesi: Yeni'de güncel veriyle, geçmiş testte hedeften ÖNCEKİ çekilişlerle (sonuç sayılarından hedef çekiliş bulunur)
   let tcOnc=null,tcOn=false;
@@ -21031,7 +21078,7 @@ function _qtTicketsBlock(emoji,title,tickets,game,accent,aSet){
   let bestNet=0;if(aSet)tickets.forEach(t=>{const net=[...t.main,...t.bonus].filter(x=>aSet.has(x)).length;if(net>bestNet)bestNet=net;});
   let h=`<div class="card" style="margin-bottom:12px">`;
   h+=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span style="font-size:.72rem;font-weight:800;color:${accent||'var(--accent)'}">${emoji} ${title} <span style="font-size:.56rem;color:var(--muted);font-weight:600">(${tickets.length})</span></span><span style="display:flex;align-items:center;gap:8px">${aSet?`<span style="font-size:.64rem;font-weight:800;color:${bestNet>=3?'var(--green)':'var(--muted)'}">🏆 ${bestNet} net</span>`:''}<button onclick="_caCopy(window['_qtCopy_${id}'])" class="copy-btn" style="font-size:.62rem;padding:3px 9px">📋</button>${grpBtn}</span></div>`;
-  h+=_nnRenderTickets(game,tickets,aSet,{kompakt:true,bonus:true,tc:tcOn?(tcOnc||true):false});
+  h+=_nnRenderTickets(game,tickets,aSet,{kompakt:true,bonus:true,oyn:oncesi,tc:tcOn?(tcOnc||true):false});
   h+=`</div>`;
   return h;
 }
@@ -21061,10 +21108,10 @@ function _qtRenderAll(mode,game,prior,actual){
   const blk=(key,html)=>{if(html)h+=`<div class="qt-blk" data-k="${key}">${html}</div>`;};
   if(actual){const res=[...(actual.nums||[])].sort((a,b)=>a-b);blk('actual',`<div class="card" style="margin-bottom:12px;border-color:rgba(0,230,118,.35)"><div style="font-size:.64rem;color:var(--muted)">🎯 <strong style="color:var(--text)">${actual.date}</strong> sonucu: <span style="font-family:monospace;color:var(--green);font-weight:800">${res.join(' ')}${actual.bonus&&actual.bonus.length?' | '+actual.bonus.join(' '):''}</span></div><div style="font-size:.54rem;color:var(--muted);margin-top:3px">Tüm yapılar bu tarihten ÖNCEKİ verilerle üretildi · ✓ net · ~ ±1 yakın.</div></div>`);}
   blk('nnSys',_qtNnBlock(game,prior,aSet,src));
-  blk('aiBlk',_qtTicketsBlock('🤖','AI Bilet Üretici',src.aiB,game,'#0a9a6a',aSet));
-  blk('g0',_qtTicketsBlock('🎯⁰','Gülsis Sıfır',src.g0,game,'#0a9a6a',aSet));
+  blk('aiBlk',_qtTicketsBlock('🤖','AI Bilet Üretici',src.aiB,game,'#0a9a6a',aSet,_oynSonrakiGun(prior)));
+  blk('g0',_qtTicketsBlock('🎯⁰','Gülsis Sıfır',src.g0,game,'#0a9a6a',aSet,_oynSonrakiGun(prior)));
   if(src.ni.length){
-    blk('ni',_qtTicketsBlock('🏁','Nihai',src.ni,game,'#c2410c',aSet));
+    blk('ni',_qtTicketsBlock('🏁','Nihai',src.ni,game,'#c2410c',aSet,_oynSonrakiGun(prior)));
     const niPairs=_niConsecPairs(src.ni);
     if(niPairs.length){
       const pk=(aSet?'_qtNiPairsT':'_qtNiPairs');window[pk]='Nihai — Ardışık Sayılar ('+game.name+')\n'+niPairs.map(p=>p[0]+'-'+p[1]).join('  ');
@@ -21340,6 +21387,7 @@ function _qtAiBlock(game,prior,src,aSet){
   const K=_QT_BUNDLE_K;
   const C=_qtCombineWeights(game,prior,src);
   let tickets=[];try{tickets=_niGenBundle(game,prior,K,{wMap:C.wMap,lo:C.lo,hi:C.hi,ranked:C.ranked},_QT_NET);}catch(e){}
+  tickets=_oynUygula(game.id,tickets,_oynSonrakiGun(prior));
   const topNums=C.ranked.filter(n=>C.tally[n]>0).slice(0,cnt*2);
   const pick=C.ranked.filter(n=>C.tally[n]>0).slice(0,cnt).sort((a,b)=>a-b);
   if(!aSet)window._qtAiTk='Hızlı Tahmin — Birleşik AI ('+game.name+')\nEn güçlü '+cnt+': '+pick.join(' ')+'\n'+tickets.map(t=>[...t.main,...t.bonus].join(' - ')).join('\n');
