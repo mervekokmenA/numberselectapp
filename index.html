@@ -10054,9 +10054,15 @@ async function _devirRender(){
   const gid=(state&&state.selectedGame)||'';if(gid!=='super'){el.style.display='none';return;}
   try{
     const v=await _devirYukle();await _oynYukle();const a=_devirAyarGecerli(_lsOku('_devirAyar',{}));
-    const dev=a.devir!=null?a.devir:(v&&v.devir)||null;
     const kay=_oynVeri&&_oynVeri.super?_oynVeri.super:{},ds=Object.keys(kay).sort().slice(-10);
-    if(!dev||!ds.length){el.style.display='';el.innerHTML='<div class="hs-bar"><span class="hs-yeni">💰 Süper Loto devir göstergesi</span></div><div style="font-size:.68rem;color:var(--muted);padding:6px">Devir ya da ikramiye verisi yok; aşağıdan devir tutarını elle girebilirsiniz.</div>';return;}
+    const sonC=((_kbGetDraws('super')||[])[0]||{}).date||'',sonI=ds[ds.length-1]||'';
+    const d6=Object.keys(kay).filter(d=>d>=((v&&v.tarih)||'9999')).sort().reverse().find(d=>(kay[d].ik.find(x=>x[0]==='6')||[0,0])[1]>0);   // devir tarihinden sonra 6 bilen çıktıysa eski devir GEÇERSİZ
+    const dev=a.devir!=null?a.devir:(d6?null:(v&&v.devir)||null);
+    const uyari=[];if(d6&&a.devir==null)uyari.push(`${d6} çekilişinde 6 bilen var — eski devir kullanılmıyor, güncel tutarı elle girin`);
+    else if(a.devir==null&&v&&v.tarih&&sonC&&v.tarih<sonC)uyari.push(`devir verisi eski (${v.tarih}; son çekiliş ${sonC})`);
+    if(sonI&&sonC&&sonI<sonC)uyari.push(`ikramiye verisi eski (${sonI}; son çekiliş ${sonC})`);
+    const uyHtml=uyari.length?`<div style="font-size:.66rem;color:#b45309;font-weight:700;padding:2px 0">⚠️ ${uyari.map(_buEsc).join(' · ')}</div>`:'';
+    if(!dev||!ds.length){el.style.display='';el.innerHTML='<div class="hs-bar"><span class="hs-yeni">💰 Süper Loto devir göstergesi</span></div>'+uyHtml+'<div style="font-size:.68rem;color:var(--muted);padding:6px">Devir ya da ikramiye verisi yok; aşağıdan devir tutarını elle girebilirsiniz.</div>';return;}
     const tut={},say=[];[5,4,3,2].forEach(k=>{const l=ds.map(d=>(kay[d].ik.find(x=>x[0]===String(k))||[])[2]).filter(x=>x>0);tut[k]=l.length?l.reduce((x,y)=>x+y,0)/l.length:0;});
     ds.forEach(d=>{const t2=kay[d].ik.find(x=>x[0]==='2');if(t2&&t2[1]>0)say.push(t2[1]/(_DEVIR_P[2]/_DEVIR_N));});say.sort((x,y)=>x-y);const kolonS=say.length?say[Math.floor(say.length/2)]:4.5e6;
     const h=_devirHesap({devir:dev,kolon:a.kolon,vergi:a.vergi,istisna:a.istisna,tutar:tut,kolonSayisi:kolonS});
@@ -10064,6 +10070,7 @@ async function _devirRender(){
     const ust=h.toplam>=a.kolon;
     el.style.display='';
     el.innerHTML=`<div class="hs-bar"><span class="hs-yeni">💰 Süper Loto devir göstergesi</span></div>
+    ${uyHtml}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:6px 0;font-size:.68rem">
       <div><div style="color:var(--muted)">Güncel devir${v&&v.tarih&&a.devir==null?` (${_buEsc(v.tarih)})`:' (elle)'}</div><strong>${_buEsc(mil(dev))}</strong></div>
       <div><div style="color:var(--muted)">Kolon bedeli</div><strong>${fmt(a.kolon)} TL</strong></div>

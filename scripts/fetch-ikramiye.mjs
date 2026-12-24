@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Çekiliş başına ikramiye kademeleri (kazanan kişi sayısı + kişi başı tutar) — mynet.com sonuç sayfasından.
-// Kullanım: NODE_USE_ENV_PROXY=1 node scripts/fetch-ikramiye.mjs [--game=super] [--from=2024-09-01] [--max=400] [--bekle=1500]
+// Kullanım: NODE_USE_ENV_PROXY=1 node scripts/fetch-ikramiye.mjs [--game=super] [--from=2024-09-01 | --gun=21] [--max=400] [--bekle=1500]
 // Çıktı: data/ikramiye.json  { "<oyun>": { "<YYYY-MM-DD>": { n:[ana sayılar], joker, ik:[[kademe,kişi,tutar],…] } }, "_yok": {…} }
 // KURALLAR: istekler YAVAŞ (varsayılan 1,5 sn), sonuç önbellekte (data/ikramiye.json; var olan tarih tekrar istenmez),
 // 403/429 gelirse HEMEN DURUR (çıkış kodu 3), 404 = o gün çekiliş yok (`_yok`'a yazılır), ağ hatasında en çok 2 deneme.
@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 const KOK = fileURLToPath(new URL('..', import.meta.url));
 const INDEX = KOK + 'index.html', CIKTI = KOK + 'data/ikramiye.json';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => { const m = /^--([^=]+)=(.*)$/.exec(a); return m ? [m[1], m[2]] : [a.replace(/^--/, ''), '1']; }));
-const BEKLE = Math.max(800, +arg.bekle || 1500), MAX = Math.max(1, +arg.max || 400), BASLA = /^\d{4}-\d{2}-\d{2}$/.test(arg.from || '') ? arg.from : '2024-09-01';
+const BEKLE = Math.max(800, +arg.bekle || 1500), MAX = Math.max(1, +arg.max || 400), GUN = Math.max(0, +arg.gun || 0), BASLA = GUN ? new Date(Date.now() - GUN * 864e5).toISOString().slice(0, 10) : /^\d{4}-\d{2}-\d{2}$/.test(arg.from || '') ? arg.from : '2024-09-01';
+const TAZE = new Date(Date.now() - 4 * 864e5).toISOString().slice(0, 10);   // son 4 günde 404 = henüz yayınlanmamış olabilir; kalıcı _yok'a yazılmaz
 const SLUG = { super: 'super-loto-sonuclari', sans: 'sans-topu-sonuclari', sayisal: 'sayisal-loto-sonuclari', onnumara: 'on-numara-sonuclari' };
 const AY = ['ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran', 'temmuz', 'agustos', 'eylul', 'ekim', 'kasim', 'aralik'];
 const AYTR = ['ocak', 'şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık'];
@@ -60,7 +61,7 @@ for (const g of oyunlar) {
     const [y, m, dd] = d.split('-').map(Number);
     const url = `https://www.mynet.com/sans-oyunlari/${SLUG[g]}/${String(dd).padStart(2, '0')}-${AY[m - 1]}-${y}`;
     istek++; const r = await getir(url);
-    if (r.yok) { (veri._yok[g] = veri._yok[g] || []).push(d); }
+    if (r.yok) { if (d < TAZE) (veri._yok[g] = veri._yok[g] || []).push(d); }
     else if (r.hata) console.warn('hata', g, d, r.hata);
     else {
       const k = ayristir(g, r.html, d);

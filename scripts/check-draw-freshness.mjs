@@ -50,6 +50,19 @@ function main() {
     latest[m[1]] = first ? (first.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || null : null;
   }
 
+  // ikramiye (odak oyunlar) ve devir verisi tazeliği — çekiliş verisinden 1 günden fazla geriyse bildir
+  const veriStale = [];
+  try {
+    const ik = JSON.parse(readFileSync(fileURLToPath(new URL('../data/ikramiye.json', import.meta.url)), 'utf8'));
+    for (const g of ['super', 'sans', 'onnumara']) {
+      const son = Object.keys(ik[g] || {}).sort().pop();
+      if (latest[g] && (!son || (Date.parse(latest[g]) - Date.parse(son)) > 86400000)) veriStale.push(`ikramiye ${g}: ${son || 'yok'} (çekiliş ${latest[g]})`);
+    }
+    const dv = JSON.parse(readFileSync(fileURLToPath(new URL('../data/devir.json', import.meta.url)), 'utf8'));
+    if (latest.super && dv.super && dv.super.tarih < latest.super) veriStale.push(`devir: ${dv.super.tarih} (çekiliş ${latest.super}) — elle güncellenmeli`);
+  } catch (e) { veriStale.push('ikramiye/devir okunamadı: ' + e.message); }
+  if (veriStale.length) console.log('VERİ: ' + veriStale.join(' | '));
+
   const today = trNow();
   const graceFrom = new Date(today.getTime() - GRACE_DAYS * 86400000);
   const stale = [];

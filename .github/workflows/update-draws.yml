@@ -36,15 +36,24 @@ jobs:
       - name: Sunucu tarafı veri dosyasını yaz (tarayıcı bunu okur; herkese açık vekil yok)
         run: node scripts/write-son-cekilisler.mjs
 
+      # İkramiye verisi (oynanma haritası + devir kartı). Kaynak 403/429 verirse betik 3 ile çıkar;
+      # continue-on-error sayesinde çekiliş güncellemesi yine commit edilir. Yalnız son 14 gün, oyun başına ≤4 istek.
+      - name: İkramiye verisini güncelle (Süper, Şans Topu, On Numara)
+        continue-on-error: true
+        run: |
+          for g in super sans onnumara; do
+            node scripts/fetch-ikramiye.mjs --game=$g --gun=14 --max=4 || { echo "ikramiye: $g alınamadı (çıkış $?)"; break; }
+          done
+
       - name: Değişiklik varsa commit ve push (sadece bu branch'e)
         run: |
-          if git diff --quiet -- index.html data/son-cekilisler.json; then
+          if git diff --quiet -- index.html data/son-cekilisler.json data/ikramiye.json; then
             echo "Yeni çekiliş verisi yok, commit atlanıyor."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html data/son-cekilisler.json
+          git add index.html data/son-cekilisler.json data/ikramiye.json
           git commit -m "Otomatik çekiliş güncellemesi $(date -u +%Y-%m-%d)"
           for i in 1 2 3 4; do
             if git pull --rebase origin claude/lottery-guessing-machine-ODD1U && git push origin HEAD:claude/lottery-guessing-machine-ODD1U; then
