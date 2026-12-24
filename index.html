@@ -9935,7 +9935,7 @@ function _buAyrik(g,K,adet,seed,ctx){
   if(!Number.isInteger(M)||M<2||M>99||!Number.isInteger(K)||K<1||K>M||!Number.isInteger(adet)||adet<1||adet>30)return [];
   const r=_buRng(seed),pu=ctx&&ctx.puan;
   const puan=n=>(pu&&Number.isFinite(+pu[n]))?+pu[n]:0;
-  const gur={};for(let n=1;n<=M;n++)gur[n]=r()*1e-6;   // yalnız eşitlik bozucu (tohumlu)
+  const gur={},es=ctx&&ctx.esit;for(let n=1;n<=M;n++)gur[n]=r()*1e-6+(es?(+es[n]||0)*1e-4:0);   // yalnız eşitlik bozucu (tohumlu; 🗺️ harita tüm sayılara ulaşınca küçük öncelik)
   let sira=Array.from({length:M},(_,i)=>i+1).sort((a,b)=>(puan(b)+gur[b])-(puan(a)+gur[a]));
   const hv0=ctx&&ctx.havuz instanceof Set&&ctx.havuz.size>=K?ctx.havuz:null;   // 🗺️ yalnız havuzdaki (az oynanan) sayılar
   if(hv0)sira=sira.filter(n=>hv0.has(n));
@@ -10138,15 +10138,21 @@ function _oynModel(gid,oncesi){
 // En az oynanan N sayı (artan katsayı; eşitlikte küçük sayı). Model yoksa null.
 function _oynAzOynanan(gid,N,oncesi){const m=_oynModel(gid,oncesi);if(!m)return null;const M=getGame(gid).max;
   return Array.from({length:M},(_,i)=>i+1).sort((a,b)=>m.katsayi[a]-m.katsayi[b]||a-b).slice(0,N);}
-function _oynHavuzBoy(gid){return gid==='sans'?15:18;}
+// Havuz = min(M, max(taban, bilet adedi × K)); taban: Süper 18, Şans 15, On Numara 40. Havuz tüm sayılara ulaşırsa harita yalnız EŞİTLİK BOZUCU olur (aşağıda _oynCtx).
+const _OYN_TABAN={super:18,sans:15,onnumara:40,sayisal:18};
+function _oynHavuzBoy(gid,adet,K){const M=getGame(gid).max,t=_OYN_TABAN[gid]||18,n=Math.max(1,Math.min(30,(adet|0)||1)),k=Math.max(1,(K|0)||1);return Math.min(M,Math.max(t,n*k));}
 // Ayar: localStorage['_oynAyar']={acik:bool}; bozuk → kapalı. Yalnız Süper/Sayısal/Şans'ta etkin (On Numara sınama geçene kadar kapalı; Hızlı On'da hiç yok).
 function _oynAyarGecerli(o){return {acik:!!(o&&typeof o==='object'&&!Array.isArray(o)&&o.acik===true)};}
 function _oynAcik(gid){try{return !!_OYN_HEDEF[gid]&&_oynAyarGecerli(_lsOku('_oynAyar',{})).acik&&!!_oynVeri&&!!_oynVeri[gid];}catch(e){return false;}}
 function _oynAyarYaz(acik){try{localStorage.setItem('_oynAyar',JSON.stringify({acik:!!acik}));}catch(e){showToast('⚠️ Ayar kaydedilemedi');}}
 // ctx.havuz (Set) → bilet üreticileri yalnız havuz sayılarını kullanır
-function _oynCtx(g,ctx,oncesi){
+function _oynCtx(g,ctx,oncesi,adet,K){
   if(!_oynAcik(g.id))return ctx;
-  const h=_oynAzOynanan(g.id,_oynHavuzBoy(g.id),oncesi);if(!h)return ctx;
+  const N=_oynHavuzBoy(g.id,adet,K),h=_oynAzOynanan(g.id,N,oncesi);if(!h)return ctx;
+  if(N>=g.max){   // havuz tüm sayılara ulaşıyor → harita yalnız eşitlik bozucu (az oynanan = hafif öncelik), havuz kısıtı YOK
+    const m=_oynModel(g.id,oncesi);if(!m)return ctx;const esit=new Float64Array(g.max+1);
+    h.forEach((n,i)=>{esit[n]=1-i/Math.max(1,h.length-1);});
+    return Object.assign({},ctx||{},{esit});}
   return Object.assign({},ctx||{},{havuz:new Set(h)});}
 async function _oynToggle(){
   const gid=(state&&state.selectedGame)||GAMES[0].id;
@@ -10229,7 +10235,7 @@ function _buTk(g,K,c,adet,yapi,an){
   const br=_buRng(seed^0x5bd1e995);
   const bp=g.bonusMax?_buKar(Array.from({length:g.bonusMax},(_,i)=>i+1),br):[];   // Şans: bonus biletler arasında FARKLI (10 bilet → 10 ayrı +sayı; 'en az bir bilet +sayıyı tutar' olasılığı 10/14)
   const P=(c.prior||[]).slice(0,600).map(ana).filter(d=>d.length),ctx=an==='rastgele'?null:_buAnBaglam(an,P,g.max,K);
-  return _buBilet(g,K,adet,yapi,seed^(_qtHash(an)>>>0),son,_oynCtx(g,ctx,c.hedef)).map((m,i)=>({main:m,bonus:g.id==='sans'&&bp.length?[bp[i%bp.length]]:[]}));
+  return _buBilet(g,K,adet,yapi,seed^(_qtHash(an)>>>0),son,_oynCtx(g,ctx,c.hedef,adet,K)).map((m,i)=>({main:m,bonus:g.id==='sans'&&bp.length?[bp[i%bp.length]]:[]}));
 }
 function _buKolon(g,K,c,adet,yapi,idp,an){
   an=_buAnGecerli(an);
@@ -21640,7 +21646,7 @@ function _ai3Bilet(g,K,c,S,et){
   const seed=(c.actual||yapi==='ayrik')?(_qtHash(g.id+'|'+et+'|'+yapi+'|'+c.hedef+'|'+K)>>>0):_buTohum(g.id+'|'+et+'|'+K);
   const son=new Set(_buAna(g,c.prior&&c.prior[0])),br=_buRng(seed^0x2f1d3c4b);
   const bp=g.bonusMax?_buKar(Array.from({length:g.bonusMax},(_,i)=>i+1),br):[];
-  return _buBilet(g,K,3,yapi,seed,son,_oynCtx(g,{puan:S.puan,an:'ai3'},c.hedef)).map((m,i)=>({main:m,bonus:g.id==='sans'&&bp.length?[bp[i%bp.length]]:[]}));
+  return _buBilet(g,K,3,yapi,seed,son,_oynCtx(g,{puan:S.puan,an:'ai3'},c.hedef,3,K)).map((m,i)=>({main:m,bonus:g.id==='sans'&&bp.length?[bp[i%bp.length]]:[]}));
 }
 function _ai3KolonHtml(g,K,c,ek){
   let S=_ai3Skorlar(g,K,c.prior,c.hedef);const et=(ek&&ek.on)||'ai3';
