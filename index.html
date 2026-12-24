@@ -555,6 +555,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
  #nnGrid,#npGrid{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 }
 :has(>select[id$="Date3"]),:has(>select[id$="DateSel3"]){grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#navBtn-hizlion{display:none!important}
 </style>
 </head>
 <body>
@@ -639,6 +640,7 @@ input.counter-val{background:rgba(0,0,0,.04)}
  </div>
 </div>
 <div class="col-left" id="page-generator" style="grid-column:1/-1;min-width:0">
+<div class="card" id="ozetKart" data-ny-yok="1" data-ex-atla="1" data-kn-atla="1" style="margin-bottom:12px"></div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start;margin-bottom:12px">
  <div class="card">
   <div class="ho-ust"><div class="hs-sec-h" style="margin:0">📜 SON ÇEKİLİŞ SONUÇLARI</div><button class="ho-btn" onclick="_globalVeriKontrol()" title="Seçili oyunun eksik çekilişlerini kaynaktan getir">🔄 Sonuçları güncelle</button></div>
@@ -1437,10 +1439,10 @@ input.counter-val{background:rgba(0,0,0,.04)}
 <script>
 // ── Game definitions (corrected) ─────────────────────────────
 const GAMES = [
-  { id:'sans',     name:'Şans Topu',    emoji:'🔴', count:5,  max:34, bonusCount:1, bonusMax:14, mainColor:'white', bonusColor:'red',  range:'5/34 + 1/14',  drawCount:6  },
   { id:'super',    name:'Süper Loto',   emoji:'⭐', count:6,  max:60, bonusCount:0, bonusMax:0,  mainColor:'gold',  bonusColor:'',     range:'6 / 60',       drawCount:6  },
-  { id:'sayisal',  name:'Sayısal Loto', emoji:'🔵', count:7,  max:90, bonusCount:1, bonusMax:90, mainColor:'blue',  bonusColor:'red',  range:'7/90 + Süperstar', drawCount:8  },
+  { id:'sans',     name:'Şans Topu',    emoji:'🔴', count:5,  max:34, bonusCount:1, bonusMax:14, mainColor:'white', bonusColor:'red',  range:'5/34 + 1/14',  drawCount:6  },
   { id:'onnumara', name:'On Numara',    emoji:'🟢', count:10, max:80, bonusCount:0, bonusMax:0,  mainColor:'white', bonusColor:'',     range:'10 / 80',      drawCount:22 },
+  { id:'sayisal',  name:'Sayısal Loto', emoji:'🔵', count:7,  max:90, bonusCount:1, bonusMax:90, mainColor:'blue',  bonusColor:'red',  range:'7/90 + Süperstar', drawCount:8  },
 ];
 
 // ── Real historical draw data ────────────────────────────────
@@ -6421,7 +6423,7 @@ function _drawSatirAyir(line){const dm=line.match(/^(\d{4}-\d{2}-\d{2})/);if(!dm
 
 // ── State ────────────────────────────────────────────────────
 const state = {
-  selectedGame:(()=>{const d=new Date().getDay();const sch={super:[0,2,4],sayisal:[1,3,6],sans:[3,0],onnumara:[1,5]};return['super','sayisal','sans','onnumara'].find(g=>sch[g].includes(d))||'super';})(), selectedAlgo:'sislcg',
+  selectedGame:'super', selectedAlgo:'sislcg',
   ticketCount:10, coverageMode:true, btCount:10, btAlgo2:'smart', btCount2:10, btRunCount2:0, btFilter5:false, btFilter5_2:false, btFilter4:false, btFilter5high:false, btFilter6:false, genDisplayFilter3:false, analysisWindow:999, pastDraws:[], frequency:{},
   savedTickets:[], totalGenerated:0, lastTickets:null, genRunCount:0, btRunCount:0,
   datedDraws:[], btHistory:[],
@@ -9995,27 +9997,31 @@ function _karneKayitGecerli(k){
 function _karneOku(){const a=_lsOku(_KARNE_KEY,[]);return (Array.isArray(a)?a:[]).slice(0,500).map(_karneKayitGecerli).filter(Boolean);}
 function _karneYaz(l){try{localStorage.setItem(_KARNE_KEY,JSON.stringify(l.slice(0,500)));return true;}catch(e){showToast('⚠️ Karne kaydedilemedi (depolama dolu/kapalı)');return false;}}
 function _karneRastgele(g,K,adet,tohum){const br=_buRng(tohum>>>0),out=[];while(out.length<adet){const t=_buKar(Array.from({length:g.max},(_,i)=>i+1),br).slice(0,K).sort((a,b)=>a-b);out.push(t);}return out;}
-function _karneKaynaklar(g,K,hedef){
+async function _karneKaynaklar(g,K,hedef){
+  const ara=()=>new Promise(r=>setTimeout(r,0));
   const draws=_kbGetDraws(g.id)||[],c={hedef,actual:null,prior:draws},out=[];
   const ekle=(kaynak,harita,f)=>{const eski=_OYN_ZORLA;_OYN_ZORLA=harita;try{const t=f();if(t&&t.length)out.push({kaynak,biletler:t.map(x=>x.main),arti:g.id==='sans'?t.map(x=>(x.bonus||[])[0]):null});}catch(e){console.warn('karne '+kaynak,e);}finally{_OYN_ZORLA=eski;}};
-  const ai=()=>{const S=_ai3Skorlar(g,K,draws,hedef);return S&&S.kay&&S.kay.length?_ai3Bilet(g,K,c,S):null;};
-  if(_OYN_HEDEF[g.id]&&_oynVeri&&_oynVeri[g.id])ekle('ai3h',true,ai);
-  ekle('ai3',false,ai);
+  let S=null;try{S=_ai3Skorlar(g,K,draws,hedef);}catch(e){console.warn('karne skor',e);}await ara();
+  const ai=()=>S&&S.kay&&S.kay.length?_ai3Bilet(g,K,c,S):null;
+  if(_OYN_HEDEF[g.id]&&_oynVeri&&_oynVeri[g.id])ekle('ai3h',true,ai);await ara();
+  ekle('ai3',false,ai);await ara();
   ekle('ens',false,()=>_buTk(g,K,c,10,'ayrik','ens'));
   ekle('rast',false,()=>{const tohum=_qtHash('rast|'+g.id+'|'+hedef),br=_buRng((tohum^7)>>>0);return _karneRastgele(g,K,10,tohum).map(main=>({main,bonus:g.id==='sans'?[1+Math.floor(br()*14)]:[]}));});
   if(g.id==='sayisal'){try{const say={};draws.slice(0,30).forEach(d=>_buAna(g,d).forEach(n=>{say[n]=(say[n]||0)+1;}));
     const top=Object.keys(say).map(Number).sort((a,b)=>say[b]-say[a]||a-b).slice(0,K).sort((a,b)=>a-b);if(top.length===K)out.push({kaynak:'sicak',biletler:[top]});}catch(e){}}
   return out;}
 // Tek oyunun sıradaki çekilişini kilitler. dönüş {hedef,yeni,red} ya da {hata}
-function _karneKilitleOyun(gid){
+async function _karneKilitleOyun(gid){
   const g=getGame(gid),K=gid==='sayisal'?6:g.count,hedef=_karneHedef(gid);
   if(!hedef)return {hata:'Sıradaki çekiliş tarihi bulunamadı'};
   if(hedef<=(((_kbGetDraws(gid)||[])[0]||{}).date||''))return {hata:'Bu çekiliş zaten yapılmış'};
-  const liste=_karneOku(),kayitli=new Set(liste.map(x=>x.id));
+  let liste=_karneOku(),kayitli=new Set(liste.map(x=>x.id));
   const bekl=['ai3','ens','rast'].concat(_OYN_HEDEF[gid]&&_oynVeri&&_oynVeri[gid]?['ai3h']:[]);
   if(bekl.every(k=>kayitli.has(gid+'|'+hedef+'|'+k)))return {hedef,yeni:0,red:bekl.length};
   let yeni=0,red=0;
-  _karneKaynaklar(g,K,hedef).forEach(s=>{
+  const kaynaklar=await _karneKaynaklar(g,K,hedef);
+  liste=_karneOku();kayitli=new Set(liste.map(x=>x.id));   // beklerken eklenenleri ezme
+  kaynaklar.forEach(s=>{
     const id=gid+'|'+hedef+'|'+s.kaynak;if(kayitli.has(id)){red++;return;}   // KİLİTLİ — değiştirilemez
     const rt=_qtHash('karne|'+id),br=_buRng((rt^13)>>>0);
     const k=_karneKayitGecerli({oyun:gid,hedef,kaynak:s.kaynak,ad:_KARNE_AD[s.kaynak],biletler:s.biletler,arti:s.arti,rarti:gid==='sans'?s.biletler.map(()=>1+Math.floor(br()*14)):null,
@@ -10026,15 +10032,16 @@ function _karneKilitleOyun(gid){
   return {hedef,yeni,red};}
 async function _karneKilitle(){
   await _oynYukle();
-  const gid=(state&&state.selectedGame)||GAMES[0].id,r=_karneKilitleOyun(gid);
+  const gid=(state&&state.selectedGame)||GAMES[0].id,r=await _karneKilitleOyun(gid);
   if(r.hata){showToast('⚠️ '+r.hata);return;}
   showToast(r.yeni?`🔒 ${r.yeni} tahmin kilitlendi (${r.hedef})`+(r.red?`, ${r.red} zaten kilitliydi`:''):'🔒 Bu çekiliş için tahminler zaten kilitli — değiştirilemez');
   _karneRender();}
 // Sayfa açılışında odak oyunların (Süper, Şans, On Numara) sıradaki çekilişi kendiliğinden kilitlenir; oyunlar ayrı görevlerde
 function _karneOtomatik(){
   const l=['super','sans','onnumara'];
-  _oynYukle().then(()=>{const adim=i=>{if(i>=l.length){try{_karneRender();}catch(e){}return;}setTimeout(()=>{try{_karneKilitleOyun(l[i]);}catch(e){console.warn('oto kilit',l[i],e);}adim(i+1);},400);};adim(0);}).catch(e=>console.warn('oto kilit',e));}
-setTimeout(_karneOtomatik,7000);
+  _oynYukle().then(()=>{const adim=i=>{if(i>=l.length){try{_karneRender();}catch(e){}return;}setTimeout(async()=>{try{await _karneKilitleOyun(l[i]);}catch(e){console.warn('oto kilit',l[i],e);}adim(i+1);},400);};adim(0);}).catch(e=>console.warn('oto kilit',e));}
+setTimeout(_karneOtomatik,3000);
+setTimeout(_ozetRender,0);
 // Gerçek ikramiye (brüt TL, kişi başı tutar) — ikramiye verisi yoksa null
 function _karneIkramiye(k,d,biletler,artilar){const v=_oynVeri&&_oynVeri[k.oyun]&&_oynVeri[k.oyun][k.hedef];if(!v)return null;
   const a=new Set(_buAna(getGame(k.oyun),d)),b=(d.bonus||[])[0];
@@ -10043,7 +10050,22 @@ function _karnePuan(k){const g=getGame(k.oyun),d=(_kbGetDraws(k.oyun)||[]).find(
   const a=new Set(_buAna(g,d)),es=_yeniEsik(k.oyun,k.biletler[0].length),net=t=>t.filter(n=>a.has(n)).length;
   const f=l=>{const ns=l.map(net);return {ort:ns.reduce((x,y)=>x+y,0)/ns.length,en:Math.max(...ns),es:ns.filter(n=>n>=es).length,adet:ns.length};};
   return {k:f(k.biletler),r:f(k.rastgele),es,tl:_karneIkramiye(k,d,k.biletler,k.arti),rtl:_karneIkramiye(k,d,k.rastgele,k.rarti)};}
+// Ana Sayfa özeti: 3 odak oyunun sıradaki çekilişi + kilitlenmiş AI 3 biletleri (karne kaydından; yeniden hesap yok)
+function _ozetRender(){
+  const el=document.getElementById('ozetKart');if(!el)return;
+  try{
+    const liste=_karneOku();
+    el.innerHTML='<div class="hs-sec-h" style="margin:0 0 6px">🎯 SIRADAKİ ÇEKİLİŞLER · 🧠 AI 3 BİLET</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px">'
+    +['super','sans','onnumara'].map(gid=>{const g=getGame(gid),h=_karneHedef(gid),kaynak=_oynSecim(gid)?'ai3h':'ai3';
+      const k=liste.find(x=>x.oyun===gid&&x.hedef===h&&x.kaynak===kaynak)||liste.find(x=>x.oyun===gid&&x.hedef===h&&x.kaynak==='ai3');
+      const sat=k?k.biletler.map((t,i)=>t.join(' ')+(k.arti?' + '+k.arti[i]:'')):[];
+      return `<div style="border:1px solid var(--border);border-radius:10px;padding:8px;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.72rem;font-weight:800"><span>${g.emoji} ${_buEsc(g.name)} · ${_buEsc(h||'—')} ${_buEsc(_CEKILIS_SAAT[gid])}</span>`
+        +(sat.length?`<button class="copy-btn" data-txt="${_buEsc(sat.join('\n'))}" onclick="_caCopy(this.dataset.txt);showToast('📋 Biletler kopyalandı')" style="font-size:.56rem;padding:2px 7px">📋</button>`:'')+'</div>'
+        +(sat.length?sat.map(x=>`<div style="font-family:monospace;font-size:.72rem;margin-top:3px">${_buEsc(x)}</div>`).join(''):'<div style="font-size:.64rem;color:var(--muted);margin-top:3px">Hazırlanıyor…</div>')+'</div>';}).join('')+'</div>';
+  }catch(e){console.warn('özet',e);el.innerHTML='<div style="font-size:.68rem;color:var(--muted)">⚠️ Özet hazırlanamadı.</div>';}
+}
 function _karneRender(){
+  _ozetRender();
   const el=document.getElementById('karneKart');if(!el)return;
   try{
     const gid=(state&&state.selectedGame)||GAMES[0].id,liste=_karneOku().filter(k=>k.oyun===gid);
@@ -10550,9 +10572,14 @@ const _OYUN_SETTERS=['selectGame','_chtSetGame','_kazananSetGame','_hsSetGame','
 function _globalOyunRender(){
   const row=document.getElementById('globalOyunRow');if(!row)return;
   const gid=(_SPLG.on&&_SPLG.L!==_SPLG.R)?null:((state&&state.selectedGame)||GAMES[0].id);   // bölünmüş ekranda pencereler farklı oyundaysa çubukta vurgu yok
+  const dg=_digerAcik||gid==='sayisal';
   row.innerHTML=GAMES.map(g=>{const a=g.id===gid;
-    return `<button onclick="_globalOyunSec('${g.id}')" style="font-size:.7rem;padding:4px 11px;border-radius:8px;border:1px solid ${a?'rgba(16,185,129,.7)':'var(--border)'};background:${a?'rgba(16,185,129,.14)':'var(--surface2)'};color:${a?'#0a9a6a':'var(--muted)'};cursor:pointer;font-weight:${a?700:400}">${g.emoji} ${g.name}</button>`;}).join('');
+    const ayrac=g.id==='sayisal'?`<button onclick="_digerAc()" aria-expanded="${dg}" style="font-size:.7rem;padding:4px 11px;border-radius:8px;border:1px dashed var(--border);background:var(--surface2);color:var(--muted);cursor:pointer">Diğer oyunlar ${dg?'▴':'▾'}</button>`:'';
+    if(g.id==='sayisal'&&!dg)return ayrac;
+    return ayrac+`<button onclick="_globalOyunSec('${g.id}')" style="font-size:.7rem;padding:4px 11px;border-radius:8px;border:1px solid ${a?'rgba(16,185,129,.7)':'var(--border)'};background:${a?'rgba(16,185,129,.14)':'var(--surface2)'};color:${a?'#0a9a6a':'var(--muted)'};cursor:pointer;font-weight:${a?700:400}">${g.emoji} ${g.name}</button>`;}).join('')+(dg?`<button onclick="showMainPage('hizlion')" style="font-size:.7rem;padding:4px 11px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer">⚡ Hızlı On</button>`:'');
 }
+let _digerAcik=false;
+function _digerAc(){_digerAcik=!_digerAcik;_globalOyunRender();}
 function _globalOyunSec(gid){
   if(!_oyunGecerli(gid))return;
   try{state.selectedGame=gid;}catch(e){}
@@ -12756,10 +12783,22 @@ function _nnCore(game,prior,K){
   return {tickets,C,top:top.sort((a,b)=>a-b),uni:[...uni].sort((a,b)=>a-b)};
 }
 function _cbCompute(game,prior){return _optApply(game,prior,_cbComputeRaw(game,prior));}
-function _cbComputeRaw(game,prior){
+// _cbCompute'un parçalı hali: ≈40 ms'de bir ana iş parçacığını bırakır (tek görev 200 ms'yi aşmasın). Sonuç aynı hesaptır.
+async function _cbComputeAdimli(game,prior){
+  // 🧠 Birleşik AI'nin ilk çağrısı ağırdır (ağırlık kalibrasyonu 10 geçmiş çekilişi dener): kaynak puanları parça parça önbelleğe alınır
+  try{const n=prior.map(d=>({nums:(d.nums||[]).slice(0,game.count),bonus:d.bonus||[]}));
+    for(let i=0;i<=10&&n.length-i>=8;i++){_aiAnKq(game,n.slice(i));await new Promise(r=>setTimeout(r,0));}}catch(e){}
+  const tally={};for(let n=1;n<=game.max;n++)tally[n]=0;let t0=performance.now();
+  const freq=buildFreq(prior);
+  for(const a of ALGOS){const say={};   // _caCandidates ile aynı hesap, her üretim arasında bırakılabilir (🧠 Birleşik tek çağrıda ≈35 ms)
+    for(let i=0;i<10;i++){try{const td=generateNumbers(game,a.id,freq,prior,{raw:true});if(td&&td.main)td.main.forEach(n=>{if(n>=1&&n<=game.max)say[n]=(say[n]||0)+1;});}catch(e){}
+      if(performance.now()-t0>40){await new Promise(r=>setTimeout(r,0));t0=performance.now();}}
+    Object.keys(say).map(Number).sort((x,y)=>say[y]-say[x]||x-y).slice(0,game.count+3).forEach(n=>{tally[n]++;});}
+  return _optApply(game,prior,_cbComputeRaw(game,prior,tally));}
+function _cbComputeRaw(game,prior,hazir){
   const max=game.max,cnt=game.count,nA=ALGOS.length;
   const consTally={};for(let n=1;n<=max;n++)consTally[n]=0;
-  ALGOS.forEach(a=>{_caCandidates(game,a.id,prior,10).slice(0,cnt+3).forEach(c=>{consTally[c.n]++;});});
+  if(hazir)Object.assign(consTally,hazir);else ALGOS.forEach(a=>{_caCandidates(game,a.id,prior,10).slice(0,cnt+3).forEach(c=>{consTally[c.n]++;});});
   const wMap={};for(let n=1;n<=max;n++)wMap[n]=Math.pow((consTally[n]/nA)+0.12,1.7)+0.02;
   const sums=prior.map(x=>_estTicketSum(x.nums,cnt)).filter(x=>x>0).sort((a,b)=>a-b);
   const lo=sums[Math.floor(sums.length*0.15)]||0,hi=sums[Math.floor(sums.length*0.85)]||max*cnt;
@@ -13111,9 +13150,9 @@ const _SN_SYSTEMS={
 function _snR(draws,i){const d=draws[i];if(!d)return null;return {main:[...(d.nums||[])].sort((a,b)=>a-b),bonus:[...(d.bonus||[])]};}
 const _QT_BUNDLE_K=12;
 const _QT_NET={net:true};
-function _qtBuildSources(game,prior){
+function _qtBuildSources(game,prior,preCb){
   let aiB=[],g0=[],ni=[],yak=[],ga=null;
-  try{aiB=_cbGenBundle(game,prior,_QT_BUNDLE_K,undefined,_QT_NET);}catch(e){}
+  try{aiB=_cbGenBundle(game,prior,_QT_BUNDLE_K,preCb,_QT_NET);}catch(e){}
   try{g0=(typeof _g0GenBundle==='function')?_g0GenBundle(game,prior,_QT_BUNDLE_K):[];}catch(e){}
   try{ni=_niGenBundle(game,prior,_QT_BUNDLE_K,_niCompute(game,prior),_QT_NET);}catch(e){}
   try{yak=_coverageBundle(game,'axrecency',_QT_BUNDLE_K,buildFreq(prior),prior);}catch(e){}
@@ -18332,10 +18371,17 @@ function _htsSatirIcin(gid,actual){
   const idx=draws.findIndex(d=>d.date===actual.date);
   return idx>=0?idx+1:0;
 }
-function _htsBuildCol(mode,gid,prior,actual){
+const _htsSira={};   // sütun başına son istek (eski hesap yeni seçimi ezmesin)
+async function _htsBuildColAdimli(mode,gid,prior,actual){
+  const tk=_htsSira[mode]=(_htsSira[mode]||0)+1;
+  try{const cb=await _cbComputeAdimli(getGame(gid),prior);await new Promise(r=>setTimeout(r,0));
+    return tk===_htsSira[mode]?_htsBuildCol(mode,gid,prior,actual,cb):undefined;
+  }catch(e){console.warn('anlık sütun',e);if(tk!==_htsSira[mode])return undefined;if(typeof showToast==='function')showToast('⚠️ Anlık sütun hesaplanamadı');return null;}
+}
+function _htsBuildCol(mode,gid,prior,actual,cb){
   const game=getGame(gid);
   const aSet=actual?new Set([...(actual.nums||[]),...(actual.bonus||[])]):null;
-  const src=_qtBuildSources(game,prior);
+  const src=_qtBuildSources(game,prior,cb);
   const L=_ozetUstListeleri(game,src,aSet,actual);
   const satir=_htsSatirIcin(gid,actual);
   // Aynı sütun (oyun+tarih) yeniden üretiliyorsa önceki "Bulunan Sayılar" sonucu (pahalı, tekrar
@@ -18345,9 +18391,12 @@ function _htsBuildCol(mode,gid,prior,actual){
   const bulunan=(eski&&eski.gid===gid&&eski.actualDate===actualDate)?eski.bulunan:null;
   return{gid,game,prior,actual,actualDate,aSet,src,L,bulunan};
 }
-function _htsUret(){
+async function _htsUret(){
   const gid=_htsGame,draws=_kbGetDraws(gid);
-  _htsCol.htsLive=(draws&&draws.length>=60)?_htsBuildCol('htsLive',gid,draws,null):null;
+  _htsDates();
+  const col=(draws&&draws.length>=60)?await _htsBuildColAdimli('htsLive',gid,draws,null):null;
+  if(col===undefined||gid!==_htsGame)return;
+  _htsCol.htsLive=col;
   _htsDates();
   _htsRenderAll();
   // Kullanıcı isteği: 🚀 Üret artık 🔎 Bulunan Sayılar'ın ▶ Çalıştır'ını ve 🧠 Çekirdek Motor'un
@@ -18356,7 +18405,7 @@ function _htsUret(){
   // Çekirdek Motor bitince (asenkron öğrenme) Nihai/İlk Hane'nin kaynak filtresine 🧠 Çekirdek
   // Motor grubu eklenebilsin diye satırı bir daha çiziyoruz.
 }
-function _htsDateTest(slot){
+async function _htsDateTest(slot){
   slot=slot||'';
   const mode=slot==='3'?'htsTest3':slot==='2'?'htsTest2':'htsTest';
   const date=document.getElementById('htsDateSel'+slot)?.value||'';
@@ -18365,7 +18414,9 @@ function _htsDateTest(slot){
   const idx=draws.findIndex(d=>d.date===date);
   if(idx<0){_htsCol[mode]=null;_htsRenderAll();return;}
   const actual=draws[idx],prior=draws.slice(idx+1);
-  _htsCol[mode]=prior.length>=60?_htsBuildCol(mode,gid,prior,actual):null;
+  const col=prior.length>=60?await _htsBuildColAdimli(mode,gid,prior,actual):null;
+  if(col===undefined||gid!==_htsGame||(document.getElementById('htsDateSel'+slot)?.value||'')!==date)return;
+  _htsCol[mode]=col;
   _htsRenderAll();
   // Kullanıcı isteği: geçmiş test yüklenirken 🔎 Bulunan Sayılar'ın ▶ Çalıştır'ı da otomatik
   // basılsın — 🚀 Üret'in canlı sütun için zaten yaptığı şeyin (bkz. _htsUret) aynısı.
