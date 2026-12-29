@@ -62,4 +62,9 @@ for (const n of [30, 60]) { const r = await m._direktUret('onnumara', '2026-12-2
   for (let t = 0; t < N; t++) { var_.fill(0); for (let i = 0; i < 22; i++) { const j = i + Math.floor(rnd() * (80 - i)); const x = d[i]; d[i] = d[j]; d[j] = x; var_[d[i]] = 1; }
     for (const b of bil) { let c = 0; for (const v of b) c += var_[v]; if (c >= 6) { k++; break; } } }
   console.log('On Numara', n, 'bilet 6+:', (100 * k / N).toFixed(2) + '%'); }
+// harita sabitken bile çekilişler farklı bilet verir; en az oynanan 30 sayı kümesi (ilk 5 bilet) korunur
+{ const h = motor({ _oynModel: () => ({ katsayi: Array.from({ length: 61 }, (_, i) => i), egitim_bitis: '2026-12-27' }) });
+  const a = await h._direktUret('super', '2026-12-29', 10), b = await h._direktUret('super', '2026-12-31', 10);
+  assert.notDeepEqual(a.biletler, b.biletler);
+  for (const u of [a, b]) assert.deepEqual(u.biletler.slice(0, 5).flatMap(t => t.main).sort((x, y) => x - y), Array.from({ length: 30 }, (_, i) => i + 1)); }
 console.log('direkt testi geçti');

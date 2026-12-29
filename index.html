@@ -21997,6 +21997,10 @@ function _direktSira(M,kat,puanAl,tohum){
   let puan=null;const p=n=>{if(puan===null){try{puan=(puanAl&&puanAl())||false;}catch(e){console.warn('direkt puan',e);puan=false;}}return puan?(+puan[n]||0):0;};
   return s.sort((a,b)=>(kat[a]-kat[b])||(p(b)-p(a))||a-b);
 }
+// Çekilişe özel dizilim: harita sırası çekilişten çekilişe neredeyse değişmediği için (biletler hep aynı çıkıyordu) her kademenin KENDİ içinde tohumlu karıştırılır.
+// 1. kademe = en az oynanan 'boy' sayı (geniş grup), 2. kademe = kalanlar → az oynanan önceliği korunur; eşleme birebir olduğundan olasılık değişmez.
+const _DIREKT_KADEME={super:30,sans:20,onnumara:30};
+function _direktKaristir(sira,boy,tohum){const s=sira.slice(),r=_buRng(tohum);[[0,Math.min(boy,s.length)],[Math.min(boy,s.length),s.length]].forEach(([a,b])=>{for(let i=b-1;i>a;i--){const j=a+Math.floor(r()*(i-a+1));const t=s[i];s[i]=s[j];s[j]=t;}});return s;}
 // eşleme[etiket]=gerçek sayı (birebir)
 function _direktEsleme(biletler,M,sira){const e=new Array(M+1).fill(0);_direktEtiketSira(biletler,M).forEach((et,i)=>{e[et]=sira[i];});return e;}
 function _direktEsle(biletler,esleme,adet){return biletler.slice(0,adet).map(b=>b.map(n=>esleme[n]).sort((x,y)=>x-y));}
@@ -22011,9 +22015,9 @@ async function _direktUret(oyun,hedefTarih,adet){
     const tohum=_qtHash('direkt|'+oyun+'|'+hedefTarih)>>>0;
     const model=_oynModel(oyun,hedefTarih);
     const puanAl=()=>_ai3Skorlar(g,K,_kbGetDraws(oyun).filter(d=>d.date<hedefTarih),hedefTarih).puan;
-    const sira=_direktSira(M,model?model.katsayi:null,puanAl,tohum);
+    const sira=_direktKaristir(_direktSira(M,model?model.katsayi:null,puanAl,tohum),_DIREKT_KADEME[oyun],(tohum^0x2c1b3a59)>>>0);
     let artiS=null;
-    if(oyun==='sans'){const B=g.bonusMax||14,am=_oynModel(oyun,hedefTarih,'arti');artiS=_direktSira(B,am?am.katsayi:null,null,(tohum^0x5bd1e995)>>>0);}
+    if(oyun==='sans'){const B=g.bonusMax||14,am=_oynModel(oyun,hedefTarih,'arti');artiS=_direktKaristir(_direktSira(B,am?am.katsayi:null,null,(tohum^0x5bd1e995)>>>0),7,(tohum^0x17a4c3)>>>0);}
     const u=_direktKur(oyun,hedefTarih,adet,sira,artiS,tas);if(!u.hata)u.harita=model?model.egitim_bitis:null;
     return u;
   }catch(e){console.warn('direkt üret',e);return {hata:'Bilet üretilemedi.'};}
