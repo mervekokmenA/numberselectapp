@@ -9935,7 +9935,7 @@ function _k34Olc(g,K,draws,an,N,hedefId){
 // en azlayan, sonra yüksek puanlı sayı.
 function _buAyrik(g,K,adet,seed,ctx){
   const M=g.max;
-  if(!Number.isInteger(M)||M<2||M>99||!Number.isInteger(K)||K<1||K>M||!Number.isInteger(adet)||adet<1||adet>30)return [];
+  if(!Number.isInteger(M)||M<2||M>99||!Number.isInteger(K)||K<1||K>M||!Number.isInteger(adet)||adet<1||adet>(g.id==='onnumara'?60:30))return [];   // On Numara 60 (🎯 direkt motor)
   const r=_buRng(seed),pu=ctx&&ctx.puan;
   const puan=n=>(pu&&Number.isFinite(+pu[n]))?+pu[n]:0;
   const gur={},es=ctx&&ctx.esit;for(let n=1;n<=M;n++)gur[n]=r()*1e-6+(es?(+es[n]||0)*1e-4:0);   // yalnız eşitlik bozucu (tohumlu; 🗺️ harita tüm sayılara ulaşınca küçük öncelik)
@@ -21808,6 +21808,79 @@ function _ai3KolonHtml(g,K,c,ek){
     kop=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px"><button class="copy-btn" style="font-size:.62rem;padding:3px 9px" onclick="_caCopy(window['_ai3Cp_${idp}']);showToast('📋 Tüm biletler kopyalandı')">📋 Biletleri Kopyala</button>${_qtGroupCopyBtn(tk,'',g.name,et+'_'+idp)}</div>`;}
   return `<div style="font-size:.56rem;color:var(--muted)">${S.kay.map(k=>_buEsc(k.ad)).join(' · ')} · 🧩 Ayrık (ortak sayı yok)</div>${oz}${kop}`+_nnRenderTickets(g,tk,aSet,{kompakt:true,oyn:c.hedef,bonus:true,tc:c.actual?(c.prior||true):true});
 }
+
+// ═══ 🎯 DİREKT MOTOR (kullanıcı 2026-12-29, 'BUNU OYNA' Aşama 1): tek karar işlevi _direktUret ═══
+// VERİ MODELİ (data/kapsama-tasarimlari.json): {surum:tamsayı, super|sans:{M,K,esik:3, biletler:[[1..M, K tekil]] (sıra önemli), oran:[0..1, azalmayan]}} — geçersizse tümü reddedilir.
+// Tasarımdaki sayılar ETİKETTİR; gerçek sayılara BİREBİR eşlenir (olasılık değişmez). Süper/Şans: tasarımın ilk 'adet' bileti. On Numara: _buAyrik (≤60 bilet).
+// Tasarım yüklenemezse: _buAyrik, ≤30 bilet. Aynı veriyle aynı (oyun, hedef, adet) → aynı biletler (tohumdan başka rastgelelik yok).
+const _DIREKT_URL='data/kapsama-tasarimlari.json',_DIREKT_OYUN=['super','sans','onnumara'],_DIREKT_ENCOK={onnumara:60},_DIREKT_YEDEK=30;
+let _direktTasarim=null,_direktYukleniyor=null;
+function _direktTasarimGecerli(o,oyunlar){
+  try{
+    if(!o||typeof o!=='object'||Array.isArray(o)||!Number.isInteger(o.surum)||o.surum<1)return null;
+    const r={surum:o.surum};
+    for(const gid of ['super','sans']){
+      const t=o[gid],g=oyunlar(gid);
+      if(!t||t.M!==g.max||t.K!==g.count||t.esik!==3||!Array.isArray(t.biletler)||t.biletler.length<3||t.biletler.length>2000||!Array.isArray(t.oran)||t.oran.length!==t.biletler.length)return null;
+      const gor=new Set();
+      for(const b of t.biletler){
+        if(!Array.isArray(b)||b.length!==t.K||!b.every(n=>Number.isInteger(n)&&n>=1&&n<=t.M)||new Set(b).size!==t.K)return null;
+        const k=b.slice().sort((x,y)=>x-y).join(' ');if(gor.has(k))return null;gor.add(k);
+      }
+      if(!t.oran.every((v,i)=>Number.isFinite(v)&&v>=0&&v<=1&&(i===0||v>=t.oran[i-1])))return null;
+      r[gid]={M:t.M,K:t.K,esik:t.esik,biletler:t.biletler.map(b=>b.slice()),oran:t.oran.slice()};
+    }
+    return r;
+  }catch(e){return null;}
+}
+function _direktYukle(){
+  if(_direktTasarim)return Promise.resolve(_direktTasarim);if(_direktYukleniyor)return _direktYukleniyor;
+  _direktYukleniyor=fetch(_DIREKT_URL,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(j=>{const t=_direktTasarimGecerli(j,getGame);if(!t)throw new Error('geçersiz tasarım');_direktTasarim=t;return t;})
+    .catch(e=>{console.warn('kapsama tasarımı',e);_direktYukleniyor=null;try{showToast('⚠️ Kapsama tasarımı yüklenemedi');}catch(x){}return null;});
+  return _direktYukleniyor;
+}
+// Etiket sırası: önce ilk 3 biletin etiketleri, sonra ilk görülme sırasıyla diğerleri; hiç geçmeyen etiket sona
+function _direktEtiketSira(biletler,M){const s=[],gor=new Set(),ekle=n=>{if(!gor.has(n)){gor.add(n);s.push(n);}};biletler.forEach(b=>b.forEach(ekle));for(let n=1;n<=M;n++)ekle(n);return s;}
+// Gerçek sayı sırası: en az oynanan önce; eşitlikte puanı (AI 3) yüksek olan; kat yoksa sabit tohumlu karışım. puanAl yalnız eşitlik varsa çağrılır.
+function _direktSira(M,kat,puanAl,tohum){
+  const s=Array.from({length:M},(_,i)=>i+1);
+  if(!kat){const r=_buRng(tohum);for(let i=s.length-1;i>0;i--){const j=Math.floor(r()*(i+1));const t=s[i];s[i]=s[j];s[j]=t;}return s;}
+  let puan=null;const p=n=>{if(puan===null){try{puan=(puanAl&&puanAl())||false;}catch(e){console.warn('direkt puan',e);puan=false;}}return puan?(+puan[n]||0):0;};
+  return s.sort((a,b)=>(kat[a]-kat[b])||(p(b)-p(a))||a-b);
+}
+// eşleme[etiket]=gerçek sayı (birebir)
+function _direktEsleme(biletler,M,sira){const e=new Array(M+1).fill(0);_direktEtiketSira(biletler,M).forEach((et,i)=>{e[et]=sira[i];});return e;}
+function _direktEsle(biletler,esleme,adet){return biletler.slice(0,adet).map(b=>b.map(n=>esleme[n]).sort((x,y)=>x-y));}
+// Dönüş: {oyun,hedef,adet,biletler:[{main,bonus}],sira:[1..M],esleme|null,tasarim:surum|null,yontem:'tasarim'|'ayrik'|'yedek',harita:'YYYY-MM-DD'|null} | {hata:'…'}
+async function _direktUret(oyun,hedefTarih,adet){
+  try{
+    if(!_DIREKT_OYUN.includes(oyun))return {hata:'Bu oyunda hazır bilet yok.'};
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(hedefTarih||''))return {hata:'Çekiliş tarihi bulunamadı.'};
+    if(!Number.isInteger(adet)||adet<1)return {hata:'Bilet adedi geçersiz.'};
+    const g=getGame(oyun),M=g.max,K=g.count,tasarimli=oyun!=='onnumara';
+    const [,tas]=await Promise.all([_oynYukle(),tasarimli?_direktYukle():null]);
+    const tohum=_qtHash('direkt|'+oyun+'|'+hedefTarih)>>>0;
+    const model=_oynModel(oyun,hedefTarih);
+    const puanAl=()=>_ai3Skorlar(g,K,_kbGetDraws(oyun).filter(d=>d.date<hedefTarih),hedefTarih).puan;
+    const sira=_direktSira(M,model?model.katsayi:null,puanAl,tohum);
+    let main,esleme=null,yontem,n;
+    if(tasarimli&&tas){
+      const t=tas[oyun];n=Math.min(adet,t.biletler.length);
+      esleme=_direktEsleme(t.biletler,M,sira);main=_direktEsle(t.biletler,esleme,n);yontem='tasarim';
+    }else{
+      n=Math.min(adet,tasarimli?_DIREKT_YEDEK:_DIREKT_ENCOK[oyun]);
+      const puan=new Float64Array(M+1);sira.forEach((s,i)=>{puan[s]=(M-i)/M;});
+      main=_buAyrik(g,K,n,tohum,{puan});yontem=tasarimli?'yedek':'ayrik';
+    }
+    if(!main.length)return {hata:'Bilet üretilemedi.'};
+    let artiS=null;
+    if(oyun==='sans'){const B=g.bonusMax||14,am=_oynModel(oyun,hedefTarih,'arti');artiS=_direktSira(B,am?am.katsayi:null,null,(tohum^0x5bd1e995)>>>0);}
+    return {oyun,hedef:hedefTarih,adet:n,biletler:main.map((m,i)=>({main:m,bonus:artiS?[artiS[i%artiS.length]]:[]})),sira,esleme,
+      tasarim:yontem==='tasarim'?tas.surum:null,yontem,harita:model?model.egitim_bitis:null};
+  }catch(e){console.warn('direkt üret',e);return {hata:'Bilet üretilemedi.'};}
+}
+// ── direkt motor sonu ──
 
 // ═══════════ ⚖️ KARŞILAŞTIR (kullanıcı 2026-12-19: 'analizlerin hepsinin yanına, grup da bilet grubu da bir karşılaştır butonu; basınca birinci grup, başka yerde basınca ikinci grup; sağ altta süzülen ikonla popup: ortaklar; grup adı hafızada sol altta, ✕ ile silinir') ═══════════
 // VERİ MODELİ: grup {ad:string≤90, bil:number[][]≤300 (her biri ≤40 sayı 1..99), say:number[] (tekil, 1..99)}; hafıza = [A,B] (null = boş), localStorage['_karHaf'] ile saklanır (_karGrupGecerli ile doğrulanır; bozuk → boş).
