@@ -10180,6 +10180,13 @@ function _boGrupP(M,n,D){const C=(a,b)=>{if(b<0||b>a)return 0;let r=1;for(let i=
 function _boYuzde(p){return '%'+(p*100).toLocaleString('tr-TR',{maximumFractionDigits:1,minimumFractionDigits:p>=0.9999?0:1});}
 function _boSiklik(p){if(p>=1)return 'her çekilişte';const s=1/p;return 'ortalama '+(s<2?s.toLocaleString('tr-TR',{maximumFractionDigits:1}):Math.round(s).toLocaleString('tr-TR'))+' çekilişte bir';}
 function _boP(u,eski){if(u.oyun==='onnumara')return _BO_ON_ORAN[u.adet]||null;if(u.tam)return 1;return u.yontem==='tasarim'&&eski?eski[u.oyun].oran[u.adet-1]:null;}
+// ⚖️ Aynı bütçe karşılaştırması (yalnız Süper ↔ Şans, ikisi de 3+ net): tutar → {adet,p,tutar}. Tam takıma yeten bütçede olasılık 1'dir; tasarım yoksa null.
+function _boButceP(gid,tutar,tas,gar){
+  const f=_BO_FIYAT[gid],tam=_direktTamAdet(gid,tas,gar);if(!f||!tam||!(tutar>0))return null;
+  const adet=Math.min(Math.floor(tutar/f),tam);if(adet<1)return {adet:0,p:0,tutar:0};
+  const p=adet===tam?1:tas&&tas[gid]&&tas[gid].oran?tas[gid].oran[adet-1]:null;
+  return Number.isFinite(p)?{adet,p,tutar:adet*f}:null;
+}
 const _boTL=n=>n.toLocaleString('tr-TR',{maximumFractionDigits:2})+' TL';
 // Canlı/kilitli bilet takımı. Aynı adette kilit varsa kendi sürümüyle; yoksa aynı çekilişin kilitli eşlemesiyle yeni sürüm kurulur.
 async function _boUret(gid,hedef,adet){
@@ -10281,7 +10288,8 @@ async function _boDetayHtml(u,adet,p,son,tok){
   const gid=u.oyun,g=getGame(gid),es=_BO_ESIK[gid],oran=p!=null?_boOranAl(gid,adet):null;
   let h=_boGrupHtml(u,null)
     +(p!=null?`<div style="font-size:.66rem;margin-top:6px">Son 100 çekiliş ${es}+ net: ${oran?(oran.n?`gerçekleşen ${_boYuzde(oran.k/oran.n)} (${oran.k}/${oran.n})`:'veri yetersiz'):'hesaplanıyor…'} · vaat ${_boYuzde(p)}</div>`:'')
-    +`<div style="font-size:.6rem;color:var(--muted)">Harita verisi: ${u.harita?_buEsc(u.harita)+(u.harita<son?' ⚠️ eski':''):'yok (sayılar sabit tohumla karıştırıldı)'}</div>`;
+    +`<div style="font-size:.6rem;color:var(--muted)">Harita verisi: ${u.harita?_buEsc(u.harita)+(u.harita<son?' ⚠️ eski':''):'yok (sayılar sabit tohumla karıştırıldı)'}</div>`
+    +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="ho-btn" onclick="_boYedekAl()" title="Kilitli kuponlar ve Oynadım işaretleri yalnız bu tarayıcıda durur">💾 Kuponları yedekle</button><button class="ho-btn" onclick="document.getElementById('boYedekDosya').click()">📂 Yedeği geri yükle</button><input id="boYedekDosya" type="file" accept="application/json,.json" style="display:none" onchange="_boYedekYukle(this)"></div>`;
   return h;
 }
 // Başlıktaki gerçek sonuç KARTIN oyunundan yazılır (genel .gt-sonuc üstte seçili oyuna bakar, data-gt-atla ile kapalı)
@@ -10301,6 +10309,57 @@ async function _boGecmisHtml(gid,adet,tok){
     }catch(e){console.warn('bunu oyna geçmiş',e);ic='Hesaplanamadı.';}
     sut.push(`<div style="min-width:0;border:1px solid var(--border);border-radius:10px;padding:8px"><div data-gt-atla="1" class="bo-kbas">📊 Geçmiş Test · ${_buEsc(d)}${_boSonucHtml(gid,d)}</div>${ic}</div>`);}
   return {sec,sut};
+}
+// 3 net ikramiyesi: son çekilişte kişi başı tutar (Şans'ta artısız 3); veri yoksa null
+function _boUcNet(gid){try{const v=(_oynVeri&&_oynVeri[gid])||{},t=Object.keys(v).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort().pop(),r=t&&v[t].ik.find(x=>x[0]==='3');return r&&r[1]>0&&Number.isFinite(r[2])?r[2]:null;}catch(e){return null;}}
+function _boKarsiHtml(gid,tutar,tas,gar){
+  try{
+    if(gid!=='super'&&gid!=='sans'||!(tutar>0))return '';
+    const l=['super','sans'].map(g=>({g,r:_boButceP(g,tutar,tas,gar),h:_karneHedef(g),i:_boUcNet(g)}));if(l.some(x=>!x.r))return '';
+    const o=l.find(x=>x.g!==gid),ad=g=>_buEsc(getGame(g).name);
+    return `<div id="boKarsi" data-ny-yok="1" style="font-size:.64rem;border:1px dashed var(--border);border-radius:8px;padding:5px 8px;margin-top:5px"><strong>⚖️ Aynı bütçeyle 3+ net (${_boTL(tutar)})</strong>`
+      +l.map(x=>`<div${x.g===gid?' style="font-weight:700"':''}>${ad(x.g)}: ${x.r.adet?`${_boYuzde(x.r.p)} · ${x.r.adet} bilet · ${_boTL(x.r.tutar)}`:'bütçe yetmiyor'}${x.i!=null?` · son 3 net ikramiyesi ${_boTL(x.i)}`:''}${x.h?` · ${_buEsc(x.h.split('-').reverse().join('.'))}`:''}</div>`).join('')
+      +(o.r.adet&&o.h?`<button class="ho-btn" style="margin-top:3px" onclick="_boButceyleGec('${o.g}',${Math.round(tutar)})">${ad(o.g)} biletlerini göster</button>`:'')+'</div>';
+  }catch(e){console.warn('bütçe karşılaştırma',e);return '';}
+}
+// Bütçeyi taşıyarak diğer oyuna geçer (aynı gün çekiliyorsa kart içinde, değilse üst oyun çubuğuyla)
+function _boButceyleGec(g,tutar){
+  if((g!=='super'&&g!=='sans')||!_boButceGecerli(tutar))return;
+  _boAyarYaz(g,{butce:tutar});_boKupon=null;
+  if(_boGid().ayni.includes(g))_boKartSec(g);else _globalOyunSec(g);
+}
+// 💾 KUPON YEDEĞİ — VERİ MODELİ (dosya): {tur:'bunu-oyna-yedek',surum:1,zaman:ISO,kilit:[_direktKilit kaydı ≤300],fiyat:{onnumara?:1..1000}}
+// Her kayıt _direktKilitGecerli'den geçer; geçersiz atılır. Birleşimde CİHAZDAKİ kayıt korunur, yalnız "oynadım" işareti eklenir.
+function _boYedekCoz(metin){
+  if(typeof metin!=='string'||metin.length>2e6)return {hata:'Dosya çok büyük'};
+  let o;try{o=JSON.parse(metin);}catch(e){return {hata:'Dosya okunamadı'};}
+  if(!o||o.tur!=='bunu-oyna-yedek'||o.surum!==1||!Array.isArray(o.kilit))return {hata:'Bu dosya kupon yedeği değil'};
+  const ham=o.kilit.slice(0,300),kilit=ham.map(_direktKilitGecerli).filter(Boolean),f=o.fiyat&&typeof o.fiyat==='object'?+o.fiyat.onnumara:NaN;
+  return {kilit,atlanan:o.kilit.length-kilit.length,fiyat:Number.isFinite(f)&&f>=1&&f<=1000?f:null};
+}
+function _boYedekBirles(mevcut,gelen){
+  const key=k=>k.oyun+'|'+k.hedef+'|'+k.adet,m=new Map(mevcut.map(k=>[key(k),{...k}]));let yeni=0;
+  for(const k of gelen){const v=m.get(key(k));if(!v){m.set(key(k),{...k});yeni++;}else if(k.oynandi)v.oynandi=true;}
+  return {liste:[...m.values()].sort((a,b)=>a.kilit<b.kilit?1:a.kilit>b.kilit?-1:0),yeni};
+}
+function _boYedekAl(){
+  try{
+    const kilit=_direktKilitOku();if(!kilit.length){showToast('⚠️ Yedeklenecek kupon yok');return;}
+    const f=_boFiyat('onnumara'),url=URL.createObjectURL(new Blob([JSON.stringify({tur:'bunu-oyna-yedek',surum:1,zaman:new Date().toISOString(),kilit,fiyat:f?{onnumara:f}:{}})],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='bunu-oyna-yedek-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    showToast(`💾 ${kilit.length} kupon yedeklendi`);
+  }catch(e){console.warn('yedek',e);showToast('⚠️ Yedek alınamadı');}
+}
+async function _boYedekYukle(inp){
+  const d=inp&&inp.files&&inp.files[0];if(!d)return;
+  try{
+    if(d.size>2e6){showToast('⚠️ Dosya çok büyük');return;}
+    const r=_boYedekCoz(await d.text());if(r.hata){showToast('⚠️ '+r.hata);return;}
+    const b=_boYedekBirles(_direktKilitOku(),r.kilit);_direktKilitKaydet(b.liste);
+    if(r.fiyat&&!_boFiyat('onnumara'))_boFiyatYaz('onnumara',r.fiyat);
+    showToast(`📂 ${b.yeni} kupon eklendi${r.atlanan?` · ${r.atlanan} geçersiz atlandı`:''}`);_karneRender();
+  }catch(e){console.warn('yedek yükle',e);showToast('⚠️ Yedek yüklenemedi');}
+  finally{inp.value='';}
 }
 async function _boCiz(){
   const el=document.getElementById('ozetKart');if(!el)return;
@@ -10335,6 +10394,7 @@ async function _boCiz(){
       +`<div style="font-size:.66rem;font-weight:800;margin-top:5px">En az bir bilette ${es}+ net: ${p!=null?_boYuzde(p):'—'}${p===1?' · tam garanti':''} · ${adet} bilet · ${f?_boTL(adet*f):'tutar için bedel girin'}</div>`
       +(p?`<div style="font-size:.64rem">Bu adetle ${_boSiklik(p)} ${es}+ net.${p===1?' Kesinlik 3+ net içindir. Kâr için değildir.':''}</div>`:'')
       +(gid==='onnumara'?`<div style="font-size:.64rem">${adet>=8?'8+ bilet: en az bir bilette 3+ net garanti. ':''}On Numara ikramiyesi 6+ net ya da 0 nette başlar.</div>`:'')
+      +_boKarsiHtml(gid,butce||adet*(f||0),tas,gar)
       +`<div style="font-size:.62rem;color:var(--muted)">Ortalama geri dönüş tutarın altındadır.</div>`
       +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button class="ho-btn" onclick="_boKopyala()">📋 Hepsini kopyala</button><button class="ho-btn" onclick="_boKuponAc()">🧾 Kupon görünümü</button>${u.kilit?'':`<button class="ho-btn" onclick="_boKilitleDugme()" title="Bu kuponu zaman damgasıyla kilitler">🔒 Kilitle</button>`}<button class="ho-btn" onclick="_boOynadim()" title="Oynadığınız kuponu toplam hesaba katar">🎟️ ${u.oynandi?'Oynadım ✓':'Oynadım'}</button></div><div id="boKupon"></div>`
       +'</div>'+(gecmis.sut.length?gecmis.sut.join('')+'</div>':'')
