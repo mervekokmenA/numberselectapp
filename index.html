@@ -9633,7 +9633,9 @@ function _dbOtoBaslat(){
   }
   function metin(d,gid){
     const b=d.bonus||[];let n=[...(d.nums||[])];const sy=_tcSayMetin(gid,d.nums);
-    if(gid==='sayisal'&&n.length===7){const j=n[6];n=n.slice(0,6).sort((a,b2)=>a-b2);return '→ sonuç '+n.join(' ')+' · joker '+j+(b.length?' | süperstar '+b.join(' '):'')+(sy?' · '+sy:'');}   // Sayısal: 6 ana sayı + joker (7.) + süperstar
+    if(gid==='sayisal'&&n.length===7){let j=null;try{const jb=_dfJokerBul(gid,d);if(jb&&jb.j!=null&&n.includes(jb.j))j=jb.j;}catch(e){}
+      if(j===null){n.sort((a,b2)=>a-b2);return '→ sonuç '+n.join(' ')+' · joker bilinmiyor'+(b.length?' | süperstar '+b.join(' '):'')+(sy?' · '+sy:'');}
+      n=n.filter(v=>v!==j).sort((a,b2)=>a-b2);return '→ sonuç '+n.join(' ')+' · joker '+j+(b.length?' | süperstar '+b.join(' '):'')+(sy?' · '+sy:'');}   // Sayısal: 6 ana sayı + joker (7.) + süperstar
     n.sort((a,b2)=>a-b2);return '→ sonuç '+n.join(' ')+(b.length?' | '+b.join(' '):'')+(sy?' · '+sy:'');}
   function span(d,gid){const e=document.createElement('span');e.className='gt-sonuc';e.setAttribute('data-ex-atla','1');e.setAttribute('data-ny-yok','1');e.setAttribute('data-kn-atla','1');e.textContent=metin(d,gid);return e;}
   // etiket başlığı ('📊 2. Geçmiş Test'; tarih yazmaz) → YALNIZCA başlık satırı (grid, ≥2 sütun etiketi) içindeyse ve bölümde tek bir tarih seçici ailesi varsa o slotun seçili tarihi
@@ -19894,7 +19896,7 @@ function _crPencere(gid,a0){
   if(!a0)return null;const e=new Date(a0+'T00:00:00Z');if(isNaN(e))return null;e.setUTCDate(e.getUTCDate()+_crGun());const a1=e.toISOString().slice(0,10);
   const ds=(_kbGetDraws(gid)||[]).filter(d=>d&&_crTarihOk(d.date)&&d.date>=a0&&d.date<a1);
   const set=new Set();ds.forEach(d=>_crTopla(d,gid).forEach(n=>set.add(n)));
-  return {a1,adet:ds.length,set};
+  return {a1,adet:ds.length,set,ds};
 }
 function _crChip(n,aS,yS,ek){const d=aS?_fadDurum(n,aS,yS):'';const bg=d==='net'?'#dcfce7':d==='yakin'?'#ffedd5':'var(--surface2)',cl=d==='net'?'#166534':d==='yakin'?'#c2410c':'var(--text)';
   return `<span style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 4px;margin:1px;border-radius:7px;border:1px solid var(--border);background:${bg};color:${cl};font-size:.7rem;font-weight:800;font-family:monospace">${n}${d==='net'?'✓':d==='yakin'?'~':''}${ek||''}</span>`;}
@@ -19916,7 +19918,7 @@ function _crKolon(gid,a0,yeni){
   const kid='cr'+Math.abs(_qtHash(gid+(a0||'yeni')));
   if(yeni)window['_crCp_'+kid]='✂️ Cross '+_crGun()+' günlük havuz — '+g.name+' ('+(a0||'')+' → +'+_crGun()+' gün)\n'+havuz.join(' ');
   const kop=yeni?`<button class="copy-btn" style="font-size:.56rem;padding:2px 8px;margin-left:auto" onclick="_caCopy(window['_crCp_${kid}']);showToast('📋 Kopyalandı')">📋 Kopyala</button>`:'';
-  let h=pen?`<div style="font-size:.58rem;color:var(--muted);margin-bottom:4px">📅 ${_buEsc(a0)} → ${_buEsc(pen.a1)} (hariç) · ${pen.adet} çekiliş${pen.adet?'':' — henüz sonuç yok'}</div>`:`<div style="font-size:.58rem;color:var(--muted);margin-bottom:4px">📅 ${_buEsc(a0||'')} → +7 gün</div>`;
+  let h=pen?`<div style="font-size:.58rem;color:var(--muted);margin-bottom:4px">📅 ${_buEsc(a0)} → ${_buEsc(pen.a1)} (hariç) · ${pen.adet} çekiliş${pen.adet?' · ✓/~ bu çekilişlerin hepsine göre':' — henüz sonuç yok'}</div>`+pen.ds.slice().reverse().map(d=>`<div style="font-size:.6rem;font-weight:700;font-family:monospace;margin-bottom:2px">${_buEsc(d.date)} → ${_buEsc(_crTopla(d,gid).join(' '))}${gid==='sans'&&d.bonus!=null?` | +${_buEsc([].concat(d.bonus).join(' '))}`:''}</div>`).join(''):`<div style="font-size:.58rem;color:var(--muted);margin-bottom:4px">📅 ${_buEsc(a0||'')} → +7 gün</div>`;
   h+=`<div style="border:1px solid var(--border);border-radius:10px;padding:5px 7px;background:var(--surface);margin-bottom:6px"><div style="display:flex;align-items:center;gap:6px;font-size:.64rem;font-weight:800;color:#7c3aed;margin-bottom:3px"><span>✂️ ${_crGun()} günlük havuz (${havuz.length})${aS?` · ✓ ${hn} net · ~ ${hy} yakın`:''}</span>${kop}</div><div>${havuz.map(n=>_crChip(n,aS,yS,oy[n]>1?'×'+oy[n]:'')).join('')}</div></div>`;
   h+=satir.map((s,si)=>{let ks='';if(yeni){const ik='_crCp_'+kid+'_'+si;window[ik]='✂️ Cross · '+getGame(s.S).name+' → '+g.name+' · '+s.ad+' ('+(s.t==='N'?'net':'yakın')+') — '+(a0||'')+' (+'+_crGun()+' gün)\n'+s.pool.join(' ');ks=`<button class="copy-btn" style="font-size:.54rem;padding:1px 7px;margin-left:auto" onclick="_caCopy(window['${ik}']);showToast('📋 Kopyalandı')">📋</button>`;}
   return `<div style="border:1px solid var(--border);border-radius:10px;padding:4px 7px;background:var(--surface);margin-bottom:4px"><div style="display:flex;align-items:center;gap:6px;font-size:.6rem;font-weight:800;margin-bottom:2px"><span>${_buEsc(getGame(s.S).name)} → ${_buEsc(g.name)} · ${_buEsc(s.ad)} <span style="color:var(--muted);font-weight:600">(${s.t==='N'?'net':'yakın'})</span>${aS?` <span style="color:var(--muted)">✓ ${s.hn} · ~ ${s.hy}</span>`:''}</span>${ks}</div><div>${s.pool.map(n=>_crChip(n,aS,yS,'')).join('')}</div></div>`;}).join('');
