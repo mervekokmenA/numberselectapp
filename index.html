@@ -96,6 +96,9 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 #ozetKart .ho-btn{font-size:.62rem;padding:3px 9px}
 #ozetKart .copy-btn{font-size:.56rem;padding:1px 7px}
 #ozetKart input{font-size:.64rem;padding:2px 6px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text)}
+#ozetKart .bo-izgara{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;align-items:start;margin-top:8px}
+#ozetKart .bo-kol{min-width:0;border:1px solid var(--border);border-radius:10px;padding:8px}
+#ozetKart .bo-kbas{font-size:.72rem;font-weight:800;margin-bottom:4px;min-height:2.8em}
 #ozetKart .bo-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));column-gap:8px;max-width:848px}
 .ho-btn{font-size:.7rem;padding:7px 14px;border-radius:999px;border:1px solid rgba(124,58,237,.55);background:rgba(124,58,237,.12);color:#7c3aed;cursor:pointer;font-weight:800}
 .ho-durum{font-size:.6rem;color:var(--muted);margin-top:6px;line-height:1.5}
@@ -10287,7 +10290,7 @@ async function _boGecmisHtml(gid,adet,tok){
   const g=getGame(gid),es=_BO_ESIK[gid],liste=_boGecmisListe(gid),opt=v=>'<option value="">—</option>'+liste.map(d=>`<option value="${d}"${d===v?' selected':''}>${d.split('-').reverse().join('.')}</option>`).join('');
   const sec=`<div class="hs-bar" style="margin-top:8px">${[0,1,2].map(i=>`<label>📊 Geçmiş test ${i+1}<select id="boDate${i?i+1:''}" onchange="_boTarihSec(${i},this.value)">${opt(_boTarih[i])}</select></label>`).join('')}</div>`;
   const tarih=_boGecmisTarihler(gid);
-  if(!tarih.length)return sec;
+  if(!tarih.length)return {sec,sut:[]};
   const sut=[];
   for(const d of tarih){let ic='';try{
       const dr=(_kbGetDraws(gid)||[]).find(x=>x.date===d),key=gid+'|'+d+'|'+adet;
@@ -10295,8 +10298,8 @@ async function _boGecmisHtml(gid,adet,tok){
       if(gu.hata)ic=_buEsc(gu.hata);else{const net=_boNetler(gu,dr),aSet=new Set(_buAna(g,dr)),yS=_fadYakinSet(aSet,g.max);
         ic=`<div style="font-size:.66rem;margin-bottom:4px">✓ en iyi bilet ${Math.max(...net)} net · ${es}+ net: ${net.filter(n=>n>=es).length}/${gu.adet} bilet</div>`+gu.biletler.slice(0,10).map((b,i)=>_boSatir(b,i,aSet,yS)).join('')+(gu.adet>10?`<div style="font-size:.6rem;color:var(--muted)">ilk 10 / ${gu.adet}</div>`:'')+_boGrupHtml(gu,aSet);}
     }catch(e){console.warn('bunu oyna geçmiş',e);ic='Hesaplanamadı.';}
-    sut.push(`<div style="min-width:0;border:1px solid var(--border);border-radius:10px;padding:8px"><div data-gt-atla="1" style="font-size:.72rem;font-weight:800;margin-bottom:4px">📊 Geçmiş Test · ${_buEsc(d)}${_boSonucHtml(gid,d)}</div>${ic}</div>`);}
-  return sec+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;align-items:start;margin-top:8px">${sut.join('')}</div>`;
+    sut.push(`<div style="min-width:0;border:1px solid var(--border);border-radius:10px;padding:8px"><div data-gt-atla="1" class="bo-kbas">📊 Geçmiş Test · ${_buEsc(d)}${_boSonucHtml(gid,d)}</div>${ic}</div>`);}
+  return {sec,sut};
 }
 async function _boCiz(){
   const el=document.getElementById('ozetKart');if(!el)return;
@@ -10324,6 +10327,8 @@ async function _boCiz(){
     const gecmis=await _boGecmisHtml(gid,adet,tok);if(tok!==_boTok||gecmis===null)return;
     el.innerHTML=bas(u)+ustHtml
       +(tasarimli&&!tas?'<div style="font-size:.66rem;color:#b45309">⚠️ Kapsama tasarımı yüklenemedi.</div>':'')
+      +gecmis.sec
+      +(gecmis.sut.length?`<div class="bo-izgara"><div class="bo-kol"><div class="bo-kbas">🔮 Yeni Tahmin · ${_buEsc(hedef.split('-').reverse().join('.'))}</div><div style="font-size:.66rem;margin-bottom:4px">${adet} bilet${f?' · '+_boTL(adet*f):''}</div>`:'<div>')
       +`<div class="bo-liste" id="boKalan">${u.biletler.slice(0,10).map((b,i)=>_boSatir(b,i)).join('')}</div>`
       +(adet>10?`<button class="ho-btn" id="boTum" onclick="_boTumunuGoster()">Tümünü göster (${adet})</button>`:'')
       +`<div style="font-size:.66rem;font-weight:800;margin-top:5px">En az bir bilette ${es}+ net: ${p!=null?_boYuzde(p):'—'}${p===1?' · tam garanti':''} · ${adet} bilet · ${f?_boTL(adet*f):'tutar için bedel girin'}</div>`
@@ -10331,8 +10336,8 @@ async function _boCiz(){
       +(gid==='onnumara'?`<div style="font-size:.64rem">${adet>=8?'8+ bilet: en az bir bilette 3+ net garanti. ':''}On Numara ikramiyesi 6+ net ya da 0 nette başlar.</div>`:'')
       +`<div style="font-size:.62rem;color:var(--muted)">Ortalama geri dönüş tutarın altındadır.</div>`
       +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button class="ho-btn" onclick="_boKopyala()">📋 Hepsini kopyala</button><button class="ho-btn" onclick="_boKuponAc()">🧾 Kupon görünümü</button>${u.kilit?'':`<button class="ho-btn" onclick="_boKilitleDugme()" title="Bu kuponu zaman damgasıyla kilitler">🔒 Kilitle</button>`}<button class="ho-btn" onclick="_boOynadim()" title="Oynadığınız kuponu toplam hesaba katar">🎟️ ${u.oynandi?'Oynadım ✓':'Oynadım'}</button></div><div id="boKupon"></div>`
+      +'</div>'+(gecmis.sut.length?gecmis.sut.join('')+'</div>':'')
       +_boSonKuponHtml(gid,tas,gar)
-      +gecmis
       +`<details ${_boDetayAcik?'open':''} ontoggle="_boDetayToggle(this)" style="margin-top:6px"><summary style="cursor:pointer;font-size:.66rem;font-weight:800">Ayrıntı</summary>${detay}</details>`;
     if(acik)_boTumunuGoster();if(_boKupon)_boKuponCiz();
   }catch(e){console.warn('bunu oyna',e);el.innerHTML='<div style="font-size:.72rem;color:var(--muted)">⚠️ Kart hazırlanamadı.</div>';}
