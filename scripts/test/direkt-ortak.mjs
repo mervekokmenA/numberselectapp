@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 export const kok = new URL('../../', import.meta.url);
 export const dosya = readFileSync(new URL('data/kapsama-tasarimlari.json', kok));
 export const json = JSON.parse(dosya.toString('utf8'));
+export const garantiDosya = readFileSync(new URL('data/garanti-tasarimlari.json', kok));
+export const garanti = JSON.parse(garantiDosya.toString('utf8'));
 export const OYUN = { super: { id: 'super', max: 60, count: 6 }, sans: { id: 'sans', max: 34, count: 5, bonusMax: 14 }, onnumara: { id: 'onnumara', max: 80, count: 10 } };
 const src = readFileSync(new URL('index.html', kok), 'utf8');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert(i > 0 && j > i, 'bulunamadı: ' + a); return src.slice(i, j); };
@@ -11,9 +13,9 @@ export function motor(sahte = {}) {
   const kod = [cut('function _qtHash(', '\n'), cut('function _buRng(', 'function _buKar('), cut('function _buAyrik(', '// ═══ 📒 CANLI KARNE'),
     cut('// ═══ 🎯 DİREKT MOTOR', '// ── direkt motor sonu ──')].join('\n');
   const ad = ['getGame', 'fetch', 'showToast', 'console', '_oynYukle', '_oynModel', '_ai3Skorlar', '_kbGetDraws'];
-  const v = { getGame: id => OYUN[id], fetch: async () => ({ ok: true, json: async () => json }), showToast: () => {}, console: { warn: () => {} },
+  const v = { getGame: id => OYUN[id], fetch: async url => ({ ok: true, json: async () => String(url).includes('garanti') ? garanti : json }), showToast: () => {}, console: { warn: () => {} },
     _oynYukle: async () => ({}), _oynModel: () => null, _ai3Skorlar: () => ({ puan: null }), _kbGetDraws: () => [], ...sahte };
-  return new Function(...ad, kod + '\nreturn {_direktUret,_direktTasarimGecerli,_direktSira,_direktEsleme,_direktEsle,_direktEtiketSira,_buAyrik,_buRng};')(...ad.map(a => v[a]));
+  return new Function(...ad, kod + '\nreturn {_direktUret,_direktKur,_direktTamAdet,_garantiGecerli,_direktTasarimGecerli,_direktSira,_direktEsleme,_direktEsle,_direktEtiketSira,_buAyrik,_buRng};')(...ad.map(a => v[a]));
 }
 // TAM SAYIM: tüm çekilişleri gezer. Dönüş: ilk[i] = ilk kez i. bilette (0 tabanlı) 3+ net alan çekiliş sayısı.
 export function tamSayim(biletler, M, K) {

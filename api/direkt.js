@@ -1,5 +1,6 @@
 // 🎯 Kilitli direkt kuponlar. Yazma APP_KEY GEREKTİRİR (tanımlı değilse kapalı: 503). Parametreli SQL; güncelleme/silme yok.
 // Biletler saklanmaz: oyun + tarih + adet + tasarım sürümü + sayı eşlemesi (sira) + Şans artı sırası.
+// "Oynadım" işareti ayrı tabloda (direkt_oynama, göç 004): kilitli kayıt değişmez.
 import { timingSafeEqual } from 'node:crypto';
 import { sql, cors, govde, hata } from './_db.js';
 import { kilitAcik } from './tahmin.js';
@@ -15,6 +16,12 @@ export function kuponGecerli(b) {
   const arti = b.arti == null ? null : (b.oyun === 'sans' && perm(b.arti, 14) ? b.arti : undefined);
   if (arti === undefined) return null;
   return { oyun: b.oyun, hedef: b.hedef, adet: b.adet, tasarim: b.tasarim, yontem: b.yontem, sira: b.sira, arti };
+}
+
+export function oynamaGecerli(b) {
+  if (!b || b.islem !== 'oynandi' || !Object.hasOwn(M, b.oyun) || !TARIH.test(b.hedef || '')) return null;
+  if (!Number.isInteger(b.adet) || b.adet < 1 || b.adet > 2000 || typeof b.oynandi !== 'boolean') return null;
+  return { oyun: b.oyun, hedef: b.hedef, adet: b.adet, oynandi: b.oynandi };
 }
 
 function yazmaYetkisi(req) {
@@ -34,13 +41,27 @@ export default async function handler(req, res) {
       const q = sql();
       const r = await q`select oyun, to_char(hedef_tarih,'YYYY-MM-DD') as hedef, adet, tasarim, yontem, sira, arti, kilit_zamani
                         from direkt_kupon where oyun = ${oyun} order by hedef_tarih desc, adet limit 500`;
-      return res.status(200).json({ ok: true, kayitlar: r });
+      let oynanan = [];
+      try {
+        oynanan = await q`select to_char(hedef_tarih,'YYYY-MM-DD') as hedef, adet from direkt_oynama
+                          where oyun = ${oyun} and oynandi order by hedef_tarih desc limit 500`;
+      } catch (e) { if (!e || e.code !== '42P01') throw e; }
+      return res.status(200).json({ ok: true, kayitlar: r, oynanan });
     }
     if (req.method !== 'POST') return hata(res, 405, 'Desteklenmeyen yöntem');
     const y = yazmaYetkisi(req);
     if (y === 'kapali') return hata(res, 503, 'Yazma kapalı: sunucuda APP_KEY tanımlı değil');
     if (y !== 'ok') return hata(res, 401, 'Geçersiz anahtar');
-    const k = kuponGecerli(await govde(req));
+    const gelen = await govde(req);
+    if (gelen && gelen.islem === 'oynandi') {
+      const o = oynamaGecerli(gelen);
+      if (!o) return hata(res, 400, 'Geçersiz alan');
+      const q2 = sql();
+      await q2`insert into direkt_oynama (oyun, hedef_tarih, adet, oynandi) values (${o.oyun}, ${o.hedef}, ${o.adet}, ${o.oynandi})
+               on conflict (oyun, hedef_tarih, adet) do update set oynandi = excluded.oynandi, guncelleme = now()`;
+      return res.status(200).json({ ok: true });
+    }
+    const k = kuponGecerli(gelen);
     if (!k) return hata(res, 400, 'Geçersiz alan');
     if (!kilitAcik(k.oyun, k.hedef)) return hata(res, 400, 'Çekiliş saati geçti; kilitlenemez');
     const q = sql();

@@ -39,11 +39,11 @@ cag = 0; assert.deepEqual(m._direktSira(3, [0, 3, 1, 2], () => { cag++; return [
 const gecerli = (r, g, n) => { assert(!r.hata, r.hata); assert.equal(r.adet, n); assert.equal(r.biletler.length, n);
   r.biletler.forEach(b => { assert.equal(b.main.length, g.count); assert.equal(new Set(b.main).size, g.count); assert(b.main.every(v => Number.isInteger(v) && v >= 1 && v <= g.max));
     if (g.id === 'sans') assert(b.bonus.length === 1 && b.bonus[0] >= 1 && b.bonus[0] <= 14); else assert.equal(b.bonus.length, 0); }); };
-for (const [gid, n] of [['super', 10], ['super', 830], ['sans', 273], ['onnumara', 8], ['onnumara', 60]]) {
+for (const [gid, n] of [['super', 10], ['super', 572], ['sans', 136], ['onnumara', 8], ['onnumara', 60]]) {
   const a = await m._direktUret(gid, '2026-12-29', n), b = await motor()._direktUret(gid, '2026-12-29', n);
   gecerli(a, OYUN[gid], n); assert.deepEqual(a.biletler, b.biletler, 'tekrarlanabilir ' + gid);
 }
-assert.equal((await m._direktUret('super', '2026-12-29', 5000)).adet, 830);
+assert.equal((await m._direktUret('super', '2026-12-29', 5000)).adet, 572);   // tam garanti adedine ulaşınca fazlası verilmez
 assert.equal((await m._direktUret('onnumara', '2026-12-29', 100)).adet, 60);
 assert.notDeepEqual((await m._direktUret('super', '2026-12-29', 3)).biletler, (await m._direktUret('super', '2026-12-31', 3)).biletler);
 for (const h of [['sayisal', '2026-12-29', 3], ['super', null, 3], ['super', '2026-12-29', 0]]) assert((await m._direktUret(...h)).hata);
