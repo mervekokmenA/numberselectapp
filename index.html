@@ -10264,15 +10264,28 @@ function _boOynadim(){
   if(!k||!_direktOynandi(u.oyun,u.hedef,u.adet,!k.oynandi))showToast('⚠️ İşaret kaydedilemedi');else showToast(k.oynandi?'İşaret kaldırıldı':'🎟️ Oynandı olarak işaretlendi');
   _karneRender();
 }
-function _boGecmisTarihler(gid){const d=_kbGetDraws(gid)||[];return ['buDateSel','buDateSel2','buDateSel3'].map(id=>(document.getElementById(id)||{}).value||'').filter((v,i,a)=>v&&a.indexOf(v)===i&&d.some(x=>x.date===v));}
+// Kartın KENDİ 3 geçmiş test seçicisi (kartta görünen oyunun çekilişleri; açılışta boş, 📅 Son 3 doldurur, ✕ kapatır)
+// VERİ MODELİ: _boTarih = ['','',''] | 'YYYY-MM-DD' (yalnız o oyunun arşivinde bulunan tarih; aksi '' sayılır)
+let _boTarih=['','',''];
+function _boGecmisListe(gid){return (_kbGetDraws(gid)||[]).map(x=>x.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0,100);}
+function _boGecmisTarihler(gid){const l=_boGecmisListe(gid);return _boTarih.filter((v,i,a)=>v&&a.indexOf(v)===i&&l.includes(v));}
+function _boTarihSec(i,v){if(i<0||i>2)return;_boTarih[i]=/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';_boRender();}
 function _boDetayToggle(el){if(el.open===_boDetayAcik)return;_boDetayAcik=el.open;if(el.open)_boRender();}
 async function _boDetayHtml(u,adet,p,son,tok){
   const gid=u.oyun,g=getGame(gid),es=_BO_ESIK[gid],oran=p!=null?_boOranAl(gid,adet):null;
   let h=_boGrupHtml(u,null)
     +(p!=null?`<div style="font-size:.66rem;margin-top:6px">Son 100 çekiliş ${es}+ net: ${oran?(oran.n?`gerçekleşen ${_boYuzde(oran.k/oran.n)} (${oran.k}/${oran.n})`:'veri yetersiz'):'hesaplanıyor…'} · vaat ${_boYuzde(p)}</div>`:'')
     +`<div style="font-size:.6rem;color:var(--muted)">Harita verisi: ${u.harita?_buEsc(u.harita)+(u.harita<son?' ⚠️ eski':''):'yok (sayılar sabit tohumla karıştırıldı)'}</div>`;
+  return h;
+}
+// Başlıktaki gerçek sonuç KARTIN oyunundan yazılır (genel .gt-sonuc üstte seçili oyuna bakar, data-gt-atla ile kapalı)
+function _boSonucHtml(gid,d){const x=(_kbGetDraws(gid)||[]).find(v=>v.date===d);if(!x)return '';const art=gid==='sans'&&x.bonus!=null&&x.bonus!==''?' | +'+[].concat(x.bonus).join(' '):'';return `<span class="gt-sonuc" data-ex-atla="1" data-ny-yok="1">→ sonuç ${_buEsc(_buAna(getGame(gid),x).join(' ')+art)} ${_tcSayHtml(gid,x.nums)}</span>`;}
+// 📊 Geçmiş test bölümü (kartta açıkta durur); her tarih yalnız ÖNCESİNDEKİ çekilişlerle kurulur
+async function _boGecmisHtml(gid,adet,tok){
+  const g=getGame(gid),es=_BO_ESIK[gid],liste=_boGecmisListe(gid),opt=v=>'<option value="">—</option>'+liste.map(d=>`<option value="${d}"${d===v?' selected':''}>${d.split('-').reverse().join('.')}</option>`).join('');
+  const sec=`<div class="hs-bar" style="margin-top:8px">${[0,1,2].map(i=>`<label>📊 Geçmiş test ${i+1}<select id="boDate${i?i+1:''}" onchange="_boTarihSec(${i},this.value)">${opt(_boTarih[i])}</select></label>`).join('')}</div>`;
   const tarih=_boGecmisTarihler(gid);
-  if(!tarih.length)return h+'<div style="font-size:.6rem;color:var(--muted);margin-top:4px">Geçmiş test için 📅 Son 3 düğmesine basın.</div>';
+  if(!tarih.length)return sec;
   const sut=[];
   for(const d of tarih){let ic='';try{
       const dr=(_kbGetDraws(gid)||[]).find(x=>x.date===d),key=gid+'|'+d+'|'+adet;
@@ -10280,8 +10293,8 @@ async function _boDetayHtml(u,adet,p,son,tok){
       if(gu.hata)ic=_buEsc(gu.hata);else{const net=_boNetler(gu,dr),aSet=new Set(_buAna(g,dr)),yS=_fadYakinSet(aSet,g.max);
         ic=`<div style="font-size:.66rem;margin-bottom:4px">✓ en iyi bilet ${Math.max(...net)} net · ${es}+ net: ${net.filter(n=>n>=es).length}/${gu.adet} bilet</div>`+gu.biletler.slice(0,10).map((b,i)=>_boSatir(b,i,aSet,yS)).join('')+(gu.adet>10?`<div style="font-size:.6rem;color:var(--muted)">ilk 10 / ${gu.adet}</div>`:'')+_boGrupHtml(gu,aSet);}
     }catch(e){console.warn('bunu oyna geçmiş',e);ic='Hesaplanamadı.';}
-    sut.push(`<div style="min-width:0;border:1px solid var(--border);border-radius:10px;padding:8px"><div style="font-size:.72rem;font-weight:800;margin-bottom:4px">📊 Geçmiş Test · ${_buEsc(d)}</div>${ic}</div>`);}
-  return h+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;align-items:start;margin-top:8px">${sut.join('')}</div>`;
+    sut.push(`<div style="min-width:0;border:1px solid var(--border);border-radius:10px;padding:8px"><div data-gt-atla="1" style="font-size:.72rem;font-weight:800;margin-bottom:4px">📊 Geçmiş Test · ${_buEsc(d)}${_boSonucHtml(gid,d)}</div>${ic}</div>`);}
+  return sec+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;align-items:start;margin-top:8px">${sut.join('')}</div>`;
 }
 async function _boCiz(){
   const el=document.getElementById('ozetKart');if(!el)return;
@@ -10306,6 +10319,7 @@ async function _boCiz(){
     _boSon=u;const adet=u.adet,p=_boP(u,tas),es=_BO_ESIK[gid];
     const acik=_boAcik[gid+'|'+hedef+'|'+adet];
     const detay=_boDetayAcik?await _boDetayHtml(u,adet,p,son,tok):'';if(tok!==_boTok||detay===null)return;
+    const gecmis=await _boGecmisHtml(gid,adet,tok);if(tok!==_boTok||gecmis===null)return;
     el.innerHTML=bas(u)+ustHtml
       +(tasarimli&&!tas?'<div style="font-size:.66rem;color:#b45309">⚠️ Kapsama tasarımı yüklenemedi.</div>':'')
       +`<div class="bo-liste" id="boKalan">${u.biletler.slice(0,10).map((b,i)=>_boSatir(b,i)).join('')}</div>`
@@ -10316,6 +10330,7 @@ async function _boCiz(){
       +`<div style="font-size:.62rem;color:var(--muted)">Ortalama geri dönüş tutarın altındadır.</div>`
       +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button class="ho-btn" onclick="_boKopyala()">📋 Hepsini kopyala</button><button class="ho-btn" onclick="_boKuponAc()">🧾 Kupon görünümü</button>${u.kilit?'':`<button class="ho-btn" onclick="_boKilitleDugme()" title="Bu kuponu zaman damgasıyla kilitler">🔒 Kilitle</button>`}<button class="ho-btn" onclick="_boOynadim()" title="Oynadığınız kuponu toplam hesaba katar">🎟️ ${u.oynandi?'Oynadım ✓':'Oynadım'}</button></div><div id="boKupon"></div>`
       +_boSonKuponHtml(gid,tas,gar)
+      +gecmis
       +`<details ${_boDetayAcik?'open':''} ontoggle="_boDetayToggle(this)" style="margin-top:6px"><summary style="cursor:pointer;font-size:.66rem;font-weight:800">Ayrıntı</summary>${detay}</details>`;
     if(acik)_boTumunuGoster();if(_boKupon)_boKuponCiz();
   }catch(e){console.warn('bunu oyna',e);el.innerHTML='<div style="font-size:.72rem;color:var(--muted)">⚠️ Kart hazırlanamadı.</div>';}
