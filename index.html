@@ -10222,6 +10222,16 @@ function _boSatir(b,i,aSet,yS){
 }
 function _boTumunuGoster(){const u=_boSon,el=document.getElementById('boKalan'),btn=document.getElementById('boTum');if(!u||!el)return;if(btn)btn.remove();_boAcik[u.oyun+'|'+u.hedef+'|'+u.adet]=1;
   const tok=_boTok;let i=10;(function parca(){if(tok!==_boTok||!el.isConnected)return;el.insertAdjacentHTML('beforeend',u.biletler.slice(i,i+100).map((b,j)=>_boSatir(b,i+j)).join(''));i+=100;if(i<u.biletler.length)setTimeout(parca,0);})();}
+// Geçmiş test sütununda kalan biletler (11…N), parça parça; açık durum yeniden çizimde korunur.
+function _boTumunuGecmis(d){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!_boSon)return;
+  const gid=_boSon.oyun,el=document.getElementById('boKg'+d),btn=document.getElementById('boTg'+d),key=gid+'|'+d+'|'+_boSon.adet,u=_boGecmis[key],dr=(_kbGetDraws(gid)||[]).find(x=>x.date===d);
+  if(!el||!btn||!u||u.hata||!dr)return;
+  btn.remove();_boAcik['g|'+key]=1;
+  try{const g=getGame(gid),aSet=new Set(_buAna(g,dr)),yS=_fadYakinSet(aSet,g.max),tok=_boTok;let i=10;
+    (function parca(){if(tok!==_boTok||!el.isConnected)return;el.insertAdjacentHTML('beforeend',u.biletler.slice(i,i+100).map((b,j)=>_boSatir(b,i+j,aSet,yS)).join(''));i+=100;if(i<u.biletler.length)setTimeout(parca,0);})();
+  }catch(e){console.warn('bunu oyna geçmiş tümü',e);showToast('⚠️ Biletler gösterilemedi');}
+}
 function _boGrupHtml(u,aSet){
   const g=getGame(u.oyun),D=_BO_CEKILEN[u.oyun];
   return ['Dar grup','Geniş grup'].map((ad,i)=>{const n=_BO_GRUP[u.oyun][i],s=u.sira.slice(0,n).sort((a,b)=>a-b);
@@ -10309,7 +10319,7 @@ async function _boGecmisHtml(gid,adet,tok){
       const dr=(_kbGetDraws(gid)||[]).find(x=>x.date===d),key=gid+'|'+d+'|'+adet;
       const gu=_boGecmis[key]||(_boGecmis[key]=await _direktUret(gid,d,adet));if(tok!==_boTok)return null;
       if(gu.hata)ic=_buEsc(gu.hata);else{const net=_boNetler(gu,dr),aSet=new Set(_buAna(g,dr)),yS=_fadYakinSet(aSet,g.max);
-        ic=`<div style="font-size:.66rem;margin-bottom:4px">✓ en iyi bilet ${Math.max(...net)} net · ${es}+ net: ${net.filter(n=>n>=es).length}/${gu.adet} bilet</div>`+gu.biletler.slice(0,10).map((b,i)=>_boSatir(b,i,aSet,yS)).join('')+(gu.adet>10?`<div style="font-size:.6rem;color:var(--muted)">ilk 10 / ${gu.adet}</div>`:'')+_boGrupHtml(gu,aSet);}
+        ic=`<div style="font-size:.66rem;margin-bottom:4px">✓ en iyi bilet ${Math.max(...net)} net · ${es}+ net: ${net.filter(n=>n>=es).length}/${gu.adet} bilet</div>`+gu.biletler.slice(0,10).map((b,i)=>_boSatir(b,i,aSet,yS)).join('')+(gu.adet>10?`<div id="boKg${d}"></div><button class="ho-btn" id="boTg${d}" onclick="_boTumunuGecmis('${d}')">Tümünü göster (${gu.adet})</button>`:'')+_boGrupHtml(gu,aSet);}
     }catch(e){console.warn('bunu oyna geçmiş',e);ic='Hesaplanamadı.';}
     sut.push(`<div style="min-width:0;border:1px solid var(--border);border-radius:10px;padding:8px"><div data-gt-atla="1" class="bo-kbas">📊 Geçmiş Test · ${_buEsc(d)}${_boSonucHtml(gid,d)}</div>${ic}</div>`);}
   return {sec,sut};
@@ -10404,7 +10414,7 @@ async function _boCiz(){
       +'</div>'+(gecmis.sut.length?gecmis.sut.join('')+'</div>':'')
       +_boSonKuponHtml(gid,tas,gar)
       +`<details ${_boDetayAcik?'open':''} ontoggle="_boDetayToggle(this)" style="margin-top:6px"><summary style="cursor:pointer;font-size:.66rem;font-weight:800">Ayrıntı</summary>${detay}</details>`;
-    if(acik)_boTumunuGoster();if(_boKupon)_boKuponCiz();
+    if(acik)_boTumunuGoster();_boGecmisTarihler(gid).forEach(d=>{if(_boAcik['g|'+gid+'|'+d+'|'+adet])_boTumunuGecmis(d);});if(_boKupon)_boKuponCiz();
   }catch(e){console.warn('bunu oyna',e);el.innerHTML='<div style="font-size:.72rem;color:var(--muted)">⚠️ Kart hazırlanamadı.</div>';}
 }
 function _boRender(){clearTimeout(_boT);_boT=setTimeout(_boCiz,30);}
