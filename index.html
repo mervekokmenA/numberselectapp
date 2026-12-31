@@ -15898,13 +15898,17 @@ function _occTekerlek(v,k,m,t){
   return _OCC_TK[kk]=sec;
 }
 function _occHavuz(g,K,minOy){const P=K.P;let h=K.sira.filter(n=>K.oy[n]>=minOy).slice(0,P);return h;}
-function _occTabloHtml(g,c,K,havuz,minOy){
+// Biletlerde EKRANDA görünen sayılar (data-lp; harita ve tek/çift süzgeci sonrası). Yalnız 1…max tamsayı alınır.
+function _occBiletSayilari(html,max){const a=new Set();for(const m of String(html).matchAll(/data-lp="([0-9 ]{0,200})"/g))m[1].split(' ').forEach(x=>{const n=Number(x);if(Number.isInteger(n)&&n>=1&&n<=max)a.add(n);});return [...a];}
+// ek: filtreyi geçmediği hâlde biletlerde kullanılan sayılar; havuz bunlarla birlikte gösterilir (soluk).
+function _occTabloHtml(g,c,K,filtreli,minOy,ek){
+  const havuz=filtreli.concat((ek||[]).filter(n=>!filtreli.includes(n))),fs=new Set(filtreli);
   const aSet=c.actual?new Set([...(c.actual.nums||[]),...(c.actual.bonus||[])]):null,yS=aSet?_fadYakinSet(aSet,g.max):null;
-  const hv=new Set(havuz),goster=K.sira.slice(0,Math.max(havuz.length+6,K.P));
+  const hv=new Set(havuz),goster=K.sira.slice(0,Math.max(filtreli.length+6,K.P));havuz.forEach(n=>{if(!goster.includes(n))goster.push(n);});
   const hc='padding:1px 3px;text-align:center;font-size:.6rem;border-bottom:1px solid var(--border)';
   const satir=n=>{const net=aSet&&aSet.has(n),yk=aSet&&!net&&yS.has(n),ic=hv.has(n);
     const nb=`<span style="display:inline-block;min-width:22px;padding:1px 4px;border-radius:5px;font-weight:800;${net?'background:#bbf7d0;color:#14532d':yk?'background:#fed7aa;color:#9a3412':'background:'+(ic?'#eef2ff':'transparent')+';color:'+(ic?'#1e1b4b':'#94a3b8')}">${n}${net?'✓':yk?'~':''}</span>`;
-    return `<tr style="${ic?'':'opacity:.55'}"><td style="${hc}">${nb}</td>`+_OCC_KAY.map(s=>`<td style="${hc}">${(K.L[s.id]||[]).includes(n)?'●':''}</td>`).join('')+`<td style="${hc};font-weight:800;color:${K.oy[n]>=3?'#15803d':K.oy[n]>=2?'#a16207':'#94a3b8'}">${K.oy[n]}</td></tr>`;};
+    return `<tr style="${ic?'':'opacity:.55'}"><td style="${hc}">${nb}</td>`+_OCC_KAY.map(s=>`<td style="${hc}">${(K.L[s.id]||[]).includes(n)?'●':''}</td>`).join('')+`<td style="${hc};font-weight:800;color:${K.oy[n]>=3?'#15803d':K.oy[n]>=2?'#a16207':'#94a3b8'}">${K.oy[n]||0}</td></tr>`;};
   let ust=`<tr><th style="${hc}">sayı</th>`+_OCC_KAY.map(s=>`<th style="${hc}" title="${s.ad}">${s.e}</th>`).join('')+`<th style="${hc}">oy</th></tr>`;
   let alt='';
   if(aSet)alt=`<tr><td style="${hc};font-weight:700">✓</td>`+_OCC_KAY.map(s=>`<td style="${hc};font-weight:800;color:#15803d">${(K.L[s.id]||[]).filter(n=>aSet.has(n)).length}</td>`).join('')+`<td style="${hc}"></td></tr>`;
@@ -15913,8 +15917,8 @@ function _occTabloHtml(g,c,K,havuz,minOy){
   window['_actCp_'+idk]=`🎯 Occ havuzu (filtre ≥${minOy} kaynak) — ${g.name} (${c.hedef}) — ${havuz.length} sayı\n${havuz.slice().sort((a,b)=>a-b).join(' ')}`;
   const kop=c.actual?'':`<button onclick="_caCopy(window['_actCp_${idk}']);showToast('📋 Havuz kopyalandı')" class="copy-btn" style="font-size:.56rem;padding:2px 8px">📋</button>`;
   return `<div data-kn-atla="1" style="border:1px solid var(--border);border-radius:10px;padding:5px 7px;background:var(--surface);margin-bottom:6px">`
-    +`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:.64rem;font-weight:800;color:#1e40af">🎯 Havuz (${havuz.length}) · filtre ≥${minOy} kaynak${aSet?` · <span style="color:var(--green)">✓ ${hn} net</span> · <span style="color:#c2410c">~ ${hy} yakın</span>`:''}</span>${kop}</div>`
-    +`<div data-lp="${havuz.slice().sort((a,b)=>a-b).join(' ')}" style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:5px">${havuz.slice().sort((a,b)=>a-b).map(n=>_fadRozet(n,aSet?_fadDurum(n,aSet,yS):'')).join('')}</div>`
+    +`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:.64rem;font-weight:800;color:#1e40af">🎯 Havuz (${havuz.length}) · filtre ≥${minOy} kaynak: ${filtreli.length}${aSet?` · <span style="color:var(--green)">✓ ${hn} net</span> · <span style="color:#c2410c">~ ${hy} yakın</span>`:''}</span>${kop}</div>`
+    +`<div data-lp="${havuz.slice().sort((a,b)=>a-b).join(' ')}" style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:5px">${havuz.slice().sort((a,b)=>a-b).map(n=>{const r=_fadRozet(n,aSet?_fadDurum(n,aSet,yS):'');return fs.has(n)?r:`<span title="Biletlerde var, filtreyi geçmedi" style="opacity:.55">${r}</span>`;}).join('')}</div>`
     +`<details><summary style="font-size:.58rem;color:var(--muted);cursor:pointer">📊 Kaynak tablosu (${goster.length} aday · ● = kaynak seçti)</summary><table style="border-collapse:collapse;width:100%;margin-top:3px">${ust}${goster.map(satir).join('')}${alt}</table></details></div>`;
 }
 function _occBiletHtml(gid,g,c,K,havuz,mod,adet){
@@ -15937,7 +15941,8 @@ function _occKolon(gid,g,c,adet){
   if(!c.prior||c.prior.length<60)return _actBas(c)+'<div style="font-size:.62rem;color:var(--muted)">Yeterli geçmiş çekiliş yok.</div>';
   const A=_occAyarOku(),sec=_occHavuzSec(g),P=sec.includes(A.havuz)?A.havuz:sec[1]||sec[0],minOy=A.minOy||2,mod=A.mod||'dag';
   const K=_occKaynak(gid,g,c,P),hv=_occHavuz(g,K,minOy);
-  return _actBas(c)+_occTabloHtml(g,c,K,hv,minOy)+_occBiletHtml(gid,g,c,K,hv,mod,adet);
+  const bh=_occBiletHtml(gid,g,c,K,hv,mod,adet);
+  return _actBas(c)+_occTabloHtml(g,c,K,hv,minOy,_occBiletSayilari(bh,g.max))+bh;
 }
 let _occGame=null,_occToken=0;
 function _occSecenek(sifirla){
