@@ -15,7 +15,7 @@ export function motor(sahte = {}) {
   const ad = ['getGame', 'fetch', 'showToast', 'console', '_oynYukle', '_oynModel', '_ai3Skorlar', '_kbGetDraws'];
   const v = { getGame: id => OYUN[id], fetch: async url => ({ ok: true, json: async () => String(url).includes('garanti') ? garanti : json }), showToast: () => {}, console: { warn: () => {} },
     _oynYukle: async () => ({}), _oynModel: () => null, _ai3Skorlar: () => ({ puan: null }), _kbGetDraws: () => [], ...sahte };
-  return new Function(...ad, kod + '\nreturn {_direktUret,_direktKur,_direktTamAdet,_garantiGecerli,_direktTasarimGecerli,_direktSira,_direktEsleme,_direktEsle,_direktEtiketSira,_buAyrik,_buRng};')(...ad.map(a => v[a]));
+  return new Function(...ad, kod + '\nreturn {_direktUret,_direktKur,_direktTamAdet,_garantiGecerli,_direktTasarimGecerli,_direktSira,_direktEsleme,_direktEsle,_direktEtiketSira,_buAyrik,_buRng,_direktYukle,_direktYakinSira,_direktYakin,_aiYakinBilet,_aiTohum,_qtHash,_kimlikPuan,_dortNetGecerli,_direktKur,_YAKIN_DESEN};')(...ad.map(a => v[a]));
 }
 // TAM SAYIM: tüm çekilişleri gezer. Dönüş: ilk[i] = ilk kez i. bilette (0 tabanlı) 3+ net alan çekiliş sayısı.
 export function tamSayim(biletler, M, K) {
